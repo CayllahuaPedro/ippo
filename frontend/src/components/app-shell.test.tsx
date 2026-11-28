@@ -4,6 +4,7 @@ import { AppShell } from "./app-shell";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/reader" }));
 vi.mock("@/components/ui/theme-toggle", () => ({ ThemeToggle: () => null }));
+vi.mock("@/features/auth", () => ({ AccountMenu: () => null }));
 
 describe("AppShell", () => {
   it("names the home link Ippo and shows the decorative mark in it", () => {

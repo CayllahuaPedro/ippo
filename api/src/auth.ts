@@ -1,0 +1,33 @@
+import { betterAuth } from "better-auth";
+import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { bearer } from "better-auth/plugins";
+import * as schema from "./db/schema";
+
+type AuthConfig = {
+  baseURL: string;
+  secret: string;
+  webOrigin: string;
+  extensionOrigin: string;
+  google: { clientId: string; clientSecret: string };
+};
+
+const createAuth = (
+  db: Parameters<typeof drizzleAdapter>[0],
+  config: AuthConfig,
+) =>
+  betterAuth({
+    database: drizzleAdapter(db, { provider: "pg", schema }),
+    baseURL: config.baseURL,
+    secret: config.secret,
+    trustedOrigins: [config.webOrigin, config.extensionOrigin],
+    socialProviders: { google: config.google },
+    plugins: [bearer()],
+    rateLimit: {
+      enabled: true,
+      window: 60,
+      max: 100,
+      customRules: { "/sign-in/social": { window: 60, max: 10 } },
+    },
+  });
+export type Auth = ReturnType<typeof createAuth>;
+export { createAuth };

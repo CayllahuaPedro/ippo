@@ -1,3 +1,5 @@
+import { type AccountState, loadAccount } from '../../src/core/account';
+import { API_URL, WEB_ORIGIN } from '../../src/core/config';
 import { isErrorResult } from '../../src/core/messages';
 import { NATIVE_LANGS, getSettings, saveSettings } from '../../src/core/settings';
 import { FONTS_CSS_PATH } from '../../src/ui/theme';
@@ -91,3 +93,29 @@ pauseInput.addEventListener('change', () =>
 nativeLangSelect.addEventListener('change', () =>
   saveSettings({ nativeLang: nativeLangSelect.value }),
 );
+
+const accountEl = document.getElementById('account')!;
+const accountTextEl = document.getElementById('account-text')!;
+const accountActionEl = document.getElementById('account-action') as HTMLButtonElement;
+
+function renderAccount(account: AccountState): void {
+  accountEl.dataset.state = account.state;
+  accountActionEl.hidden = account.state !== 'signed-out';
+  if (account.state === 'signed-in') {
+    const name = document.createElement('span');
+    name.className = 'account-name';
+    name.textContent = account.name;
+    accountTextEl.replaceChildren('Conectado como ', name);
+    accountTextEl.title = account.email;
+    return;
+  }
+  accountTextEl.title = '';
+  accountTextEl.textContent =
+    account.state === 'offline' ? 'No se pudo conectar con Ippo.' : 'Sin sesión en Ippo';
+}
+
+accountActionEl.addEventListener('click', () => {
+  browser.tabs.create({ url: `${WEB_ORIGIN}/sign-in` });
+});
+
+loadAccount(API_URL).then(renderAccount);

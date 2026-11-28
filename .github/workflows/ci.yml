@@ -78,6 +78,12 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgres://ippo:ippo@localhost:5432/ippo
+      GOOGLE_CLIENT_ID: ci-client-id
+      GOOGLE_CLIENT_SECRET: ci-client-secret
+      BETTER_AUTH_SECRET: ci-only-secret-that-is-at-least-32-characters
+      BETTER_AUTH_URL: http://localhost:3001
+      WEB_ORIGIN: http://localhost:3000
+      EXTENSION_ORIGIN: chrome-extension://ibeglecogkkpkmmgjmaoomcmajkoedgd
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2

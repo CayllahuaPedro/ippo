@@ -1,5 +1,7 @@
 import { openDb } from '../src/core/db';
 import { handleBackgroundMessage } from '../src/core/backgroundHandlers';
+import { WEB_ORIGIN } from '../src/core/config';
+import { handleExternalMessage } from '../src/core/session';
 import type { Msg } from '../src/core/messages';
 import type { DictEntry, PitchMap, PosTagMap } from '../src/core/types';
 
@@ -39,6 +41,12 @@ export default defineBackground(() => {
         console.error('[ippo] background error', err);
         sendResponse({ error: String(err) });
       });
+    return true;
+  });
+
+  browser.runtime.onMessageExternal.addListener((message, sender, sendResponse) => {
+    const origin = sender.origin ?? (sender.url ? new URL(sender.url).origin : undefined);
+    handleExternalMessage(message, origin, WEB_ORIGIN).then(sendResponse);
     return true;
   });
 });

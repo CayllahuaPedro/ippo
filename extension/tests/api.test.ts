@@ -15,3 +15,20 @@ describe('createApiClient', () => {
     expect(await response.json()).toEqual({ status: 'degraded', database: 'unreachable' });
   });
 });
+
+describe('createApiClient with a session token', () => {
+  it('sends the token as a bearer and nothing when there is none', async () => {
+    const seen: (string | null)[] = [];
+    const fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const headers = new Headers(input instanceof Request ? input.headers : init?.headers);
+      seen.push(headers.get('authorization'));
+      return Response.json({ status: 'ok', database: 'ok' });
+    };
+    let token: string | null = 'tok-1';
+    const client = createApiClient('http://api.test', { fetch }, async () => token);
+    await client.health.$get();
+    token = null;
+    await client.health.$get();
+    expect(seen).toEqual(['Bearer tok-1', null]);
+  });
+});

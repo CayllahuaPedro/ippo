@@ -85,6 +85,30 @@ which aborts an answer the learner has moved on from and distinguishes
 `waiting` (nothing has arrived yet — show the dots) from `thinking` (the answer
 is still growing).
 
+## Sign-in
+
+`/sign-in` signs in with Google through the `api/` service (Better Auth). The
+header shows **Sign in** when signed out and the account picture, with a
+sign-out menu, when signed in. Everything lives in
+[`src/features/auth/`](src/features/auth/); the Better Auth client is
+[`src/lib/auth-client.ts`](src/lib/auth-client.ts).
+
+```bash
+# frontend/.env.local (optional; these are the defaults)
+NEXT_PUBLIC_API_URL=http://localhost:3001
+NEXT_PUBLIC_EXTENSION_ID=ibeglecogkkpkmmgjmaoomcmajkoedgd
+```
+
+After sign-in the web app hands the session token to Ippo for Chrome with
+`chrome.runtime.sendMessage(NEXT_PUBLIC_EXTENSION_ID, …)`, and tells it to
+forget the token on sign-out. Without the extension installed the call is a
+no-op.
+
+The session is a cookie set by the API. The web app and the API are
+same-site (`localhost`, or `ippo.<tld>` and `api.ippo.<tld>`), so the
+browser sends it on every request with `credentials: "include"`. If the API is
+down, the sign-in page says so instead of failing silently.
+
 ## Layout
 
 One codebase, two shapes, switching at the `lg` breakpoint:

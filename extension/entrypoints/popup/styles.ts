@@ -120,6 +120,32 @@ button:focus-visible { outline: 2px solid var(--mjp-accent); outline-offset: 2px
 .switch:checked { background: var(--mjp-accent); }
 .switch:checked::after { transform: translateX(16px); }
 .switch:focus-visible, .setting-field select:focus-visible { outline: 2px solid var(--mjp-accent); outline-offset: 2px; }
+.account {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 16px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--mjp-hairline);
+  color: var(--mjp-muted);
+  font-size: 13px;
+}
+.account[data-state='loading'] { display: none; }
+.account-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-name { color: var(--mjp-ink); font-weight: 500; }
+.account-action {
+  flex-shrink: 0;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--mjp-radius-control);
+  background: transparent;
+  color: var(--mjp-accent);
+  font: inherit;
+  cursor: pointer;
+}
+.account-action:hover { background: var(--mjp-tint); }
+.account-action[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .btn-primary, .switch, .switch::after { transition-duration: 0.01ms; }
 }
