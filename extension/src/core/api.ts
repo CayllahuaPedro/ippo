@@ -1,6 +1,19 @@
 import type { AppType } from '@ippo/api';
 import { type ClientRequestOptions, hc } from 'hono/client';
 
-export function createApiClient(baseUrl: string, options?: ClientRequestOptions) {
-  return hc<AppType>(baseUrl, options);
+export type TokenSource = () => Promise<string | null>;
+
+export function createApiClient(
+  baseUrl: string,
+  options?: ClientRequestOptions,
+  getToken?: TokenSource,
+) {
+  if (!getToken) return hc<AppType>(baseUrl, options);
+  return hc<AppType>(baseUrl, {
+    ...options,
+    headers: async (): Promise<Record<string, string>> => {
+      const token = await getToken();
+      return token ? { Authorization: `Bearer ${token}` } : {};
+    },
+  });
 }
