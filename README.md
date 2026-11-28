@@ -41,7 +41,7 @@ routes are not.
 | CI — GitHub Actions, per-unit jobs on pull requests and pushes to `main` | **Working** (see [`ci.yml`](.github/workflows/ci.yml)) |
 | Docker, deployment | **Not set up** |
 
-Tests pass across the three app units (`53` backend, `51` ML, `66` frontend), and the Chrome
+Tests pass across the three app units (`53` backend, `51` ML, `170` frontend), and the Chrome
 extension adds `312` more.
 
 ---
@@ -111,7 +111,7 @@ the viewport instead of the page. Display settings persist per learner.
 
 `frontend/src/features/{reader,tutor,discover}/` are self-contained features with an explicit
 public surface (`index.ts`) — and **`dependency-cruiser` enforces the boundaries** through
-`npm run check`, which CI runs on every pull request that touches `frontend/`. A feature cannot
+`bun run check`, which CI runs on every pull request that touches `frontend/`. A feature cannot
 reach into another feature's internals and still pass.
 
 The tutor UI talks to the real backend when `NEXT_PUBLIC_TUTOR_API` is set. Without it, it serves
@@ -154,7 +154,8 @@ reads them yet. They are listed under [Status](#status) rather than drawn as if 
 
 ## Run it
 
-Prerequisites: Python 3.11+, Node 20+.
+Prerequisites: Python 3.11+, Node 24, Bun 1.4+. Bun installs the JavaScript units as one
+workspace from the repo root; Next.js and WXT still run on Node.
 
 ### Backend
 
@@ -184,9 +185,9 @@ so Phase 0 stays light and CPU-only.
 ### Frontend
 
 ```bash
+bun install                   # once, from the repo root
 cd frontend
-npm install
-npm run dev                   # http://localhost:3000
+bun run dev                   # http://localhost:3000
 ```
 
 To point the tutor at the backend, add `frontend/.env.local`:
@@ -198,9 +199,10 @@ NEXT_PUBLIC_TUTOR_API=http://localhost:8000
 ### Chrome extension
 
 ```bash
+bun install                   # once, from the repo root
 cd extension
-npm install
-npm run build                 # load extension/.output/chrome-mv3 as an unpacked extension
+bun run build:dict            # needs the raw dictionary sources, see extension/README.md
+bun run build                 # load extension/.output/chrome-mv3 as an unpacked extension
 ```
 
 ### Tests
@@ -208,8 +210,8 @@ npm run build                 # load extension/.output/chrome-mv3 as an unpacked
 ```bash
 cd backend  && .venv/bin/python -m pytest      # 53 tests
 cd ml       && .venv/bin/python -m pytest      # 51 tests
-cd frontend && npm run check                   # typecheck + arch lint + 66 tests
-cd extension && npm test                       # 312 tests
+cd frontend && bun run check                   # typecheck + arch lint + 170 tests
+cd extension && bun run test                   # 312 tests
 ```
 
 ---

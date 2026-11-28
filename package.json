@@ -1,0 +1,8 @@
+{
+  "name": "ippo",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "extension"
+  ]
+}

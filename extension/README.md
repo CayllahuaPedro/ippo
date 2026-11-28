@@ -128,21 +128,41 @@ kept the real player, navigation and caption state.
 ## Setup
 
 ```bash
-npm install
+bun install          # from the repo root: one workspace for frontend/ and extension/
 ```
 
 The dictionary data is not committed: both `data/raw/` and `public/dict/` are gitignored, so a
-fresh clone has neither. Place the raw sources in `data/raw/`:
+fresh clone has neither. Download the two raw sources into `extension/data/raw/`:
 
-- `jmdict-eng.json` — from [jmdict-simplified](https://github.com/scriptin/jmdict-simplified)
-- `accents.txt` — Kanjium pitch-accent dataset
+- `jmdict-eng.json` — [jmdict-simplified](https://github.com/scriptin/jmdict-simplified)
+  release `3.6.2+20260629154100`, the release recorded in `data/dict-manifest.json`. A newer
+  release also works, as long as it removes no entry id the manifest knows (see below).
+- `accents.txt` — the pitch-accent dataset from
+  [Kanjium](https://github.com/mifunetoshiro/kanjium) (`data/source_files/raw/accents.txt`).
+
+```bash
+cd extension
+mkdir -p data/raw && cd data/raw
+gh release download '3.6.2+20260629154100' -R scriptin/jmdict-simplified \
+  -p 'jmdict-eng-3.6.2+20260629154100.json.zip'
+unzip jmdict-eng-3.6.2+20260629154100.json.zip
+mv jmdict-eng-3.6.2.json jmdict-eng.json && rm jmdict-eng-3.6.2+20260629154100.json.zip
+curl -fL -o accents.txt \
+  https://raw.githubusercontent.com/mifunetoshiro/kanjium/master/data/source_files/raw/accents.txt
+cd ../..
+```
 
 Then build the packaged assets and the extension, in this order:
 
 ```bash
-npm run build:dict   # → public/dict/{jmdict.min.json,pitch.json,pos-tags.json}
-npm run build        # → .output/
+bun run build:dict   # → public/dict/{jmdict.min.json,pitch.json,pos-tags.json}
+bun run build        # → .output/
 ```
+
+With the release above, `build:dict` reports 217,674 JMdict entries and 241,786 pitch keys.
+It also checks every entry id against the committed `data/dict-manifest.json` and refuses to
+build if an id disappeared; rerun with `--allow-removed-ids` only after deciding what happens to
+cards that point at the removed ids.
 
 Skipping `build:dict` still produces a build, but it ships without a dictionary: **Anotar página**
 fails with "No se pudo cargar el diccionario" and words in subtitles can't be looked up.
@@ -157,8 +177,8 @@ Load `.output/chrome-mv3` as an unpacked extension at `chrome://extensions`.
 ## Tests
 
 ```bash
-npm test    # 236 unit tests across 27 files — vitest, fake-indexeddb, happy-dom
-npm run e2e # smoke test in a real Chrome instance with the extension loaded
+bun run test  # 312 unit tests across 31 files — vitest, fake-indexeddb, happy-dom
+bun run e2e   # smoke test in a real Chrome instance with the extension loaded
 ```
 
 The E2E harness drives an actual browser via `puppeteer-core` rather than mocking the
