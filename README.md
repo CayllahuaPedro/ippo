@@ -31,7 +31,8 @@ routes are not.
 | Reader UI — tokenization, furigana modes, word states, popups | **Working** (fixture passage) |
 | Discover UI — shelves, comprehension dial | **Working** (fixture data) |
 | Ippo for Chrome — furigana, pitch-accent colouring, YouTube dual subtitles, JMdict item ids | **Working** (offline, see [extension/](extension/README.md)) |
-| Accounts, cards, SRS and sync (`api/`, Hono + Better Auth + Postgres) | **Designed, not built** — see [the MVP architecture](docs/superpowers/specs/2026-11-28-mvp-architecture-design.md) |
+| `api/` service — Hono on Bun, Drizzle migrations, `GET /health`, typed RPC client in the web app and the extension | **Working** (skeleton, no product routes yet) |
+| Accounts, cards, SRS and sync (behind `api/`, Better Auth + Postgres) | **Designed, not built** — see [the MVP architecture](docs/superpowers/specs/2026-11-28-mvp-architecture-design.md) |
 | `POST /classify` | **Stub** — returns `{"detail": "not implemented"}` |
 | `GET /mining/queue` | **Stub** |
 | `GET /progress` | **Stub** |
@@ -41,8 +42,8 @@ routes are not.
 | CI — GitHub Actions, per-unit jobs on pull requests and pushes to `main` | **Working** (see [`ci.yml`](.github/workflows/ci.yml)) |
 | Docker, deployment | **Not set up** |
 
-Tests pass across the three app units (`53` backend, `51` ML, `170` frontend), and the Chrome
-extension adds `312` more.
+Tests pass across the four app units (`53` backend, `51` ML, `172` frontend, `7` api), and the
+Chrome extension adds `314` more.
 
 ---
 
@@ -122,7 +123,7 @@ because a demo that quietly lies about being live is the worst possible failure 
 
 ## Architecture
 
-Four independently runnable units. Only the tutor crosses a process boundary today; the rest is
+Five independently runnable units. Only the tutor crosses a process boundary today; the rest is
 either stubbed or fixture-driven, and the diagram says which. The Chrome extension is fully
 offline and does not talk to the backend yet.
 
@@ -142,6 +143,10 @@ ml (offline, CPU-only)
   fetch JLPT lists ──► tokenize ──► weak-label (OOV gate + length gate + ABSTAIN)
                                         │
                                         └──► spot-check: blind label ──► score
+
+api (Hono on Bun)
+  /health     live      ──► Postgres 17  (Drizzle migrations)
+  AppType     ──► typed RPC client in frontend + extension (not called yet)
 
 extension (Chrome MV3, offline)
   web text · YouTube dual subs ──► tokenize ──► JMdict lookup ──► pitch ──► furigana
@@ -169,6 +174,27 @@ python -m venv .venv
 
 `/tutor` returns **503** with an explicit message when `ANTHROPIC_API_KEY` is unset — it does not
 pretend to work. `GET /health` is always available.
+
+### API
+
+```bash
+bun install                   # once, from the repo root
+cd api
+docker compose up -d          # local Postgres 17 on :5432
+cp .env.example .env          # DATABASE_URL and PORT
+bun run db:migrate
+bun run dev                   # http://localhost:3001/health
+```
+
+The server validates its environment at startup and refuses to boot with a missing or malformed
+`DATABASE_URL`. `GET /health` answers `200` when Postgres responds and `503` when it does not,
+re-checking on every request. Tests run against an in-memory PGlite database with the real
+migrations applied, so `bun test` needs neither Docker nor a running Postgres.
+
+`src/app.ts` builds the routes without touching Bun globals and exports `AppType`; the web app
+and the extension import that type for a typed Hono RPC client. `src/server.ts` is the only Bun
+entrypoint. After changing `src/db/schema.ts`, run `bun run db:generate` and commit the new file
+under `drizzle/`.
 
 ### ML pipeline
 
@@ -210,8 +236,9 @@ bun run build                 # load extension/.output/chrome-mv3 as an unpacked
 ```bash
 cd backend  && .venv/bin/python -m pytest      # 53 tests
 cd ml       && .venv/bin/python -m pytest      # 51 tests
-cd frontend && bun run check                   # typecheck + arch lint + 170 tests
-cd extension && bun run test                   # 312 tests
+cd api      && bun run typecheck && bun test   # 7 tests, no Postgres needed
+cd frontend && bun run check                   # typecheck + arch lint + 172 tests
+cd extension && bun run test                   # 314 tests
 ```
 
 ---
