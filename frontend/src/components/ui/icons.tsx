@@ -48,3 +48,21 @@ export function IconMoon({ className }: IconProps) {
     </svg>
   );
 }
+
+export function IconUser({ className }: IconProps) {
+  return (
+    <svg aria-hidden viewBox="0 0 20 20" className={className} {...stroke}>
+      <circle cx="10" cy="7" r="3.25" />
+      <path d="M3.75 16.5a6.25 6.25 0 0 1 12.5 0" />
+    </svg>
+  );
+}
+
+export function IconSignOut({ className }: IconProps) {
+  return (
+    <svg aria-hidden viewBox="0 0 20 20" className={className} {...stroke}>
+      <path d="M8 3.75H5.25a1.5 1.5 0 0 0-1.5 1.5v9.5a1.5 1.5 0 0 0 1.5 1.5H8" />
+      <path d="M12.5 6.5 16 10l-3.5 3.5M16 10H8" />
+    </svg>
+  );
+}

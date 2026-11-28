@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { IppoMark } from "@/components/ui/ippo-mark";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { AccountMenu } from "@/features/auth";
 import { cn } from "@/lib/cn";
 import { learner } from "@/lib/fixtures";
 
@@ -25,7 +26,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-svh flex-col bg-ground text-ink">
-      <header className="sticky top-0 z-40 flex h-[var(--header-h)] flex-none items-center gap-6 border-b border-hairline bg-ground px-4 sm:px-8 lg:gap-10 lg:px-12">
+      <header className="sticky top-0 z-40 flex h-[var(--header-h)] flex-none items-center gap-2.5 border-b border-hairline bg-ground px-4 sm:gap-6 sm:px-8 lg:gap-10 lg:px-12">
         <Link
           href="/reader"
           aria-label="Ippo"
@@ -41,15 +42,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           ))}
         </nav>
 
-        <div className="flex-1" />
-
-        <p className="hidden text-[14px] text-muted tabular-nums xl:block">
-          {learner.knownWords.toLocaleString()} words known
-        </p>
-        <ThemeToggle />
+        <div className="ml-auto flex flex-none items-center gap-0.5 sm:gap-1">
+          <p className="mr-10 hidden text-[14px] text-muted tabular-nums xl:block">
+            {learner.knownWords.toLocaleString()} words known
+          </p>
+          <ThemeToggle />
+          <AccountMenu />
+        </div>
         <Link
           href={action.href}
-          className="flex-none rounded-[var(--radius-control)] bg-accent px-3.5 py-2 text-[15px] text-on-accent no-underline transition-colors hover:bg-accent-hover sm:px-[18px] sm:py-2.5"
+          className="flex-none rounded-[var(--radius-control)] bg-accent px-3 py-2 text-[15px] text-on-accent no-underline transition-colors hover:bg-accent-hover sm:px-[18px] sm:py-2.5"
         >
           {action.label}
         </Link>
