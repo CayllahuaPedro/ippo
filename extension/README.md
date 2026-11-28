@@ -173,11 +173,27 @@ Load `.output/chrome-mv3` as an unpacked extension at `chrome://extensions`.
   (annotate page); **Quitar anotaciones** (remove annotations) puts it back.
 - **YouTube:** open a video with Japanese captions — the dual subtitles start on their own.
   Pick the translation language under **Idioma de traducción** in the popup.
+- **Account:** sign in on the web app (`http://localhost:3000/sign-in`). The web app hands the
+  session to the extension, and the popup footer shows **Conectado como …**; signing out on the
+  web signs the extension out too. **Iniciar sesión** in the popup opens the sign-in page.
+
+### Fixed extension id
+
+The manifest carries a public `key`, so the unpacked extension always gets the id
+`ibeglecogkkpkmmgjmaoomcmajkoedgd`, on every machine. The web app needs that id to hand over the
+session, and the API trusts exactly that origin (`EXTENSION_ORIGIN` in `api/.env`). If you loaded
+the extension before the key existed, remove it at `chrome://extensions` and load it again, or
+it keeps its old id. The Chrome Web Store assigns its own key on upload; when publishing, set
+the API's `EXTENSION_ORIGIN` and the web app's `NEXT_PUBLIC_EXTENSION_ID` to the store id.
+
+`WXT_WEB_ORIGIN` (default `http://localhost:3000`) is the only page allowed to message the
+extension (`externally_connectable`), and `WXT_API_URL` (default `http://localhost:3001`) is the
+API the popup asks for the account. Both are read at build time.
 
 ## Tests
 
 ```bash
-bun run test  # 314 unit tests across 32 files — vitest, fake-indexeddb, happy-dom
+bun run test  # 325 unit tests across 34 files — vitest, fake-indexeddb, happy-dom
 bun run e2e   # smoke test in a real Chrome instance with the extension loaded
 ```
 

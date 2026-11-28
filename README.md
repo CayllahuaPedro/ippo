@@ -32,7 +32,8 @@ routes are not.
 | Discover UI — shelves, comprehension dial | **Working** (fixture data) |
 | Ippo for Chrome — furigana, pitch-accent colouring, YouTube dual subtitles, JMdict item ids | **Working** (offline, see [extension/](extension/README.md)) |
 | `api/` service — Hono on Bun, Drizzle migrations, `GET /health`, typed RPC client in the web app and the extension | **Working** (skeleton, no product routes yet) |
-| Accounts, cards, SRS and sync (behind `api/`, Better Auth + Postgres) | **Designed, not built** — see [the MVP architecture](docs/superpowers/specs/2026-11-28-mvp-architecture-design.md) |
+| Accounts — Google sign-in on the web, the same session in Ippo for Chrome (`api/`, Better Auth) | **Working** |
+| Cards, SRS and sync (behind `api/`, Postgres) | **Designed, not built** — see [the MVP architecture](docs/superpowers/specs/2026-11-28-mvp-architecture-design.md) |
 | `POST /classify` | **Stub** — returns `{"detail": "not implemented"}` |
 | `GET /mining/queue` | **Stub** |
 | `GET /progress` | **Stub** |
@@ -42,8 +43,8 @@ routes are not.
 | CI — GitHub Actions, per-unit jobs on pull requests and pushes to `main` | **Working** (see [`ci.yml`](.github/workflows/ci.yml)) |
 | Docker, deployment | **Not set up** |
 
-Tests pass across the four app units (`53` backend, `51` ML, `172` frontend, `7` api), and the
-Chrome extension adds `314` more.
+Tests pass across the four app units (`53` backend, `51` ML, `202` frontend, `24` api), and the
+Chrome extension adds `325` more.
 
 ---
 
@@ -181,13 +182,29 @@ pretend to work. `GET /health` is always available.
 bun install                   # once, from the repo root
 cd api
 docker compose up -d          # local Postgres 17 on :5432
-cp .env.example .env          # DATABASE_URL and PORT
+cp .env.example .env          # then fill in the Google client and the auth secret
 bun run db:migrate
 bun run dev                   # http://localhost:3001/health
 ```
 
 The server validates its environment at startup and refuses to boot with a missing or malformed
-`DATABASE_URL`. `GET /health` answers `200` when Postgres responds and `503` when it does not,
+variable, naming each one that failed:
+
+| Variable | What it is |
+| --- | --- |
+| `DATABASE_URL` | Postgres connection string |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | A Google Cloud OAuth client of type *Web application*, with redirect URI `http://localhost:3001/api/auth/callback/google` |
+| `BETTER_AUTH_SECRET` | At least 32 characters; signs session cookies. Generate with `openssl rand -base64 32` |
+| `BETTER_AUTH_URL` | The API's own public URL |
+| `WEB_ORIGIN` | The web app's origin; the only web origin CORS and Better Auth trust |
+| `EXTENSION_ORIGIN` | `chrome-extension://ibeglecogkkpkmmgjmaoomcmajkoedgd`, the extension's fixed id |
+
+**Accounts.** [Better Auth](https://better-auth.com) runs inside the API with the Google provider
+and the `bearer` plugin. The web app keeps the session as a cookie; after sign-in it hands the
+session token to Ippo for Chrome through `externally_connectable`, and the extension sends it as
+`Authorization: Bearer`. CORS answers only the web origin and the extension, and sign-in attempts
+are rate limited per IP. `tests/isolation.test.ts` proves one user cannot read another user's
+account or revoke their session; every route with user data adds a case there. `GET /health` answers `200` when Postgres responds and `503` when it does not,
 re-checking on every request. Tests run against an in-memory PGlite database with the real
 migrations applied, so `bun test` needs neither Docker nor a running Postgres.
 
@@ -236,9 +253,9 @@ bun run build                 # load extension/.output/chrome-mv3 as an unpacked
 ```bash
 cd backend  && .venv/bin/python -m pytest      # 53 tests
 cd ml       && .venv/bin/python -m pytest      # 51 tests
-cd api      && bun run typecheck && bun test   # 7 tests, no Postgres needed
-cd frontend && bun run check                   # typecheck + arch lint + 172 tests
-cd extension && bun run test                   # 314 tests
+cd api      && bun run typecheck && bun test   # 24 tests, no Postgres needed
+cd frontend && bun run check                   # typecheck + arch lint + 202 tests
+cd extension && bun run test                   # 325 tests
 ```
 
 ---
