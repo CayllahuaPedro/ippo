@@ -3,6 +3,12 @@ import { z } from "zod";
 const envSchema = z.object({
   DATABASE_URL: z.url(),
   PORT: z.coerce.number().int().positive().default(3001),
+  GOOGLE_CLIENT_ID: z.string().min(1),
+  GOOGLE_CLIENT_SECRET: z.string().min(1),
+  BETTER_AUTH_SECRET: z.string().min(32),
+  BETTER_AUTH_URL: z.url(),
+  WEB_ORIGIN: z.url(),
+  EXTENSION_ORIGIN: z.url().regex(/^chrome-extension:\/\/[a-p]{32}$/),
 });
 
 function parseEnv(source: Record<string, string | undefined>) {
@@ -10,7 +16,7 @@ function parseEnv(source: Record<string, string | undefined>) {
   if (!result.success) {
     throw new Error(`Invalid environment:\n${z.prettifyError(result.error)}`);
   }
-  return result.data
+  return result.data;
 }
 
 export { parseEnv };
