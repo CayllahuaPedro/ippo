@@ -4,12 +4,12 @@ Next.js 15 (App Router) + TypeScript + Tailwind v4. Runs on its own; not deploye
 deploy configuration in the repo.
 
 ```bash
-npm install
-npm run dev        # http://localhost:3000
-npm run dev:lan    # also reachable from a phone on the same network
-npm run build
-npm run typecheck
-npm test           # vitest, tests live beside the code
+bun install        # from the repo root: one workspace for frontend/ and extension/
+bun run dev        # http://localhost:3000
+bun run dev:lan    # also reachable from a phone on the same network
+bun run build
+bun run typecheck
+bun run test       # vitest, tests live beside the code
 ```
 
 ## Structure
@@ -40,8 +40,8 @@ feature cannot then be imported by it without a cycle.
 ### Enforced, not documented
 
 ```bash
-npm run lint:arch   # dependency-cruiser
-npm run check       # typecheck + lint:arch + tests
+bun run lint:arch   # dependency-cruiser
+bun run check       # typecheck + lint:arch + tests
 ```
 
 [`.dependency-cruiser.cjs`](.dependency-cruiser.cjs) fails the build on: cycles,
