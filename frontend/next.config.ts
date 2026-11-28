@@ -1,10 +1,15 @@
 import path from "node:path";
 import type { NextConfig } from "next";
 
+// Bun installs the workspace into one store at the repo root, so `next` itself
+// resolves outside this folder. Both roots must reach the monorepo root, or
+// Turbopack cannot find the Next package and Next walks up to the home-directory
+// lockfile instead.
+const monorepoRoot = path.join(__dirname, "..");
+
 const nextConfig: NextConfig = {
-  // This app is one unit of a monorepo; without this Next walks up past the
-  // repo and picks the home-directory lockfile as the workspace root.
-  outputFileTracingRoot: path.join(__dirname),
+  outputFileTracingRoot: monorepoRoot,
+  turbopack: { root: monorepoRoot },
 
   // The dev badge parks itself in the bottom-left corner, which is where the
   // phone tab bar lives. Testing on a real device means it sits on top of the
