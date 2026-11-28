@@ -177,7 +177,7 @@ Load `.output/chrome-mv3` as an unpacked extension at `chrome://extensions`.
 ## Tests
 
 ```bash
-bun run test  # 312 unit tests across 31 files — vitest, fake-indexeddb, happy-dom
+bun run test  # 314 unit tests across 32 files — vitest, fake-indexeddb, happy-dom
 bun run e2e   # smoke test in a real Chrome instance with the extension loaded
 ```
 
