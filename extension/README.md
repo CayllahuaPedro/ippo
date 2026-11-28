@@ -193,7 +193,8 @@ API the popup asks for the account. Both are read at build time.
 ## Tests
 
 ```bash
-bun run test  # 325 unit tests across 34 files — vitest, fake-indexeddb, happy-dom
+bun run typecheck  # tsc --noEmit, also run in CI
+bun run test  # 327 unit tests across 35 files — vitest, fake-indexeddb, happy-dom
 bun run e2e   # smoke test in a real Chrome instance with the extension loaded
 ```
 

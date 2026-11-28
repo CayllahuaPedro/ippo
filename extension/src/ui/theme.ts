@@ -26,7 +26,7 @@ export const PITCH_COLOR_CSS = `${pitchRules(PITCH_COLORS)}
 ${pitchRules(PITCH_COLORS_ON_DARK)}
 }`;
 
-export const FONTS_CSS_PATH = '/fonts/fonts.css';
+export const FONTS_CSS_PATH = '/fonts/fonts.css' as const;
 
 const LIGHT_VARS = `
   --mjp-ground: #ffffff;

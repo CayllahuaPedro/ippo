@@ -5,13 +5,14 @@ import { NATIVE_LANGS, getSettings, saveSettings } from '../../src/core/settings
 import { FONTS_CSS_PATH } from '../../src/ui/theme';
 import { linkFontStylesheet } from '../../src/ui/fonts';
 import { POPUP_PAGE_CSS } from './styles';
+import { assetUrl } from '../../src/core/assetUrl';
 
 type StatusState = 'busy' | 'ok' | 'error';
 
 const TAB_UNREACHABLE =
   'No se puede anotar esta pestaña. Si la abriste antes de instalar la extensión, recárgala.';
 
-linkFontStylesheet(browser.runtime.getURL(FONTS_CSS_PATH));
+linkFontStylesheet(assetUrl(FONTS_CSS_PATH));
 const style = document.createElement('style');
 style.textContent = POPUP_PAGE_CSS;
 document.head.append(style);

@@ -1,3 +1,4 @@
+import { assetUrl } from '../src/core/assetUrl';
 import { parseParts } from '../src/core/compounds';
 import { analyzeText } from '../src/core/analyze';
 import type { ItemQuery } from '../src/core/item';
@@ -55,8 +56,8 @@ export default defineContentScript({
       analyzeText(text, { tokenize, findCompounds, annotate, baseReadings, resolveItems });
 
     async function parsePage() {
-      injectStyles(browser.runtime.getURL(FONTS_CSS_PATH));
-      await initTokenizer(browser.runtime.getURL('/kuromoji/'));
+      injectStyles(assetUrl(FONTS_CSS_PATH));
+      await initTokenizer(assetUrl('/kuromoji/'));
       for (const node of findJapaneseTextNodes(document.body)) {
         try {
           await parseTextNode(node, analyze);

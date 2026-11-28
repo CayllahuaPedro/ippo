@@ -44,7 +44,7 @@ routes are not.
 | Docker, deployment | **Not set up** |
 
 Tests pass across the four app units (`53` backend, `51` ML, `202` frontend, `24` api), and the
-Chrome extension adds `325` more.
+Chrome extension adds `327` more.
 
 ---
 
@@ -255,7 +255,7 @@ cd backend  && .venv/bin/python -m pytest      # 53 tests
 cd ml       && .venv/bin/python -m pytest      # 51 tests
 cd api      && bun run typecheck && bun test   # 24 tests, no Postgres needed
 cd frontend && bun run check                   # typecheck + arch lint + 202 tests
-cd extension && bun run test                   # 325 tests
+cd extension && bun run typecheck && bun run test # 327 tests
 ```
 
 ---
