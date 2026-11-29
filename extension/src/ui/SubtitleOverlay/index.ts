@@ -6,6 +6,7 @@ import { renderTokens } from '../../core/render';
 import { linkFontStylesheet } from '../fonts';
 import { FONTS_CSS_PATH } from '../theme';
 import { OVERLAY_CSS } from './styles';
+import { assetUrl } from '../../core/assetUrl';
 
 const CONTROLS_HIDDEN_ATTR = 'data-mjp-controls-hidden';
 const SUPPRESSED_ATTR = 'data-mjp-suppressed';
@@ -45,7 +46,7 @@ export class SubtitleOverlay {
     private container: HTMLElement,
     private options: SubtitleOverlayOptions = {},
   ) {
-    linkFontStylesheet(browser.runtime.getURL(FONTS_CSS_PATH));
+    linkFontStylesheet(assetUrl(FONTS_CSS_PATH));
     this.host = document.createElement('div');
     this.host.setAttribute('data-mjp-overlay', '');
     this.root = this.host.attachShadow({ mode: 'open' });

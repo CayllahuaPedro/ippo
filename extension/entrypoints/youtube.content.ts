@@ -1,3 +1,4 @@
+import { assetUrl } from '../src/core/assetUrl';
 import {
   isErrorResult,
   type AnnotateResult,
@@ -39,7 +40,7 @@ const engineReady = createEngineReady(
   async () => {
     await send({ type: 'ensure-imported' });
   },
-  () => initTokenizer(new URL('kuromoji/', browser.runtime.getURL('/popup.html')).href),
+  () => initTokenizer(assetUrl('/kuromoji/')),
 );
 
 const annotate = (tokens: TokenQuery[]) => send<AnnotateResult>({ type: 'annotate', tokens });

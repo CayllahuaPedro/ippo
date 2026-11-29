@@ -4,6 +4,7 @@ import { WEB_ORIGIN } from '../src/core/config';
 import { handleExternalMessage } from '../src/core/session';
 import type { Msg } from '../src/core/messages';
 import type { DictEntry, PitchMap, PosTagMap } from '../src/core/types';
+import { assetUrl } from '../src/core/assetUrl';
 
 export default defineBackground(() => {
   let dbPromise: Promise<IDBDatabase> | null = null;
@@ -15,8 +16,8 @@ export default defineBackground(() => {
 
   const loadAssets = async () => {
     const [entriesRes, pitchRes] = await Promise.all([
-      fetch(browser.runtime.getURL('/dict/jmdict.min.json')),
-      fetch(browser.runtime.getURL('/dict/pitch.json')),
+      fetch(assetUrl('/dict/jmdict.min.json')),
+      fetch(assetUrl('/dict/pitch.json')),
     ]);
     return {
       entries: (await entriesRes.json()) as DictEntry[],
@@ -26,7 +27,7 @@ export default defineBackground(() => {
 
   let posTagsPromise: Promise<PosTagMap> | null = null;
   const loadPosTags = () =>
-    (posTagsPromise ??= fetch(browser.runtime.getURL('/dict/pos-tags.json'))
+    (posTagsPromise ??= fetch(assetUrl('/dict/pos-tags.json'))
       .then((res) => res.json() as Promise<PosTagMap>)
       .catch((err) => {
         console.warn('[ippo] pos-tags.json no disponible; sigue sin descripciones', err);
