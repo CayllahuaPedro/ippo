@@ -14,7 +14,7 @@ network traffic is YouTube's own subtitle endpoint.
 Planned: sign-in and one-click mining into the built-in SRS, through the public `api/`
 (`docs/superpowers/specs/2026-11-28-mvp-architecture-design.md`). Looking words up stays local.
 
-<!-- TODO: demo.gif — before/after of clicking "Anotar página" on a Japanese article -->
+![A Japanese Wikipedia article before and after clicking "Anotar página": words gain furigana and pitch-accent colours, then clicking 時代 opens the dictionary popup with its Heiban accent and English definitions](assets/demo.gif)
 <!-- TODO: dual-subs.gif — a YouTube video playing with Japanese + English lines -->
 
 ## Why
