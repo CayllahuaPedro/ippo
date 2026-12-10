@@ -279,8 +279,8 @@ Not built. Listed so the gap between this repo and the product is explicit.
 
 - **Retrieval for the tutor** — ChromaDB + `intfloat/multilingual-e5-base` embeddings over the
   passage, replacing today's direct prompt with grounded retrieval.
-- **Accounts and a built-in SRS** — Google sign-in, one deck shared by the web app and the
-  extension, FSRS scheduling, one-click mining from the popup. Designed in
+- **Built-in SRS** — one deck shared by the web app and the extension, FSRS scheduling,
+  one-click mining from the popup. Designed in
   `docs/superpowers/specs/2026-11-28-mvp-architecture-design.md`.
 - **Learner model persistence** — known-set, reading history and progress in Postgres.
 - **Auto-mining engine** — surface 1T sentences (exactly one unknown word), ranked by corpus
