@@ -251,11 +251,11 @@ bun run build                 # load extension/.output/chrome-mv3 as an unpacked
 ### Tests
 
 ```bash
-cd backend  && .venv/bin/python -m pytest      # 53 tests
-cd ml       && .venv/bin/python -m pytest      # 51 tests
-cd api      && bun run typecheck && bun test   # 24 tests, no Postgres needed
-cd frontend && bun run check                   # typecheck + arch lint + 202 tests
-cd extension && bun run typecheck && bun run test # 327 tests
+cd backend  && .venv/bin/python -m pytest
+cd ml       && .venv/bin/python -m pytest
+cd api      && bun run typecheck && bun test   # no Postgres needed
+cd frontend && bun run check                   # typecheck + lint + arch lint + tests
+cd extension && bun run typecheck && bun run test
 ```
 
 ---
