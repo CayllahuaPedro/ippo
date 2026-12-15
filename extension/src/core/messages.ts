@@ -11,6 +11,7 @@ export type Msg =
   | { type: 'ensure-imported' }
   | { type: 'annotate'; tokens: TokenQuery[] }
   | { type: 'find-compounds'; forms: string[] }
+  | { type: 'find-expressions'; forms: string[] }
   | { type: 'resolve-items'; tokens: ItemQuery[] }
   | ({ type: 'lookup' } & TokenQuery & { parts?: TokenQuery[] })
   | { type: 'parse-page' }

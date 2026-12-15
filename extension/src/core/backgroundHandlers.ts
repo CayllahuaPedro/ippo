@@ -1,5 +1,6 @@
 import { isImported, importData, lookupEntries, getAccent } from './db';
 import { hasKanji, katakanaToHiragana } from './kana';
+import { isExpressionEntry } from './expressions';
 import { resolveItem } from './item';
 import type {
   AnnotateResult,
@@ -14,6 +15,21 @@ import type { DictEntry, PitchMap, PosTagMap } from './types';
 
 type AssetLoader = () => Promise<{ entries: DictEntry[]; pitch: PitchMap }>;
 type PosTagLoader = () => Promise<PosTagMap>;
+
+async function findForms(
+  db: IDBDatabase,
+  forms: string[],
+  accept: (entry: DictEntry) => boolean,
+): Promise<FindCompoundsResult> {
+  const matches = await Promise.all(
+    forms.map(async (form) => [form, (await lookupEntries(db, form)).find(accept)] as const),
+  );
+  const found: Record<string, string> = {};
+  for (const [form, entry] of matches) {
+    if (entry) found[form] = hasKanji(form) ? (entry.kana[0] ?? form) : form;
+  }
+  return { found };
+}
 
 async function lookupByBasicFormOrSurface(db: IDBDatabase, query: TokenQuery) {
   const entries = await lookupEntries(db, query.basicForm);
@@ -61,16 +77,10 @@ export async function handleBackgroundMessage(
       );
       return { items };
     }
-    case 'find-compounds': {
-      const matches = await Promise.all(
-        msg.forms.map(async (form) => [form, (await lookupEntries(db, form))[0]] as const),
-      );
-      const found: Record<string, string> = {};
-      for (const [form, entry] of matches) {
-        if (entry) found[form] = hasKanji(form) ? (entry.kana[0] ?? form) : form;
-      }
-      return { found };
-    }
+    case 'find-compounds':
+      return findForms(db, msg.forms, () => true);
+    case 'find-expressions':
+      return findForms(db, msg.forms, isExpressionEntry);
     case 'lookup': {
       const entries = await lookupByBasicFormOrSurface(db, msg);
       const accentPos = await getAccent(

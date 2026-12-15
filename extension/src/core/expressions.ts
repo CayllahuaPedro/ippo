@@ -1,10 +1,14 @@
 import { MAX_COMPOUND_TOKENS } from './compounds';
 import { hiraganaToKatakana } from './kana';
 import type { JpToken } from './tokenizer';
+import type { DictEntry } from './types';
 
 export const EXPRESSION_POS = '連語';
 
 const MIN_EXPRESSION_TOKENS = 2;
+
+export const isExpressionEntry = (entry: DictEntry): boolean =>
+  entry.senses.some((s) => s.pos.includes('exp') && !s.pos.includes('prt'));
 
 const isQualifyingWindow = (window: JpToken[]): boolean =>
   window.some((t) => t.pos !== '名詞' && t.pos !== '接頭詞') && window.some((t) => t.pos !== '助詞');

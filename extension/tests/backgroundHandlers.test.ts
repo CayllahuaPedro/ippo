@@ -56,6 +56,20 @@ const assets = {
       forms: ['目', 'め'],
       senses: [{ pos: ['n'], gloss: ['eye'] }],
     },
+    {
+      id: '8',
+      kanji: ['しか無い'],
+      kana: ['しかない'],
+      forms: ['しか無い', 'しかない'],
+      senses: [{ pos: ['exp', 'adj-i'], gloss: ['have no choice but'] }],
+    },
+    {
+      id: '9',
+      kanji: [],
+      kana: ['には'],
+      forms: ['には'],
+      senses: [{ pos: ['exp', 'prt'], gloss: ['in order to'] }],
+    },
   ] as DictEntry[],
   pitch: { '飼う|かう': 1, 飼う: 1, '食肉目|しょくにくもく': 4 },
 };
@@ -160,6 +174,26 @@ describe('handleBackgroundMessage', () => {
       loadPosTags,
     );
     expect(res).toEqual({ found: {} });
+  });
+
+  it('find-expressions returns only forms whose entry is a non-particle expression', async () => {
+    const res = await handleBackgroundMessage(
+      db,
+      { type: 'find-expressions', forms: ['しかない', 'には', '食肉目', 'ないしか'] },
+      loadAssets,
+      loadPosTags,
+    );
+    expect(res).toEqual({ found: { しかない: 'しかない' } });
+  });
+
+  it('find-expressions reads a kanji expression from its kana', async () => {
+    const res = await handleBackgroundMessage(
+      db,
+      { type: 'find-expressions', forms: ['しか無い'] },
+      loadAssets,
+      loadPosTags,
+    );
+    expect(res).toEqual({ found: { しか無い: 'しかない' } });
   });
 
   it('lookup with parts returns part entries in the same response', async () => {
