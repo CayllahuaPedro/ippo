@@ -1,5 +1,16 @@
 export {};
-import { boolean, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  doublePrecision,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  smallint,
+  text,
+  timestamp,
+  unique,
+} from "drizzle-orm/pg-core";
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -50,3 +61,68 @@ export const verification = pgTable("verification", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
+
+export const sourceKind = pgEnum("source_kind", ["youtube", "netflix", "web", "epub"]);
+
+export const card = pgTable(
+  "card",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    itemId: text("item_id").notNull(),
+    itemAmbiguous: boolean("item_ambiguous").notNull().default(false),
+    word: text("word").notNull(),
+    reading: text("reading").notNull(),
+    gloss: text("gloss").notNull(),
+    sentence: text("sentence").notNull(),
+    sourceKind: sourceKind("source_kind").notNull(),
+    sourceTitle: text("source_title").notNull(),
+    sourceUrl: text("source_url").notNull(),
+    sourcePosition: text("source_position"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+    deletedAt: timestamp("deleted_at"),
+  },
+  (t) => [unique("card_user_item_unique").on(t.userId, t.itemId)],
+);
+
+export const cardSchedule = pgTable(
+  "card_schedule",
+  {
+    cardId: text("card_id")
+      .primaryKey()
+      .references(() => card.id, { onDelete: "cascade" }),
+    due: timestamp("due").notNull(),
+    stability: doublePrecision("stability").notNull(),
+    stabilityFast: doublePrecision("stability_fast").notNull(),
+    difficulty: doublePrecision("difficulty").notNull(),
+    reps: integer("reps").notNull(),
+    lapses: integer("lapses").notNull(),
+    state: smallint("state").notNull(),
+    scheduleStatus: text("schedule_status").notNull(),
+    scheduledDays: doublePrecision("scheduled_days").notNull(),
+    learningStep: integer("learning_step").notNull(),
+    lastReview: timestamp("last_review"),
+  },
+  (t) => [index("card_schedule_due_idx").on(t.due)],
+);
+
+export const reviewLog = pgTable(
+  "review_log",
+  {
+    id: text("id").primaryKey(),
+    cardId: text("card_id")
+      .notNull()
+      .references(() => card.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    rating: smallint("rating").notNull(),
+    reviewedAt: timestamp("reviewed_at").notNull(),
+    elapsedDays: doublePrecision("elapsed_days").notNull(),
+    scheduledDays: doublePrecision("scheduled_days").notNull(),
+  },
+  (t) => [index("review_log_card_idx").on(t.cardId)],
+);

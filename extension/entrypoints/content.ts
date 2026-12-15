@@ -1,6 +1,13 @@
 import { assetUrl } from '../src/core/assetUrl';
 import { parseParts } from '../src/core/compounds';
 import { analyzeText } from '../src/core/analyze';
+import {
+  mineRequest,
+  popupMiner,
+  sentenceAround,
+  type CardMsg,
+  type MineState,
+} from '../src/core/cards';
 import type { ItemQuery } from '../src/core/item';
 import { baseReadings, initTokenizer, tokenize } from '../src/core/tokenizer';
 import {
@@ -55,6 +62,12 @@ export default defineContentScript({
     const analyze = (text: string) =>
       analyzeText(text, { tokenize, findCompounds, annotate, baseReadings, resolveItems });
 
+    const sendCard = async (msg: CardMsg) => {
+      const res = (await browser.runtime.sendMessage(msg)) as { state: MineState } | ErrorResult;
+      if (isErrorResult(res)) throw new Error(res.error);
+      return res;
+    };
+
     async function parsePage() {
       injectStyles(assetUrl(FONTS_CSS_PATH));
       await initTokenizer(assetUrl('/kuromoji/'));
@@ -94,14 +107,32 @@ export default defineContentScript({
           console.warn('[ippo] lookup falló', res.error);
           return;
         }
-        getPopup().show(el.getBoundingClientRect(), {
-          word: basicForm,
-          reading,
-          accentPos: res.accentPos,
-          entries: res.entries ?? [],
-          posTags: res.posTags,
-          parts: res.parts,
-        });
+        const entries = res.entries ?? [];
+        const context = el.closest('.mjp-parsed')?.textContent ?? surface;
+        const miner =
+          entries[0] &&
+          popupMiner(
+            sendCard,
+            mineRequest(entries[0], { word: basicForm, reading }, sentenceAround(context, surface), {
+              kind: 'web',
+              title: document.title,
+              url: location.href,
+              position: null,
+            }),
+          );
+        getPopup().show(
+          el.getBoundingClientRect(),
+          {
+            word: basicForm,
+            reading,
+            accentPos: res.accentPos,
+            entries,
+            posTags: res.posTags,
+            parts: res.parts,
+          },
+          'below',
+          miner,
+        );
       } catch (err) {
         console.warn('[ippo] lookup falló', err);
       }

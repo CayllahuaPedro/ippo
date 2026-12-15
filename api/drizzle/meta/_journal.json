@@ -15,6 +15,13 @@
       "when": 1795898694341,
       "tag": "0001_cooing_charles_xavier",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797295515496,
+      "tag": "0002_learning_loop",
+      "breakpoints": true
     }
   ]
 }

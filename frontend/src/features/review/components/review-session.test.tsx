@@ -1,0 +1,69 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import type { DueCards, ReviewClient } from "../types";
+import { ReviewSession } from "./review-session";
+
+const neko = {
+  id: "c1",
+  word: "猫",
+  reading: "ねこ",
+  gloss: "cat, feline",
+  sentence: "猫が好きです",
+  source: {
+    kind: "youtube" as const,
+    title: "Cats of Tokyo",
+    url: "https://www.youtube.com/watch?v=abc",
+    position: "83",
+  },
+  due: "2026-12-14T10:00:00.000Z",
+};
+
+function client(...answers: (DueCards | "signed-out")[]): ReviewClient & { review: ReturnType<typeof vi.fn> } {
+  return {
+    due: vi.fn(async () => (answers.length > 1 ? answers.shift()! : answers[0]!)),
+    review: vi.fn(async () => {}),
+  };
+}
+
+describe("ReviewSession", () => {
+  it("shows the word in its sentence and keeps the answer hidden until revealed", async () => {
+    render(<ReviewSession client={client({ cards: [neko], nextDueAt: null })} />);
+
+    expect(await screen.findByRole("heading", { name: "猫" })).toBeTruthy();
+    expect(screen.getByText("が好きです", { exact: false })).toBeTruthy();
+    expect(screen.queryByText("cat, feline")).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: /show answer/i }));
+
+    expect(screen.getByText("cat, feline")).toBeTruthy();
+    expect(screen.getByText("ねこ")).toBeTruthy();
+    const source = screen.getByRole("link", { name: /Cats of Tokyo/ });
+    expect(source.getAttribute("href")).toBe("https://www.youtube.com/watch?v=abc&t=83s");
+    expect(source.textContent).toContain("YouTube · 1:23");
+  });
+
+  it("rates the card and finishes the session when nothing else is due", async () => {
+    const api = client(
+      { cards: [neko], nextDueAt: null },
+      { cards: [], nextDueAt: "2099-01-01T00:00:00.000Z" },
+    );
+    render(<ReviewSession client={api} />);
+    await userEvent.click(await screen.findByRole("button", { name: /show answer/i }));
+    await userEvent.click(screen.getByRole("button", { name: /good/i }));
+
+    expect(api.review).toHaveBeenCalledWith("c1", 3);
+    expect(await screen.findByText(/all caught up/i)).toBeTruthy();
+    expect(screen.getByText(/1 card reviewed/i)).toBeTruthy();
+  });
+
+  it("asks a signed-out learner to sign in", async () => {
+    render(<ReviewSession client={client("signed-out")} />);
+    expect((await screen.findByRole("link", { name: /sign in/i })).getAttribute("href")).toBe("/sign-in");
+  });
+
+  it("explains how to fill an empty deck", async () => {
+    render(<ReviewSession client={client({ cards: [], nextDueAt: null })} />);
+    expect(await screen.findByText(/Ippo for Chrome/)).toBeTruthy();
+  });
+});
