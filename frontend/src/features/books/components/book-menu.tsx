@@ -21,7 +21,7 @@ export function BookMenu({ title, onDelete }: BookMenuProps) {
   useDismiss(ref, state !== "closed", close);
 
   return (
-    <div ref={ref} className="relative flex-none">
+    <div ref={ref} className="flex-none">
       <button
         type="button"
         aria-label={`More for ${title}`}
@@ -42,7 +42,7 @@ export function BookMenu({ title, onDelete }: BookMenuProps) {
           id={menuId}
           role="menu"
           aria-label={title}
-          className="absolute top-full right-0 z-20 mt-1 w-[13.5rem] rounded-[var(--radius-panel)] border border-hairline bg-ground p-1.5 shadow-float"
+          className="absolute inset-x-0 top-full z-20 mt-1 rounded-[var(--radius-panel)] border border-hairline bg-ground p-1.5 shadow-float"
         >
           <button
             type="button"
@@ -61,7 +61,7 @@ export function BookMenu({ title, onDelete }: BookMenuProps) {
           id={menuId}
           role="group"
           aria-label={`Delete ${title}?`}
-          className="absolute top-full right-0 z-20 mt-1 flex w-[16rem] flex-col gap-3 rounded-[var(--radius-panel)] border border-hairline bg-ground p-4 shadow-float"
+          className="absolute inset-x-0 top-full z-20 mt-1 flex flex-col gap-3 rounded-[var(--radius-panel)] border border-hairline bg-ground p-4 shadow-float"
         >
           <p className="m-0 text-[14px] leading-[1.5]">
             Delete{" "}
@@ -70,7 +70,7 @@ export function BookMenu({ title, onDelete }: BookMenuProps) {
             </span>{" "}
             from this device? Your place in it goes too.
           </p>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <button
               type="button"
               onClick={close}
