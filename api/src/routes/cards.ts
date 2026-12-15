@@ -4,7 +4,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { card, cardSchedule, sourceKind } from "../db/schema";
 import { requireUser, type UserEnv } from "../session";
-import { newSchedule } from "../srs";
+import { cardState, newSchedule, previewSchedule } from "../srs";
 import type { RouteDeps } from "./deps";
 
 const ITEM_ID = /^jmdict:\d+$/;
@@ -60,7 +60,7 @@ export const cardRoutes = ({ auth, db, now }: RouteDeps) => {
     .get("/due", async (c) => {
       const at = now();
       const rows = await db
-        .select({ card, due: cardSchedule.due })
+        .select({ card, schedule: cardSchedule })
         .from(card)
         .innerJoin(cardSchedule, eq(cardSchedule.cardId, card.id))
         .where(and(ownedBy(c.var.userId), lte(cardSchedule.due, at)))
@@ -73,7 +73,14 @@ export const cardRoutes = ({ auth, db, now }: RouteDeps) => {
         .where(and(ownedBy(c.var.userId), gt(cardSchedule.due, at)));
       return c.json(
         {
-          cards: rows.map((r) => ({ ...toCardView(r.card), due: r.due.toISOString() })),
+          cards: await Promise.all(
+            rows.map(async (r) => ({
+              ...toCardView(r.card),
+              due: r.schedule.due.toISOString(),
+              state: cardState(r.schedule),
+              intervals: await previewSchedule(r.schedule, at),
+            })),
+          ),
           nextDueAt: next?.due ? next.due.toISOString() : null,
         },
         200,
