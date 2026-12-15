@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { copy as allCopy } from "../model/copy";
 import type { Locale } from "../types";
 import { ClosingSection } from "./closing-section";
@@ -8,12 +9,18 @@ import { LandingHeader } from "./landing-header";
 import { MethodSection } from "./method-section";
 import { StatusSection } from "./status-section";
 
-export function LandingPage({ locale }: { locale: Locale }) {
+export function LandingPage({
+  locale,
+  action,
+}: {
+  locale: Locale;
+  action?: ReactNode;
+}) {
   const copy = allCopy[locale];
 
   return (
     <div className="min-h-svh bg-ground text-ink">
-      <LandingHeader locale={locale} copy={copy.switcher} />
+      <LandingHeader locale={locale} copy={copy.switcher} action={action} />
       <main className="mx-auto w-full max-w-[1080px] px-4 sm:px-8 lg:px-12">
         <Hero locale={locale} copy={copy} />
         <MethodSection copy={copy.method} />
