@@ -62,8 +62,12 @@ export function WordEntry({
         <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2 text-[15px] text-muted">
           <PitchReading kana={entry.kana} drop={entry.pitchDrop} />
           <span aria-hidden>·</span>
-          <span>{entry.pitchLabel}</span>
-          <span aria-hidden>·</span>
+          {entry.pitchLabel === null ? null : (
+            <>
+              <span>{entry.pitchLabel}</span>
+              <span aria-hidden>·</span>
+            </>
+          )}
           <span className={cn("text-ink", wordMark[entry.state])}>{text.states[entry.state]}</span>
         </p>
       </div>
@@ -95,9 +99,8 @@ export function WordEntry({
               <span lang="ja" className="font-jp text-ink">
                 {part.lemma}
               </span>
-              <span lang="ja" className="font-jp text-[14px] text-muted">
-                {part.kana}
-              </span>
+              <PitchReading kana={part.kana} drop={part.pitchDrop ?? null} className="text-[14px] text-muted" />
+              {part.pitchLabel ? <span className="text-[13px] text-muted">{part.pitchLabel}</span> : null}
               <span className="min-w-0 truncate text-muted">{part.gloss}</span>
             </li>
           ))}
@@ -218,15 +221,23 @@ export function WordPopup({ position, onClose, ...entryProps }: WordPopupProps) 
 }
 
 /** Draws the pitch contour: mora stay high through the drop, then fall. */
-function PitchReading({ kana, drop }: { kana: string; drop: number | null }) {
+function PitchReading({
+  kana,
+  drop,
+  className = "text-[16px] text-ink",
+}: {
+  kana: string;
+  drop: number | null;
+  className?: string;
+}) {
   const mora = Array.from(kana);
 
   return (
-    <span lang="ja" className="font-jp text-[16px] text-ink">
+    <span lang="ja" className={cn("font-jp", className)}>
       {mora.map((character, index) => (
         <span
           key={index}
-          className={drop !== null && index === drop ? "border-t-2 border-ink pt-px" : undefined}
+          className={drop !== null && index === drop ? "border-t-2 border-current pt-px" : undefined}
         >
           {character}
         </span>

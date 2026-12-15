@@ -72,7 +72,8 @@ export type DictionaryEntry = {
   kana: string;
   /** 0-indexed mora that carries the downstep, or null for heiban. */
   pitchDrop: number | null;
-  pitchLabel: string;
+  /** Null for an expression: a phrase has no accent of its own, each part keeps its own. */
+  pitchLabel: string | null;
   glosses: string[];
   state: WordState;
   frequencyRank: number | null;
@@ -88,6 +89,9 @@ export type EntryPart = {
   lemma: string;
   kana: string;
   gloss: string;
+  /** Present only when the pitch dictionary knows the part. */
+  pitchDrop?: number | null;
+  pitchLabel?: string;
 };
 
 export type KanjiBreakdown = {

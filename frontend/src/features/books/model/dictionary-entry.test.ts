@@ -84,9 +84,9 @@ describe("toDictionaryEntry", () => {
       accentPos: null,
       posTags: {},
       parts: [
-        { word: "雨", reading: "あめ", entries: [ame] },
-        { word: "が", reading: "が", entries: [ga] },
-        { word: "降る", reading: "ふっ", entries: [furuOld, furuFall] },
+        { word: "雨", reading: "あめ", entries: [ame], accentPos: 1 },
+        { word: "が", reading: "が", entries: [ga], accentPos: null },
+        { word: "降る", reading: "ふっ", entries: [furuOld, furuFall], accentPos: 0 },
       ],
     };
     const expressionWord = { surface: "雨が降っ", basicForm: "雨が降る", reading: "アメガフッ" };
@@ -97,14 +97,25 @@ describe("toDictionaryEntry", () => {
         "jmdict:1184450",
       ]);
       expect(result?.parts).toEqual([
-        { id: "jmdict:1171900", lemma: "雨", kana: "あめ", gloss: "rain" },
-        { id: "jmdict:1184450", lemma: "降る", kana: "ふる", gloss: "to fall" },
+        { id: "jmdict:1171900", lemma: "雨", kana: "あめ", gloss: "rain", pitchDrop: 0, pitchLabel: "Pitch 1" },
+        { id: "jmdict:1184450", lemma: "降る", kana: "ふる", gloss: "to fall", pitchDrop: null, pitchLabel: "Heiban" },
       ]);
+    });
+
+    it("gives an expression no pitch of its own", () => {
+      const result = toDictionaryEntry(lookup, expressionWord, "jmdict:2851949", "unknown");
+      expect(result).toMatchObject({ pitchDrop: null, pitchLabel: null });
     });
 
     it("falls back to each part's first entry when no part was resolved", () => {
       const result = toDictionaryEntry(
-        { ...lookup, parts: [{ word: "雨", reading: "あめ", entries: [ame] }, { word: "x", entries: [] }] },
+        {
+          ...lookup,
+          parts: [
+            { word: "雨", reading: "あめ", entries: [ame], accentPos: null },
+            { word: "x", entries: [], accentPos: null },
+          ],
+        },
         expressionWord,
         "jmdict:2851949",
         "unknown",

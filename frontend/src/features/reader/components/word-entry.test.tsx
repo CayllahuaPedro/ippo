@@ -81,6 +81,29 @@ describe("WordEntry parts", () => {
     expect(items.map((item) => item.textContent)).toEqual(["雨あめrain", "降るふるto fall"]);
   });
 
+  it("shows each part's own pitch and none for the phrase", () => {
+    const { container } = renderEntry({
+      entry: {
+        ...dictionary.yuki,
+        pitchDrop: null,
+        pitchLabel: null,
+        parts: [
+          { id: "jmdict:1", lemma: "今", kana: "いま", gloss: "now", pitchDrop: 0, pitchLabel: "Pitch 1" },
+          { id: "jmdict:2", lemma: "ない", kana: "ない", gloss: "nonexistent" },
+        ],
+      },
+    });
+    expect(container.textContent).not.toContain("Pitch unknown");
+    expect(container.textContent).not.toContain("Pitch 2");
+    const items = within(screen.getByRole("list", { name: "Parts" })).getAllByRole("listitem");
+    expect(items.map((item) => item.textContent)).toEqual(["今いまPitch 1now", "ないないnonexistent"]);
+  });
+
+  it("keeps the pitch label of a single word", () => {
+    const { container } = renderEntry({ entry: { ...dictionary.yuki, pitchLabel: "Pitch unknown" } });
+    expect(container.textContent).toContain("Pitch unknown");
+  });
+
   it("shows no parts list for a single word", () => {
     renderEntry();
     expect(screen.queryByRole("list", { name: "Parts" })).toBeNull();

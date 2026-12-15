@@ -6,11 +6,18 @@ import type { DictionaryEntry, EntryPart, WordQuery, WordState } from "@/feature
 const GLOSS_SENSES = 3;
 const ITEM_PREFIX = "jmdict:";
 
-function pitch(accentPos: number | null): Pick<DictionaryEntry, "pitchDrop" | "pitchLabel"> {
-  if (accentPos === null || accentPos < 0) return { pitchDrop: null, pitchLabel: "Pitch unknown" };
+type Pitch = { pitchDrop: number | null; pitchLabel: string };
+
+function knownPitch(accentPos: number | null): Pitch | null {
+  if (accentPos === null || accentPos < 0) return null;
   if (accentPos === 0) return { pitchDrop: null, pitchLabel: "Heiban" };
   return { pitchDrop: accentPos - 1, pitchLabel: `Pitch ${accentPos}` };
 }
+
+const pitch = (accentPos: number | null): Pitch =>
+  knownPitch(accentPos) ?? { pitchDrop: null, pitchLabel: "Pitch unknown" };
+
+const NO_PITCH = { pitchDrop: null, pitchLabel: null };
 
 function lemmaOf(entry: DictEntry, word: WordQuery): string {
   return entry.kanji.includes(word.basicForm) || entry.kana.includes(word.basicForm)
@@ -33,6 +40,7 @@ function partEntry(part: PartResult, partIds?: string[]): EntryPart | null {
     lemma: entry.kanji.includes(part.word) || entry.kana.includes(part.word) ? part.word : (entry.kanji[0] ?? entry.kana[0]),
     kana: entry.kana.find((kana) => kana === part.reading) ?? entry.kana[0] ?? "",
     gloss: entry.senses[0]?.gloss[0] ?? "",
+    ...knownPitch(part.accentPos),
   };
 }
 
@@ -57,7 +65,7 @@ export function toDictionaryEntry(
     id: `${ITEM_PREFIX}${entry.id}`,
     lemma,
     kana: kanaOf(entry, word),
-    ...pitch(lookup.accentPos),
+    ...(parts.length > 0 ? NO_PITCH : pitch(lookup.accentPos)),
     glosses: entry.senses.slice(0, GLOSS_SENSES).map((sense) => sense.gloss.join(", ")),
     state,
     frequencyRank: null,
