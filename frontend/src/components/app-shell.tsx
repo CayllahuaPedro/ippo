@@ -8,10 +8,8 @@ import { AccountMenu } from "@/features/auth";
 import { cn } from "@/lib/cn";
 import { learner } from "@/lib/fixtures";
 
-/** SRS is planned but not built, so it shows as a future section rather than
- *  as a link that goes nowhere. */
-const nav = [
-  { label: "SRS", href: null },
+const nav: { label: string; href: string | null }[] = [
+  { label: "Review", href: "/review" },
   { label: "Reader", href: "/reader" },
   { label: "Discover", href: "/discover" },
   { label: "Tutor", href: "/tutor" },
