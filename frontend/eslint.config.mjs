@@ -30,13 +30,21 @@ const hooksOutsideTsx = [
 
 // Colours that cannot be tokens: the browser theme-color meta and Google's brand mark.
 const HEX_ALLOWED = ["src/components/root-document.tsx", "src/features/auth/components/google-mark.tsx"];
+// Generated book covers paint their own palettes, which are data rather than UI colours.
+const HEX_ALLOWED_TS = ["src/features/books/model/cover-art.ts"];
 
 export default tseslint.config(
   { ignores: [".next/**", "out/**", "node_modules/**", "next-env.d.ts", "src/**/*.test.{ts,tsx}"] },
   {
     files: ["src/**/*.ts"],
+    ignores: HEX_ALLOWED_TS,
     languageOptions: { parser: tseslint.parser },
     rules: { "no-restricted-syntax": ["error", ...classNames, ...hexColours] },
+  },
+  {
+    files: HEX_ALLOWED_TS,
+    languageOptions: { parser: tseslint.parser },
+    rules: { "no-restricted-syntax": ["error", ...classNames] },
   },
   {
     files: ["src/**/*.tsx"],
