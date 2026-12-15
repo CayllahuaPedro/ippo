@@ -82,7 +82,7 @@ const en: LandingCopy = {
       addToSrs: "Add to SRS",
       inSrs: "In your SRS",
       askTutor: "Ask the tutor",
-      states: { known: "known", learning: "learning", selected: "selected" },
+      states: { unknown: "unknown", known: "known", learning: "learning", selected: "selected" },
     },
   },
   status: {
@@ -189,7 +189,7 @@ const es: LandingCopy = {
       addToSrs: "Añadir al SRS",
       inSrs: "En tu SRS",
       askTutor: "Preguntar al tutor",
-      states: { known: "conocida", learning: "aprendiendo", selected: "seleccionada" },
+      states: { unknown: "desconocida", known: "conocida", learning: "aprendiendo", selected: "seleccionada" },
     },
   },
   status: {

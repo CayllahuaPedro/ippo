@@ -26,7 +26,7 @@ export const wordEntryLabels: WordEntryLabels = {
   addToSrs: "Add to SRS",
   inSrs: "In your SRS",
   askTutor: "Ask the tutor",
-  states: { known: "known", learning: "learning", selected: "selected" },
+  states: { unknown: "unknown", known: "known", learning: "learning", selected: "selected" },
 };
 
 type WordEntryProps = {

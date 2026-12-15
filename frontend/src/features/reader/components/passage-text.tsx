@@ -115,6 +115,7 @@ function TokenSpan({
         })
       }
       aria-pressed={selected}
+      data-state={state}
       aria-label={lookUp(plain)}
       className={cn(
         "cursor-pointer rounded-[3px] transition-colors hover:bg-tint",

@@ -8,7 +8,7 @@ export type FuriganaMode = "hover" | "always" | "off";
 export type ReaderMode = "learn" | "book" | "dense";
 
 /** How a word sits against the learner model, which is what marks it. */
-export type WordState = "known" | "learning" | "selected";
+export type WordState = "unknown" | "learning" | "known" | "selected";
 
 /** One run of text inside a token. `reading` present means it renders as ruby. */
 export type Segment = {

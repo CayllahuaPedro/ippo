@@ -50,3 +50,33 @@ describe("PassageText paragraphs", () => {
     expect(container.querySelector('[data-paragraph="p0"]')?.hasAttribute("data-pending")).toBe(true);
   });
 });
+
+describe("PassageText word state", () => {
+  const stateOf = (name: string) => screen.getByRole("button", { name }).getAttribute("data-state");
+
+  it("marks each word with its own state", () => {
+    render(
+      <PassageText
+        paragraphs={[{ id: "p", tokens: parseTokens("駅|えき#unknown@eki 前|まえ#learning@mae 店|みせ#known@mise") }]}
+        mode="learn"
+        selectedTokenId={null}
+        onSelect={() => {}}
+      />,
+    );
+    expect(stateOf("Look up 駅")).toBe("unknown");
+    expect(stateOf("Look up 前")).toBe("learning");
+    expect(stateOf("Look up 店")).toBe("known");
+  });
+
+  it("marks the selected word over its own state", () => {
+    render(
+      <PassageText
+        paragraphs={[{ id: "p", tokens: parseTokens("駅|えき#unknown@eki") }]}
+        mode="learn"
+        selectedTokenId="p-t0"
+        onSelect={() => {}}
+      />,
+    );
+    expect(stateOf("Look up 駅")).toBe("selected");
+  });
+});
