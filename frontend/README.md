@@ -175,3 +175,22 @@ Passage text uses a compact notation parsed by
 
 `kanji|reading` becomes ruby, `/` separates segments inside one word, `#state`
 tags it against the learner model, and `@id` links a dictionary entry.
+
+## Deploying to Vercel
+
+The Next app serves the web app and the Hono API on one domain: the catch-all
+route [`src/app/api/[[...route]]/route.ts`](src/app/api/[[...route]]/route.ts)
+mounts `@ippo/api` under `/api`, against Neon Postgres.
+
+- **Root Directory** `frontend`, with *Include files outside the root
+  directory* on. [`vercel.json`](vercel.json) installs the whole bun workspace
+  from the repo root (`bun.lock`) and builds with `bun run build`.
+- **Node.js** 24.x (`engines.node`); the Neon driver needs the global `WebSocket`.
+- **Environment** every variable in [`.env.example`](.env.example), with
+  `NEXT_PUBLIC_API_URL`, `BETTER_AUTH_URL` and `WEB_ORIGIN` set to the site
+  origin, and the Google OAuth redirect URI `https://<site>/api/auth/callback/google`.
+- **Migrations** run from a machine, not the build:
+  `cd api && DATABASE_URL=<neon direct url> bun run db:migrate`.
+- **Reader assets** are not built on Vercel (the dictionary comes from
+  git-ignored raw data); point `NEXT_PUBLIC_JP_ASSETS_URL` at wherever they are
+  hosted.
