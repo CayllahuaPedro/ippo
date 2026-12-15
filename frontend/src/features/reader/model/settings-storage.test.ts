@@ -22,9 +22,28 @@ describe("parseSettings", () => {
   });
 
   it("reads a complete set of settings", () => {
-    const raw = JSON.stringify({ furigana: "off", mode: "dense" });
+    const stored = { furigana: "off", mode: "dense", textSize: 26, font: "mincho" };
 
-    expect(parseSettings(raw)).toEqual({ furigana: "off", mode: "dense" });
+    expect(parseSettings(JSON.stringify(stored))).toEqual(stored);
+  });
+
+  it("defaults to the designed size and the gothic face", () => {
+    expect(defaultSettings).toMatchObject({ textSize: 23, font: "gothic" });
+  });
+
+  it("upgrades settings saved before size and font existed", () => {
+    const raw = JSON.stringify({ furigana: "off", mode: "book" });
+
+    expect(parseSettings(raw)).toEqual({ furigana: "off", mode: "book", textSize: 23, font: "gothic" });
+  });
+
+  it("rejects a size that is not one of the steps", () => {
+    expect(parseSettings(JSON.stringify({ textSize: 21 })).textSize).toBe(23);
+    expect(parseSettings(JSON.stringify({ textSize: "26" })).textSize).toBe(23);
+  });
+
+  it("rejects an unknown font", () => {
+    expect(parseSettings(JSON.stringify({ font: "comic" })).font).toBe("gothic");
   });
 
   it("keeps the values it recognises and defaults the rest", () => {
@@ -56,9 +75,10 @@ describe("readSettings / writeSettings", () => {
   beforeEach(() => window.localStorage.clear());
 
   it("round-trips through storage", () => {
-    writeSettings({ furigana: "always", mode: "book" });
+    const values = { furigana: "always", mode: "book", textSize: 18, font: "textbook" } as const;
+    writeSettings(values);
 
-    expect(readSettings()).toEqual({ furigana: "always", mode: "book" });
+    expect(readSettings()).toEqual(values);
   });
 
   it("writes under the documented key", () => {

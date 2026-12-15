@@ -1,9 +1,12 @@
-import type { FuriganaMode, ReaderMode } from "../types";
+import type { FuriganaMode, ReaderFont, ReaderMode, TextSize } from "../types";
+import { DEFAULT_TEXT_SIZE, isTextSize } from "./text-size";
 
 /** Reading preferences, as they are persisted between visits. */
 export type ReaderSettingsValues = {
   furigana: FuriganaMode;
   mode: ReaderMode;
+  textSize: TextSize;
+  font: ReaderFont;
 };
 
 export const STORAGE_KEY = "nihon-ai.reader-settings";
@@ -11,10 +14,13 @@ export const STORAGE_KEY = "nihon-ai.reader-settings";
 export const defaultSettings: ReaderSettingsValues = {
   furigana: "hover",
   mode: "learn",
+  textSize: DEFAULT_TEXT_SIZE,
+  font: "gothic",
 };
 
 const FURIGANA: FuriganaMode[] = ["hover", "always", "off"];
 const MODES: ReaderMode[] = ["learn", "book", "dense"];
+const FONTS: ReaderFont[] = ["gothic", "mincho", "rounded", "textbook"];
 
 function pick<T extends string>(allowed: T[], value: unknown, fallback: T): T {
   return allowed.includes(value as T) ? (value as T) : fallback;
@@ -41,6 +47,8 @@ export function parseSettings(raw: string | null): ReaderSettingsValues {
   return {
     furigana: pick(FURIGANA, values.furigana, defaultSettings.furigana),
     mode: pick(MODES, values.mode, defaultSettings.mode),
+    textSize: isTextSize(values.textSize) ? values.textSize : defaultSettings.textSize,
+    font: pick(FONTS, values.font, defaultSettings.font),
   };
 }
 

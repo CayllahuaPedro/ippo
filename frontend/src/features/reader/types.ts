@@ -7,6 +7,11 @@ export type FuriganaMode = "hover" | "always" | "off";
 
 export type ReaderMode = "learn" | "book" | "dense";
 
+/** Body size of the Japanese text in the learn layout on a wide screen, in px. */
+export type TextSize = 16 | 18 | 20 | 23 | 26 | 30;
+
+export type ReaderFont = "gothic" | "mincho" | "rounded" | "textbook";
+
 /** How a word sits against the learner model, which is what marks it. */
 export type WordState = "unknown" | "learning" | "known" | "selected";
 
