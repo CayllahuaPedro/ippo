@@ -306,6 +306,17 @@ ruby:hover rt {
   }
 }
 
+@keyframes answer-open {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+  to {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-pending] {
     animation: none;

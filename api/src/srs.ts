@@ -50,3 +50,16 @@ export async function reviewSchedule(row: ScheduleRow, grade: Grade, now: Date) 
   const elapsedDays = row.lastReview ? (now.getTime() - row.lastReview.getTime()) / DAY_MS : 0;
   return { schedule, elapsedDays };
 }
+
+export type CardState = "new" | "learning" | "review" | "relearning";
+export type Intervals = Record<"1" | "2" | "3" | "4", string>;
+
+const STATES: readonly CardState[] = ["new", "learning", "review", "relearning"];
+
+export const cardState = (row: ScheduleRow): CardState => STATES[row.state] ?? "new";
+
+export async function previewSchedule(row: ScheduleRow, now: Date): Promise<Intervals> {
+  const preview = (await getScheduler()).preview({ card: fromRow(row), now });
+  const entries = Array.from(preview, ({ grade, card }) => [String(grade), new Date(card.dueAt).toISOString()]);
+  return Object.fromEntries(entries) as Intervals;
+}

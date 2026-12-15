@@ -1,24 +1,30 @@
 "use client";
 
 import Link from "next/link";
+import { cn } from "@/lib/cn";
+import { IconBack } from "@/components/ui/icons";
+import { ALL_DECKS, deckFilter, isJapanese } from "../model/deck";
 import { dueIn } from "../model/due-in";
 import { useReviewKeys } from "../hooks/use-review-keys";
 import { useReviewSession } from "../hooks/use-review-session";
 import type { ReviewClient } from "../types";
+import { QueueCounts } from "./queue-counts";
 import { RatingBar } from "./rating-bar";
 import { ReviewCard } from "./review-card";
 import { SessionMessage } from "./session-message";
-
-const primary =
-  "flex cursor-pointer items-center justify-center rounded-[var(--radius-control)] bg-accent px-5 py-2.5 text-[15px] text-on-accent no-underline transition-colors hover:bg-accent-hover";
-const outline =
-  "flex cursor-pointer items-center justify-center rounded-[var(--radius-control)] border border-accent bg-ground px-5 py-2.5 text-[15px] text-accent no-underline transition-colors hover:bg-tint";
+import { outline, primary } from "./styles";
 
 const cards = (n: number) => `${n} ${n === 1 ? "card" : "cards"}`;
 
-export function ReviewSession({ client }: { client?: ReviewClient }) {
-  const session = useReviewSession(client);
+type ReviewSessionProps = {
+  client?: ReviewClient;
+  deck?: string;
+};
+
+export function ReviewSession({ client, deck = ALL_DECKS }: ReviewSessionProps) {
+  const session = useReviewSession(client, deckFilter(deck));
   const { status, current, revealed } = session;
+  const title = deck === ALL_DECKS ? "All decks" : (session.deck?.title ?? "Review");
 
   useReviewKeys({
     enabled: status === "reviewing",
@@ -28,14 +34,34 @@ export function ReviewSession({ client }: { client?: ReviewClient }) {
   });
 
   return (
-    <div className="mx-auto flex w-full max-w-[760px] flex-col gap-6 px-4 pt-8 pb-[calc(var(--tabbar-h)+24px)] sm:px-8 lg:pt-12 lg:pb-12">
-      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-        <h1 className="text-[28px] leading-tight font-medium tracking-[-0.01em] sm:text-[36px]">Review</h1>
-        {status === "reviewing" ? (
-          <p className="text-[15px] text-muted tabular-nums">
-            {cards(session.remaining)} due · {session.reviewed} reviewed
-          </p>
-        ) : null}
+    <div
+      className={cn(
+        "mx-auto flex w-full max-w-[728px] flex-1 flex-col gap-6 px-4 pt-8 sm:px-8 lg:pt-12",
+        status === "reviewing"
+          ? "pb-[calc(var(--tabbar-h)+env(safe-area-inset-bottom))]"
+          : "pb-[calc(var(--tabbar-h)+env(safe-area-inset-bottom)+24px)] lg:pb-12",
+      )}
+    >
+      <header className="flex flex-col gap-3">
+        <Link
+          href="/review"
+          className="-ml-1 flex w-fit items-center gap-1 rounded-[var(--radius-control)] py-1 pr-2 text-[15px] text-muted no-underline transition-colors hover:text-accent"
+        >
+          <IconBack className="size-5" />
+          Decks
+        </Link>
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+          <h1
+            lang={isJapanese(title) ? "ja" : undefined}
+            className={cn(
+              "min-w-0 text-[28px] leading-tight font-medium tracking-[-0.01em] sm:text-[36px]",
+              isJapanese(title) && "font-jp tracking-[0.01em]",
+            )}
+          >
+            {title}
+          </h1>
+          {status === "reviewing" ? <QueueCounts counts={session.counts} current={session.queue} /> : null}
+        </div>
       </header>
 
       {status === "loading" ? (
@@ -72,6 +98,20 @@ export function ReviewSession({ client }: { client?: ReviewClient }) {
         </SessionMessage>
       ) : null}
 
+      {status === "missing" ? (
+        <SessionMessage
+          japanese="あれ？"
+          title="This deck isn't here"
+          actions={
+            <Link href="/review" className={primary}>
+              Back to decks
+            </Link>
+          }
+        >
+          It may have been emptied, or the link belongs to another account.
+        </SessionMessage>
+      ) : null}
+
       {status === "waiting" && session.nextDueAt ? (
         <p role="status" className="py-24 text-center text-[15px] text-muted tabular-nums">
           {cards(session.reviewed)} reviewed. The next card comes back {dueIn(session.nextDueAt, new Date())}.
@@ -87,8 +127,8 @@ export function ReviewSession({ client }: { client?: ReviewClient }) {
               <button type="button" onClick={session.reload} className={outline}>
                 Check again
               </button>
-              <Link href="/reader" className={primary}>
-                Keep reading
+              <Link href="/review" className={primary}>
+                Back to decks
               </Link>
             </>
           }
@@ -102,8 +142,8 @@ export function ReviewSession({ client }: { client?: ReviewClient }) {
             <p>The next card is due {dueIn(session.nextDueAt, new Date())}.</p>
           ) : (
             <p>
-              Click a word in a YouTube subtitle with Ippo for Chrome and choose &ldquo;Añadir al
-              mazo&rdquo;. It shows up here with the sentence you found it in.
+              Click a word in a YouTube or Netflix subtitle with Ippo for Chrome and choose
+              &ldquo;Añadir al mazo&rdquo;. It shows up here with the sentence you found it in.
             </p>
           )}
         </SessionMessage>
@@ -111,7 +151,15 @@ export function ReviewSession({ client }: { client?: ReviewClient }) {
 
       {status === "reviewing" && current ? (
         <>
-          <ReviewCard key={current.id} card={current} revealed={revealed} />
+          <div className="lg:pt-[4vh]">
+            <ReviewCard
+              key={current.id}
+              card={current}
+              revealed={revealed}
+              progress={session.progress}
+              progressText={`${session.reviewed} of ${session.reviewed + session.remaining} reviewed`}
+            />
+          </div>
 
           {session.saveFailed ? (
             <p
@@ -122,16 +170,28 @@ export function ReviewSession({ client }: { client?: ReviewClient }) {
             </p>
           ) : null}
 
-          {revealed ? (
-            <RatingBar onRate={(rating) => void session.rate(rating)} disabled={session.saving} />
-          ) : (
-            <button type="button" onClick={session.reveal} aria-keyshortcuts="Space" className={primary}>
-              Show answer
-              <kbd aria-hidden className="ml-3 font-[inherit] text-[13px] opacity-70">
-                Space
-              </kbd>
-            </button>
-          )}
+          <div className="sticky bottom-[calc(var(--tabbar-h)+env(safe-area-inset-bottom))] z-10 -mx-4 mt-auto bg-ground lg:mt-0 px-4 py-3 sm:-mx-8 sm:px-8 sm:pb-6 lg:pb-8">
+            {revealed ? (
+              <RatingBar
+                intervals={current.intervals}
+                now={new Date()}
+                onRate={(rating) => void session.rate(rating)}
+                disabled={session.saving}
+              />
+            ) : (
+              <button
+                type="button"
+                onClick={session.reveal}
+                aria-keyshortcuts="Space"
+                className={cn(primary, "min-h-[64px] w-full")}
+              >
+                Show answer
+                <kbd aria-hidden className="ml-3 hidden font-[inherit] text-[13px] opacity-70 sm:inline">
+                  Space
+                </kbd>
+              </button>
+            )}
+          </div>
         </>
       ) : null}
     </div>
