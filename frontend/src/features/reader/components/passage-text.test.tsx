@@ -29,3 +29,12 @@ describe("PassageText labels", () => {
     expect(screen.queryByRole("button", { name: "Look up 駅" })).toBeNull();
   });
 });
+
+describe("PassageText paragraphs", () => {
+  it("marks each paragraph with its id so a reader can find it on screen", () => {
+    const { container } = render(
+      <PassageText paragraphs={paragraphs} mode="learn" selectedTokenId={null} onSelect={() => {}} />,
+    );
+    expect(container.querySelector('[data-paragraph="p"]')).toBeTruthy();
+  });
+});

@@ -44,3 +44,18 @@ describe("WordEntry labels", () => {
     expect(container.textContent).toContain("Anverso 雪 · back: gloss and this sentence");
   });
 });
+
+describe("WordEntry from a real dictionary", () => {
+  it("leaves out the frequency rank when it is unknown", () => {
+    const { container } = renderEntry({ entry: { ...dictionary.yuki, frequencyRank: null } });
+    expect(container.textContent).toContain("back: gloss and this sentence");
+    expect(container.textContent).not.toContain("frequency rank");
+  });
+
+  it("lets the caller supply its own actions", () => {
+    renderEntry({ actions: <button type="button">Añadir al mazo</button> });
+    expect(screen.getByRole("button", { name: "Añadir al mazo" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Add to SRS" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Ask the tutor" })).toBeNull();
+  });
+});

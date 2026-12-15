@@ -100,7 +100,7 @@ function DeskLink({ item, pathname }: { item: NavItem; pathname: string }) {
     );
   }
 
-  const current = item.href === pathname;
+  const current = isCurrent(item.href, pathname);
   return (
     <Link
       href={item.href}
@@ -133,7 +133,7 @@ function TabLink({ item, pathname }: { item: NavItem; pathname: string }) {
     );
   }
 
-  const current = item.href === pathname;
+  const current = isCurrent(item.href, pathname);
   return (
     <Link
       href={item.href}
@@ -148,4 +148,8 @@ function TabLink({ item, pathname }: { item: NavItem; pathname: string }) {
       {item.label}
     </Link>
   );
+}
+
+function isCurrent(href: string, pathname: string) {
+  return pathname === href || pathname.startsWith(`${href}/`);
 }

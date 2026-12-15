@@ -28,6 +28,7 @@ export type {
   ReaderMode,
   Segment,
   Token,
+  WordQuery,
   WordState,
 } from "./types";
 export { dictionary, passage } from "./fixtures";

@@ -16,12 +16,25 @@ export type Segment = {
   reading?: string;
 };
 
+/** What a dictionary needs to look a word up: the form in the text, its
+ *  dictionary form and the tokenizer's katakana reading. */
+export type WordQuery = {
+  surface: string;
+  basicForm: string;
+  reading?: string;
+  parts?: { surface: string; basicForm: string; reading?: string }[];
+};
+
 export type Token = {
   id: string;
   segments: Segment[];
   state?: WordState;
-  /** Key into the dictionary fixture; absent for particles and punctuation. */
+  /** Key into the dictionary; absent for particles and punctuation. */
   entryId?: string;
+  /** Present for words analysed from real text rather than fixtures. */
+  word?: WordQuery;
+  /** Character offset of the token in its paragraph. */
+  start?: number;
 };
 
 export type Paragraph = {
@@ -53,7 +66,7 @@ export type DictionaryEntry = {
   pitchLabel: string;
   glosses: string[];
   state: WordState;
-  frequencyRank: number;
+  frequencyRank: number | null;
   /** Surface form in the text → dictionary form, one step per hop. */
   derivation: string[];
   kanji: KanjiBreakdown | null;
