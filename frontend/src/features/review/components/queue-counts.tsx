@@ -1,11 +1,6 @@
 import { cn } from "@/lib/cn";
 import type { Queue, QueueCounts as Counts } from "../types";
-
-const QUEUES: { queue: Queue; label: string; mark: string }[] = [
-  { queue: "new", label: "New", mark: "decoration-accent/45 decoration-solid decoration-2" },
-  { queue: "learning", label: "Learning", mark: "decoration-accent decoration-dotted decoration-2" },
-  { queue: "due", label: "Due", mark: "decoration-transparent" },
-];
+import { QUEUES } from "./styles";
 
 type QueueCountsProps = {
   counts: Counts;

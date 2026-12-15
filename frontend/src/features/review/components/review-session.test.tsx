@@ -26,7 +26,7 @@ const neko = {
   },
 };
 
-function client(...answers: (DueCards | "signed-out")[]): ReviewClient & { review: ReturnType<typeof vi.fn> } {
+function client(...answers: (DueCards | "signed-out" | "missing")[]): ReviewClient & { review: ReturnType<typeof vi.fn> } {
   return {
     due: vi.fn(async () => (answers.length > 1 ? answers.shift()! : answers[0]!)),
     review: vi.fn(async () => {}),
@@ -95,5 +95,37 @@ describe("ReviewSession", () => {
     render(<ReviewSession client={client({ cards: [], nextDueAt: null })} />);
     expect(await screen.findByText(/Ippo for Chrome/)).toBeTruthy();
     expect(screen.getByText(/Añadir al mazo/)).toBeTruthy();
+  });
+
+  it("studies one deck under its title, with a way back to the decks", async () => {
+    const api = client({
+      cards: [neko],
+      nextDueAt: null,
+      deck: { id: "bk1", title: "吾輩は猫である", kind: "epub" },
+    });
+    render(<ReviewSession client={api} deck="bk1" />);
+
+    expect(await screen.findByRole("heading", { level: 1, name: "吾輩は猫である" })).toBeTruthy();
+    expect(api.due).toHaveBeenCalledWith("bk1");
+    expect(screen.getByRole("link", { name: /decks/i }).getAttribute("href")).toBe("/review");
+  });
+
+  it("studies every deck together", async () => {
+    const api = client({ cards: [neko], nextDueAt: null, deck: null });
+    render(<ReviewSession client={api} deck="all" />);
+
+    expect(await screen.findByRole("heading", { level: 1, name: "All decks" })).toBeTruthy();
+    expect(api.due).toHaveBeenCalledWith(undefined);
+  });
+
+  it("goes back to the decks when a deck is finished", async () => {
+    render(<ReviewSession client={client({ cards: [], nextDueAt: "2099-01-01T00:00:00.000Z" })} deck="bk1" />);
+    expect((await screen.findByRole("link", { name: /back to decks/i })).getAttribute("href")).toBe("/review");
+  });
+
+  it("says when a deck is not there", async () => {
+    render(<ReviewSession client={client("missing")} deck="nope" />);
+    expect(await screen.findByRole("heading", { name: /deck isn.t here/i })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /back to decks/i }).getAttribute("href")).toBe("/review");
   });
 });
