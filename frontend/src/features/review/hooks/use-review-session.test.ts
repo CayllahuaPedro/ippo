@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { DueCards, ReviewCard, ReviewClient } from "../types";
 import { useReviewSession } from "./use-review-session";
 
-const card = (id: string, word = id): ReviewCard => ({
+const card = (id: string, word = id, state: ReviewCard["state"] = "new"): ReviewCard => ({
   id,
   word,
   reading: "よみ",
@@ -11,6 +11,13 @@ const card = (id: string, word = id): ReviewCard => ({
   sentence: `${word}です`,
   source: { kind: "web", title: "Page", url: "https://page.test", position: null },
   due: "2026-12-14T10:00:00.000Z",
+  state,
+  intervals: {
+    "1": "2026-12-14T10:01:00.000Z",
+    "2": "2026-12-14T10:06:00.000Z",
+    "3": "2026-12-14T10:10:00.000Z",
+    "4": "2026-12-18T10:00:00.000Z",
+  },
 });
 
 function fakeClient(...answers: (DueCards | "signed-out" | Error)[]) {
@@ -77,6 +84,22 @@ describe("useReviewSession", () => {
     expect(result.current.status).toBe("done");
     expect(result.current.nextDueAt).toBe(later.nextDueAt);
     expect(result.current.reviewed).toBe(2);
+  });
+
+  it("counts the queues and the progress as cards leave the queue", async () => {
+    const client = fakeClient(deck(card("a", "a", "review"), card("b", "b", "new"), card("c", "c", "relearning")));
+    const { result } = renderHook(() => useReviewSession(client));
+    await waitFor(() => expect(result.current.status).toBe("reviewing"));
+    expect(result.current.counts).toEqual({ new: 1, learning: 1, due: 1 });
+    expect(result.current.queue).toBe("due");
+    expect(result.current.progress).toBe(0);
+
+    act(() => result.current.reveal());
+    await act(() => result.current.rate(3));
+
+    expect(result.current.counts).toEqual({ new: 1, learning: 1, due: 0 });
+    expect(result.current.queue).toBe("new");
+    expect(result.current.progress).toBeCloseTo(1 / 3);
   });
 
   it("keeps the card when the rating could not be saved", async () => {

@@ -17,6 +17,13 @@ const neko = {
     position: "83",
   },
   due: "2026-12-14T10:00:00.000Z",
+  state: "new" as const,
+  intervals: {
+    "1": "2026-12-14T10:01:00.000Z",
+    "2": "2026-12-14T10:06:00.000Z",
+    "3": "2026-12-14T10:10:00.000Z",
+    "4": "2026-12-18T10:00:00.000Z",
+  },
 };
 
 function client(...answers: (DueCards | "signed-out")[]): ReviewClient & { review: ReturnType<typeof vi.fn> } {

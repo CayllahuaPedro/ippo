@@ -7,6 +7,14 @@ export type CardSource = {
   position: string | null;
 };
 
+export type CardState = "new" | "learning" | "review" | "relearning";
+
+export type Queue = "new" | "learning" | "due";
+
+export type QueueCounts = Record<Queue, number>;
+
+export type Intervals = Record<"1" | "2" | "3" | "4", string>;
+
 export type ReviewCard = {
   id: string;
   word: string;
@@ -15,6 +23,8 @@ export type ReviewCard = {
   sentence: string;
   source: CardSource;
   due: string;
+  state: CardState;
+  intervals: Intervals;
 };
 
 export type Rating = 1 | 2 | 3 | 4;

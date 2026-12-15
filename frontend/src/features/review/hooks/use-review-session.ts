@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { progressOf, queueCounts, queueOf } from "../model/queue";
 import { createReviewClient } from "../model/review-client";
 import type { Rating, ReviewCard, ReviewClient, SessionStatus } from "../types";
 
@@ -80,6 +81,9 @@ export function useReviewSession(client: ReviewClient = defaultClient) {
     current,
     revealed,
     remaining: queue.length,
+    counts: queueCounts(queue),
+    queue: current ? queueOf(current) : null,
+    progress: progressOf(reviewed, queue.length),
     reviewed,
     nextDueAt,
     saving,

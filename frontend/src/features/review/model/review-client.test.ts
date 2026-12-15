@@ -11,6 +11,8 @@ const card = {
   source: { kind: "youtube", title: "Cats", url: "https://www.youtube.com/watch?v=abc", position: "83" },
   createdAt: "2026-12-14T09:00:00.000Z",
   due: "2026-12-14T10:00:00.000Z",
+  state: "new",
+  intervals: { "1": "2026-12-14T10:01:00.000Z", "2": "2026-12-14T10:06:00.000Z", "3": "2026-12-14T10:10:00.000Z", "4": "2026-12-22T10:00:00.000Z" },
 };
 
 const requestOf = (input: RequestInfo | URL, init?: RequestInit) => new Request(input, init);
@@ -25,6 +27,14 @@ describe("createReviewClient", () => {
     });
     const due = await createReviewClient("http://api.test", fetch).due();
     expect(due).toEqual({ cards: [card], nextDueAt: null });
+  });
+
+  it("keeps each card's queue state and the due time every grade would give", async () => {
+    const fetch = vi.fn(async () => Response.json({ cards: [card], nextDueAt: null }));
+    const due = await createReviewClient("http://api.test", fetch).due();
+    if (due === "signed-out") throw new Error("expected cards");
+    expect(due.cards[0]?.state).toBe("new");
+    expect(due.cards[0]?.intervals["3"]).toBe("2026-12-14T10:10:00.000Z");
   });
 
   it("reports a missing session as signed out", async () => {
