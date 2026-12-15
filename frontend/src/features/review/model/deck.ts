@@ -6,6 +6,8 @@ const JAPANESE = /[぀-ヿ㐀-䶿一-鿿]/;
 
 export const deckHref = (id: string) => `/review/${id}`;
 
+export const studyHref = (id: string) => `${deckHref(id)}/study`;
+
 export const deckFilter = (segment: string) => (segment === ALL_DECKS ? undefined : segment);
 
 const dueCount = ({ counts }: DeckSummary) => counts.new + counts.learning + counts.due;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DeckSummary } from "../types";
-import { ALL_DECKS, anythingDue, cardTotal, deckFilter, deckHref, isJapanese } from "./deck";
+import { ALL_DECKS, anythingDue, cardTotal, deckFilter, deckHref, isJapanese, studyHref } from "./deck";
 
 const deck = (id: string, counts: DeckSummary["counts"], total = 3): DeckSummary => ({
   id,
@@ -12,9 +12,13 @@ const deck = (id: string, counts: DeckSummary["counts"], total = 3): DeckSummary
 });
 
 describe("deck helpers", () => {
-  it("links a deck to its study screen and every deck to the shared one", () => {
+  it("links a deck to its overview and every deck to the shared study screen", () => {
     expect(deckHref("Ab-12_x")).toBe("/review/Ab-12_x");
     expect(deckHref(ALL_DECKS)).toBe("/review/all");
+  });
+
+  it("links a deck to its study screen", () => {
+    expect(studyHref("Ab-12_x")).toBe("/review/Ab-12_x/study");
   });
 
   it("studies every deck for the shared segment and one deck otherwise", () => {
