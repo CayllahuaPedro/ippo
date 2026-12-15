@@ -5,19 +5,33 @@ import type { ReviewCard as Card } from "../types";
 type ReviewCardProps = {
   card: Card;
   revealed: boolean;
+  progress: number;
+  progressText: string;
 };
 
-export function ReviewCard({ card, revealed }: ReviewCardProps) {
+export function ReviewCard({ card, revealed, progress, progressText }: ReviewCardProps) {
   const { before, match, after } = splitAround(card.sentence, card.word);
 
   return (
-    <article className="flex flex-col rounded-[var(--radius-panel)] border border-hairline bg-ground">
-      <div className="flex flex-col items-center gap-8 px-5 pt-12 pb-10 text-center sm:px-10 sm:pt-16 sm:pb-12">
-        <h2 lang="ja" className="font-jp text-[48px] leading-[1.1] font-medium tracking-[0.01em] sm:text-[64px]">
+    <article className="flex flex-col overflow-hidden rounded-[var(--radius-panel)] border border-hairline bg-ground">
+      <div
+        role="progressbar"
+        aria-label="Session progress"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(progress * 100)}
+        aria-valuetext={progressText}
+        className="h-[2px] bg-track"
+      >
+        <div className="h-full bg-accent transition-[width] duration-300" style={{ width: `${progress * 100}%` }} />
+      </div>
+
+      <div className="flex flex-col items-center gap-7 px-5 pt-12 pb-10 text-center sm:px-10 sm:pt-16 sm:pb-12">
+        <h2 lang="ja" className="font-jp text-[56px] leading-[1.1] font-medium tracking-[0.01em] sm:text-[72px]">
           {card.word}
         </h2>
         {card.sentence ? (
-          <p lang="ja" className="max-w-[28em] font-jp text-[20px] leading-[1.9] text-ink sm:text-[23px]">
+          <p lang="ja" className="max-w-[24em] font-jp text-[20px] leading-[1.9] text-ink sm:text-[23px]">
             {before}
             {match ? (
               <mark className="rounded-[3px] bg-tint px-0.5 text-ink underline decoration-accent decoration-[3px] underline-offset-[0.32em]">
@@ -30,23 +44,28 @@ export function ReviewCard({ card, revealed }: ReviewCardProps) {
       </div>
 
       {revealed ? (
-        <div className="flex flex-col gap-4 border-t border-hairline px-5 py-8 sm:px-10">
-          <p lang="ja" className="font-jp text-[22px] leading-[1.3] text-muted">
-            {card.reading}
-          </p>
-          <p className="text-[18px] leading-[1.5] text-ink">{card.gloss}</p>
-          <a
-            href={sourceHref(card.source)}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-2 flex flex-wrap items-baseline gap-x-2 self-start text-[15px] text-muted no-underline transition-colors hover:text-accent"
-          >
-            <span className="text-ink underline decoration-hairline decoration-1 underline-offset-4">
-              {card.source.title || card.source.url}
-            </span>
-            <span className="tabular-nums">{sourceLabel(card.source)}</span>
-            <span aria-hidden>↗</span>
-          </a>
+        <div className="grid animate-[answer-open_220ms_ease-out]">
+          <div className="min-h-0 overflow-hidden">
+            <hr className="mx-5 my-0 border-0 border-t border-hairline sm:mx-10" />
+            <div className="flex flex-col items-center gap-3 px-5 pt-8 pb-10 text-center sm:px-10 sm:pb-12">
+              <p lang="ja" className="font-jp text-[24px] leading-[1.3] text-muted sm:text-[28px]">
+                {card.reading}
+              </p>
+              <p className="max-w-[36ch] text-[19px] leading-[1.5] text-ink sm:text-[21px]">{card.gloss}</p>
+              <a
+                href={sourceHref(card.source)}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-4 flex max-w-full flex-wrap items-baseline justify-center gap-x-2 text-[14px] text-muted no-underline transition-colors hover:text-accent"
+              >
+                <span className="truncate text-ink underline decoration-hairline decoration-1 underline-offset-4">
+                  {card.source.title || card.source.url}
+                </span>
+                <span className="tabular-nums">{sourceLabel(card.source)}</span>
+                <span aria-hidden>↗</span>
+              </a>
+            </div>
+          </div>
         </div>
       ) : null}
     </article>

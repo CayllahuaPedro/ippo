@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { DueCards, ReviewClient } from "../types";
@@ -50,6 +50,28 @@ describe("ReviewSession", () => {
     expect(source.textContent).toContain("YouTube · 1:23");
   });
 
+  it("counts the new, learning and due queues and underlines the current one", async () => {
+    const review = { ...neko, id: "c2", word: "犬", state: "review" as const };
+    render(<ReviewSession client={client({ cards: [review, neko], nextDueAt: null })} />);
+
+    const counts = await screen.findByRole("list", { name: /cards left/i });
+    expect(within(counts).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "1New",
+      "0Learning",
+      "1Due",
+    ]);
+    expect(within(counts).getByText("Due").closest("li")?.getAttribute("aria-current")).toBe("true");
+  });
+
+  it("shows the answer below a rule and the four grades once revealed", async () => {
+    render(<ReviewSession client={client({ cards: [neko], nextDueAt: null })} />);
+    await userEvent.click(await screen.findByRole("button", { name: /show answer/i }));
+
+    expect(screen.getByRole("separator")).toBeTruthy();
+    expect(screen.getByRole("group", { name: /how well did you remember it/i })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /show answer/i })).toBeNull();
+  });
+
   it("rates the card and finishes the session when nothing else is due", async () => {
     const api = client(
       { cards: [neko], nextDueAt: null },
@@ -72,5 +94,6 @@ describe("ReviewSession", () => {
   it("explains how to fill an empty deck", async () => {
     render(<ReviewSession client={client({ cards: [], nextDueAt: null })} />);
     expect(await screen.findByText(/Ippo for Chrome/)).toBeTruthy();
+    expect(screen.getByText(/Añadir al mazo/)).toBeTruthy();
   });
 });
