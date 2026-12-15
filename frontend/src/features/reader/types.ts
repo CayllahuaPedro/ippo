@@ -36,6 +36,8 @@ export type Token = {
   state?: WordState;
   /** Key into the dictionary; absent for particles and punctuation. */
   entryId?: string;
+  /** Items of the content words inside an expression, e.g. 雨 and 降る in 雨が降る. */
+  partEntryIds?: string[];
   /** Present for words analysed from real text rather than fixtures. */
   word?: WordQuery;
   /** Character offset of the token in its paragraph. */
@@ -77,6 +79,15 @@ export type DictionaryEntry = {
   /** Surface form in the text → dictionary form, one step per hop. */
   derivation: string[];
   kanji: KanjiBreakdown | null;
+  parts?: EntryPart[];
+};
+
+/** A content word inside an expression or compound, listed under it. */
+export type EntryPart = {
+  id: string;
+  lemma: string;
+  kana: string;
+  gloss: string;
 };
 
 export type KanjiBreakdown = {
