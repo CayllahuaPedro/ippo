@@ -10,5 +10,4 @@ export const learner: LearnerSummary = {
   knownToday: 216,
   srsDue: 42,
   finishedTexts: 11,
-  nextShelfAt: 2600,
 };
