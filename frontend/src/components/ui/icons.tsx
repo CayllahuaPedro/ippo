@@ -66,3 +66,30 @@ export function IconSignOut({ className }: IconProps) {
     </svg>
   );
 }
+
+export function IconMore({ className }: IconProps) {
+  return (
+    <svg aria-hidden viewBox="0 0 20 20" className={className} fill="currentColor">
+      <circle cx="4.5" cy="10" r="1.5" />
+      <circle cx="10" cy="10" r="1.5" />
+      <circle cx="15.5" cy="10" r="1.5" />
+    </svg>
+  );
+}
+
+export function IconBack({ className }: IconProps) {
+  return (
+    <svg aria-hidden viewBox="0 0 20 20" className={className} {...stroke}>
+      <path d="M12.5 4.5L7 10l5.5 5.5" />
+    </svg>
+  );
+}
+
+export function IconBookAdd({ className }: IconProps) {
+  return (
+    <svg aria-hidden viewBox="0 0 20 20" className={className} {...stroke}>
+      <path d="M4 15.5V4.5A1.5 1.5 0 0 1 5.5 3H15v10H5.5A1.5 1.5 0 0 0 4 14.5v1A1.5 1.5 0 0 0 5.5 17H15" />
+      <path d="M9.5 5.5v5M7 8h5" />
+    </svg>
+  );
+}

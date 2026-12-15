@@ -2,8 +2,9 @@ import { cn } from "@/lib/cn";
 import { wordMark } from "./word-marks";
 
 const entries = [
-  { state: "known", label: "known · no mark" },
+  { state: "unknown", label: "unknown · faint" },
   { state: "learning", label: "learning · dotted" },
+  { state: "known", label: "known · no mark" },
   { state: "selected", label: "selected · solid" },
 ] as const;
 

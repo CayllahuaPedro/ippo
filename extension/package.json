@@ -2,6 +2,9 @@
   "name": "ippo-extension",
   "private": true,
   "type": "module",
+  "exports": {
+    "./core/*": "./src/core/*.ts"
+  },
   "scripts": {
     "dev": "wxt",
     "build": "wxt build",

@@ -8,6 +8,7 @@ import {
 import {
   defaultSettings,
   readSettings,
+  type ReaderSettingsValues,
   writeSettings,
 } from "../model/settings-storage";
 
@@ -16,8 +17,7 @@ export function ReaderSettingsProvider({
 }: {
   children: React.ReactNode;
 }) {
-  const [furigana, setFurigana] = useState(defaultSettings.furigana);
-  const [mode, setMode] = useState(defaultSettings.mode);
+  const [settings, setSettings] = useState<ReaderSettingsValues>(defaultSettings);
   // Until storage has been read, the defaults above are placeholders; writing
   // them back would overwrite what the learner chose.
   const [loaded, setLoaded] = useState(false);
@@ -25,21 +25,29 @@ export function ReaderSettingsProvider({
   // Read after mount rather than during render: the server has no localStorage,
   // so seeding state from it directly would break hydration.
   useEffect(() => {
-    const stored = readSettings();
-    setFurigana(stored.furigana);
-    setMode(stored.mode);
+    setSettings(readSettings());
     setLoaded(true);
   }, []);
 
   useEffect(() => {
     if (!loaded) return;
-    writeSettings({ furigana, mode });
-  }, [loaded, furigana, mode]);
+    writeSettings(settings);
+  }, [loaded, settings]);
 
-  const value = useMemo<ReaderSettings>(
-    () => ({ furigana, mode, setFurigana, setMode }),
-    [furigana, mode],
-  );
+  const setters = useMemo(() => {
+    const set =
+      <K extends keyof ReaderSettingsValues>(key: K) =>
+      (next: ReaderSettingsValues[K]) =>
+        setSettings((current) => ({ ...current, [key]: next }));
+    return {
+      setFurigana: set("furigana"),
+      setMode: set("mode"),
+      setTextSize: set("textSize"),
+      setFont: set("font"),
+    };
+  }, []);
+
+  const value = useMemo<ReaderSettings>(() => ({ ...settings, ...setters }), [settings, setters]);
 
   return (
     <ReaderSettingsContext.Provider value={value}>

@@ -29,3 +29,54 @@ describe("PassageText labels", () => {
     expect(screen.queryByRole("button", { name: "Look up 駅" })).toBeNull();
   });
 });
+
+describe("PassageText paragraphs", () => {
+  it("marks each paragraph with its id so a reader can find it on screen", () => {
+    const { container } = render(
+      <PassageText paragraphs={paragraphs} mode="learn" selectedTokenId={null} onSelect={() => {}} />,
+    );
+    expect(container.querySelector('[data-paragraph="p"]')).toBeTruthy();
+  });
+
+  it("marks a paragraph still waiting for analysis as pending", () => {
+    const { container } = render(
+      <PassageText
+        paragraphs={[{ id: "p0", pending: true, tokens: [{ id: "t0", segments: [{ base: "本文" }] }] }]}
+        mode="learn"
+        selectedTokenId={null}
+        onSelect={() => {}}
+      />,
+    );
+    expect(container.querySelector('[data-paragraph="p0"]')?.hasAttribute("data-pending")).toBe(true);
+  });
+});
+
+describe("PassageText word state", () => {
+  const stateOf = (name: string) => screen.getByRole("button", { name }).getAttribute("data-state");
+
+  it("marks each word with its own state", () => {
+    render(
+      <PassageText
+        paragraphs={[{ id: "p", tokens: parseTokens("駅|えき#unknown@eki 前|まえ#learning@mae 店|みせ#known@mise") }]}
+        mode="learn"
+        selectedTokenId={null}
+        onSelect={() => {}}
+      />,
+    );
+    expect(stateOf("Look up 駅")).toBe("unknown");
+    expect(stateOf("Look up 前")).toBe("learning");
+    expect(stateOf("Look up 店")).toBe("known");
+  });
+
+  it("marks the selected word over its own state", () => {
+    render(
+      <PassageText
+        paragraphs={[{ id: "p", tokens: parseTokens("駅|えき#unknown@eki") }]}
+        mode="learn"
+        selectedTokenId="p-t0"
+        onSelect={() => {}}
+      />,
+    );
+    expect(stateOf("Look up 駅")).toBe("selected");
+  });
+});

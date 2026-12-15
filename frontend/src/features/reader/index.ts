@@ -18,6 +18,7 @@ export { WordLegend } from "./components/word-legend";
 export { wordMark } from "./components/word-marks";
 export { type ReaderSettings, useReaderSettings } from "./hooks/use-reader-settings";
 export { POPUP_WIDTH, popupPosition } from "./model/popup-position";
+export { stepTextSize, TEXT_SIZES, textScale, textSizeStep } from "./model/text-size";
 export { parseTokens } from "./model/tokenize";
 export type {
   DictionaryEntry,
@@ -25,9 +26,12 @@ export type {
   KanjiBreakdown,
   Paragraph,
   Passage,
+  ReaderFont,
   ReaderMode,
   Segment,
+  TextSize,
   Token,
+  WordQuery,
   WordState,
 } from "./types";
 export { dictionary, passage } from "./fixtures";

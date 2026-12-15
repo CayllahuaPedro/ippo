@@ -1,13 +1,17 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import type { FuriganaMode, ReaderMode } from "../types";
+import type { FuriganaMode, ReaderFont, ReaderMode, TextSize } from "../types";
 
 export type ReaderSettings = {
   furigana: FuriganaMode;
   mode: ReaderMode;
+  textSize: TextSize;
+  font: ReaderFont;
   setFurigana: (value: FuriganaMode) => void;
   setMode: (value: ReaderMode) => void;
+  setTextSize: (value: TextSize) => void;
+  setFont: (value: ReaderFont) => void;
 };
 
 /** Exported for the provider only; consumers go through the hook. */

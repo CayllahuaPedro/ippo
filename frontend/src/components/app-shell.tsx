@@ -17,10 +17,7 @@ const nav: { label: string; href: string | null }[] = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const action =
-    pathname === "/reader"
-      ? { label: "Find your next read", href: "/discover" }
-      : { label: "Continue reading", href: "/reader" };
+  const showContinueReading = !pathname.startsWith("/reader");
 
   return (
     <div className="flex min-h-svh flex-col bg-ground text-ink">
@@ -34,7 +31,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           Ippo
         </Link>
 
-        <nav aria-label="Sections" className="hidden items-stretch gap-7 self-stretch lg:flex">
+        <nav
+          aria-label="Sections"
+          className="hidden items-stretch gap-7 self-stretch lg:flex"
+        >
           {nav.map((item) => (
             <DeskLink key={item.label} item={item} pathname={pathname} />
           ))}
@@ -47,12 +47,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <ThemeToggle />
           <AccountMenu />
         </div>
-        <Link
-          href={action.href}
-          className="flex-none rounded-[var(--radius-control)] bg-accent px-3 py-2 text-[15px] text-on-accent no-underline transition-colors hover:bg-accent-hover sm:px-[18px] sm:py-2.5"
-        >
-          {action.label}
-        </Link>
+        {showContinueReading ? (
+          <Link
+            href="/reader"
+            className="flex-none rounded-[var(--radius-control)] bg-accent px-3 py-2 text-[15px] text-on-accent no-underline transition-colors hover:bg-accent-hover sm:px-[18px] sm:py-2.5"
+          >
+            Continue reading
+          </Link>
+        ) : null}
       </header>
 
       {/* Grows with its content, so a long passage scrolls the page. Panels
@@ -98,7 +100,7 @@ function DeskLink({ item, pathname }: { item: NavItem; pathname: string }) {
     );
   }
 
-  const current = item.href === pathname;
+  const current = isCurrent(item.href, pathname);
   return (
     <Link
       href={item.href}
@@ -121,14 +123,17 @@ function TabLink({ item, pathname }: { item: NavItem; pathname: string }) {
 
   if (!item.href) {
     return (
-      <span aria-disabled="true" className={cn(shared, "cursor-default text-faint")}>
+      <span
+        aria-disabled="true"
+        className={cn(shared, "cursor-default text-faint")}
+      >
         {item.label}
         <Soon />
       </span>
     );
   }
 
-  const current = item.href === pathname;
+  const current = isCurrent(item.href, pathname);
   return (
     <Link
       href={item.href}
@@ -143,4 +148,8 @@ function TabLink({ item, pathname }: { item: NavItem; pathname: string }) {
       {item.label}
     </Link>
   );
+}
+
+function isCurrent(href: string, pathname: string) {
+  return pathname === href || pathname.startsWith(`${href}/`);
 }
