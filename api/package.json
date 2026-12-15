@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/app.ts"
+    ".": "./src/app.ts",
+    "./runtime": "./src/runtime.ts"
   },
   "scripts": {
     "dev": "bun --watch src/server.ts",

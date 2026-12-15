@@ -1,0 +1,26 @@
+import { createApp } from "./app";
+import { createAuth } from "./auth";
+import { createServerDb, isDatabaseReachable } from "./db/client";
+import { parseEnv } from "./env";
+
+export function createAppFromEnv(source: Record<string, string | undefined>) {
+  const env = parseEnv(source);
+  const db = createServerDb(env.DATABASE_URL);
+  const auth = createAuth(db, {
+    baseURL: env.BETTER_AUTH_URL,
+    secret: env.BETTER_AUTH_SECRET,
+    webOrigin: env.WEB_ORIGIN,
+    extensionOrigin: env.EXTENSION_ORIGIN,
+    google: {
+      clientId: env.GOOGLE_CLIENT_ID,
+      clientSecret: env.GOOGLE_CLIENT_SECRET,
+    },
+  });
+  const app = createApp({
+    db,
+    checkDatabase: async () => isDatabaseReachable(db),
+    auth,
+    allowedOrigins: [env.WEB_ORIGIN, env.EXTENSION_ORIGIN],
+  });
+  return { app, env };
+}
