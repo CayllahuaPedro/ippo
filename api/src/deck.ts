@@ -37,3 +37,61 @@ export function deckTitleOf({ title, url }: { title: string; url: string }): str
   const parsed = parse(url);
   return parsed ? `${parsed.host}${parsed.pathname.replace(/\/+$/, "")}` : url;
 }
+
+type CardState = "new" | "learning" | "review" | "relearning";
+type Queue = "new" | "learning" | "due";
+
+const QUEUE_OF: Record<CardState, Queue> = {
+  new: "new",
+  learning: "learning",
+  relearning: "learning",
+  review: "due",
+};
+
+export type DeckCard = {
+  kind: SourceKind;
+  title: string;
+  url: string;
+  createdAt: Date;
+  due: Date;
+  state: CardState;
+};
+
+export type Deck = {
+  id: string;
+  title: string;
+  kind: SourceKind;
+  counts: Record<Queue, number>;
+  total: number;
+  nextDueAt: string | null;
+};
+
+export const deckIdOfCard = (card: { kind: SourceKind; url: string }) => deckIdOf(deckKeyOf(card));
+
+export function decksOf(cards: readonly DeckCard[], at: Date): Deck[] {
+  const groups = new Map<string, { deck: Deck; latest: DeckCard; next: number }>();
+  for (const card of cards) {
+    const id = deckIdOfCard(card);
+    const group = groups.get(id) ?? {
+      deck: { id, title: "", kind: card.kind, counts: { new: 0, learning: 0, due: 0 }, total: 0, nextDueAt: null },
+      latest: card,
+      next: Infinity,
+    };
+    group.deck.total += 1;
+    if (card.createdAt > group.latest.createdAt) group.latest = card;
+    if (card.due <= at) group.deck.counts[QUEUE_OF[card.state]] += 1;
+    else group.next = Math.min(group.next, card.due.getTime());
+    groups.set(id, group);
+  }
+  const hasDue = (deck: Deck) => deck.counts.new + deck.counts.learning + deck.counts.due > 0;
+  return [...groups.values()]
+    .map(({ deck, latest, next }) => ({
+      ...deck,
+      title: deckTitleOf(latest),
+      kind: latest.kind,
+      nextDueAt: Number.isFinite(next) ? new Date(next).toISOString() : null,
+      latest: latest.createdAt.getTime(),
+    }))
+    .sort((a, b) => Number(hasDue(b)) - Number(hasDue(a)) || b.latest - a.latest)
+    .map(({ latest: _, ...deck }) => deck);
+}
