@@ -16,6 +16,22 @@ describe("AppShell", () => {
 });
 
 describe("AppShell navigation", () => {
+  it("hides the Tutor section in production when the tutor service is not configured", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_TUTOR_API", "");
+    render(<AppShell>content</AppShell>);
+    expect(screen.queryByRole("link", { name: "Tutor" })).toBeNull();
+    vi.unstubAllEnvs();
+  });
+
+  it("shows the Tutor section once the tutor service is configured", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_TUTOR_API", "https://tutor.example.com");
+    render(<AppShell>content</AppShell>);
+    expect(screen.getAllByRole("link", { name: "Tutor" }).length).toBeGreaterThan(0);
+    vi.unstubAllEnvs();
+  });
+
   it("keeps the Reader section current inside a book", () => {
     navigation.pathname = "/reader/book-1";
     render(<AppShell>content</AppShell>);

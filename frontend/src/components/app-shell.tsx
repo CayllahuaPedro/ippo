@@ -7,8 +7,9 @@ import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { AccountMenu } from "@/features/auth";
 import { cn } from "@/lib/cn";
 import { learner } from "@/lib/fixtures";
+import { isTutorAvailable } from "@/lib/tutor-availability";
 
-const nav: { label: string; href: string | null }[] = [
+const sections: { label: string; href: string | null }[] = [
   { label: "Review", href: "/review" },
   { label: "Reader", href: "/reader" },
   { label: "Discover", href: "/discover" },
@@ -17,6 +18,7 @@ const nav: { label: string; href: string | null }[] = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const nav = isTutorAvailable() ? sections : sections.filter((item) => item.href !== "/tutor");
   const showContinueReading = !pathname.startsWith("/reader");
 
   return (
@@ -76,7 +78,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-type NavItem = (typeof nav)[number];
+type NavItem = (typeof sections)[number];
 
 function Soon() {
   return (
