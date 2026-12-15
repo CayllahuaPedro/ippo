@@ -128,6 +128,7 @@ export function BookReader({ bookId }: { bookId: string }) {
     ? { entry, actions: <MineButton state={word.mineState} onMine={() => void word.mine()} /> }
     : null;
   const chapterTitle = book.chapterTitles[chapterIndex];
+  const textOpensWithTitle = texts?.[0] === chapterTitle;
 
   return (
     <div
@@ -186,7 +187,7 @@ export function BookReader({ bookId }: { bookId: string }) {
             </div>
           </div>
 
-          {chapterTitle ? (
+          {chapterTitle && !textOpensWithTitle ? (
             <h2 lang="ja" className="font-jp text-[22px] leading-[1.4] font-medium">
               {chapterTitle}
             </h2>

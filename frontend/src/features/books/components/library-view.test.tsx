@@ -28,7 +28,7 @@ describe("LibraryView", () => {
   it("invites the first import when empty", () => {
     renderView();
     expect(screen.getByRole("heading", { name: "Your library is empty" })).toBeTruthy();
-    expect(screen.getAllByText(/Import book/).length).toBeGreaterThan(0);
+    expect(screen.getAllByLabelText("Import book")).toHaveLength(1);
   });
 
   it("lists books with their progress and a link to read them", () => {

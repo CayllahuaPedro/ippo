@@ -19,6 +19,7 @@ const hasFiles = (event: React.DragEvent) => Array.from(event.dataTransfer?.type
 export function LibraryView({ status, books, importState, now, onImport, onRemove }: LibraryViewProps) {
   const [dragging, setDragging] = useState(false);
   const importing = importState.status === "importing";
+  const empty = status === "ready" && books.length === 0;
 
   return (
     <div
@@ -47,7 +48,7 @@ export function LibraryView({ status, books, importState, now, onImport, onRemov
             browser; nothing is uploaded.
           </p>
         </div>
-        <ImportButton onImport={onImport} disabled={importing} />
+        {empty ? null : <ImportButton onImport={onImport} disabled={importing} />}
       </header>
 
       <p role="status" aria-live="polite" className={cn("text-[15px] empty:hidden", importState.status === "idle" && "sr-only")}>
@@ -71,7 +72,7 @@ export function LibraryView({ status, books, importState, now, onImport, onRemov
         </p>
       ) : null}
 
-      {status === "ready" && books.length === 0 ? (
+      {empty ? (
         <EmptyLibrary dragging={dragging} importing={importing} onImport={onImport} />
       ) : null}
 

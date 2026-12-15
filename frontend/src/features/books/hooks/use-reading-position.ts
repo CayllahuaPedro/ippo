@@ -23,7 +23,7 @@ export function useReadingPosition(
   useEffect(() => {
     const root = container.current;
     if (!root || !chapterKey || restored.current === chapterKey) return;
-    const target = paragraphsIn(root)[startParagraph];
+    const target = startParagraph > 0 ? paragraphsIn(root)[startParagraph] : undefined;
     window.scrollTo({ top: target ? target.getBoundingClientRect().top + window.scrollY - TOP_OFFSET : 0 });
     restored.current = chapterKey;
   }, [container, chapterKey, startParagraph]);
