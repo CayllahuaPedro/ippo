@@ -42,15 +42,15 @@ async function setup() {
   const env = await createTestEnvironment({ now: () => clock.at });
   const alice = await createUserWithSession(env.db, "Alice");
   const mine = async (body: unknown) => {
-    const res = await env.app.request("/cards", post(body, authAs(alice)));
+    const res = await env.app.request("/api/cards", post(body, authAs(alice)));
     return (await res.json()).card as { id: string };
   };
   const rate = async (cardId: string, rating: number) => {
-    const res = await env.app.request("/reviews", post({ cardId, rating }, authAs(alice)));
+    const res = await env.app.request("/api/reviews", post({ cardId, rating }, authAs(alice)));
     return (await res.json()).schedule as { due: string };
   };
   const decks = async (user = alice) =>
-    (await (await env.app.request("/decks", { headers: authAs(user) })).json()).decks as Deck[];
+    (await (await env.app.request("/api/decks", { headers: authAs(user) })).json()).decks as Deck[];
   const tick = (ms: number) => {
     clock.at = new Date(clock.at.getTime() + ms);
   };
@@ -60,7 +60,7 @@ async function setup() {
 describe("GET /decks", () => {
   it("rejects a request without a session", async () => {
     const { app } = await createTestEnvironment();
-    expect((await app.request("/decks")).status).toBe(401);
+    expect((await app.request("/api/decks")).status).toBe(401);
   });
 
   it("makes one deck per source, whatever the moment in the video", async () => {
@@ -138,7 +138,7 @@ describe("GET /cards/due?deck", () => {
     await mine(book("jmdict:2", "吾輩"));
     const bookDeck = (await decks()).find((d) => d.kind === "epub")!;
 
-    const res = await app.request(`/cards/due?deck=${bookDeck.id}`, { headers: authAs(alice) });
+    const res = await app.request(`/api/cards/due?deck=${bookDeck.id}`, { headers: authAs(alice) });
     const body = await res.json();
 
     expect(res.status).toBe(200);
@@ -154,7 +154,7 @@ describe("GET /cards/due?deck", () => {
     const later = await rate(word.id, 4);
     const bookDeck = (await decks()).find((d) => d.kind === "epub")!;
 
-    const body = await (await app.request(`/cards/due?deck=${bookDeck.id}`, { headers: authAs(alice) })).json();
+    const body = await (await app.request(`/api/cards/due?deck=${bookDeck.id}`, { headers: authAs(alice) })).json();
 
     expect(body.cards).toEqual([]);
     expect(body.nextDueAt).toBe(later.due);
@@ -166,8 +166,8 @@ describe("GET /cards/due?deck", () => {
     const [deck] = await decks();
     const bob = await createUserWithSession(db, "Bob");
 
-    expect((await app.request(`/cards/due?deck=${deck!.id}`, { headers: authAs(bob) })).status).toBe(404);
-    expect((await app.request("/cards/due?deck=nope", { headers: authAs(bob) })).status).toBe(404);
+    expect((await app.request(`/api/cards/due?deck=${deck!.id}`, { headers: authAs(bob) })).status).toBe(404);
+    expect((await app.request("/api/cards/due?deck=nope", { headers: authAs(bob) })).status).toBe(404);
   });
 
   it("keeps studying every deck without a deck", async () => {
@@ -175,7 +175,7 @@ describe("GET /cards/due?deck", () => {
     await mine(video("jmdict:1", "猫"));
     await mine(book("jmdict:2", "吾輩"));
 
-    const body = await (await app.request("/cards/due", { headers: authAs(alice) })).json();
+    const body = await (await app.request("/api/cards/due", { headers: authAs(alice) })).json();
 
     expect(body.cards).toHaveLength(2);
     expect(body.deck).toBeNull();
@@ -188,7 +188,7 @@ describe("the daily new-card limit", () => {
   async function limited() {
     const env = await setup();
     const setLimit = async (deckId: string, newPerDay: number) => {
-      const res = await env.app.request(`/decks/${deckId}/options`, {
+      const res = await env.app.request(`/api/decks/${deckId}/options`, {
         method: "PUT",
         headers: { ...authAs(env.alice), "content-type": "application/json" },
         body: JSON.stringify({ newPerDay, showTimer: false }),
@@ -196,12 +196,12 @@ describe("the daily new-card limit", () => {
       expect(res.status).toBe(200);
     };
     const due = async (query: string) => {
-      const res = await env.app.request(`/cards/due?${query}`, { headers: authAs(env.alice) });
+      const res = await env.app.request(`/api/cards/due?${query}`, { headers: authAs(env.alice) });
       expect(res.status).toBe(200);
       return (await res.json()).cards as { id: string; word: string; state: string }[];
     };
     const decksIn = async (query: string) =>
-      (await (await env.app.request(`/decks?${query}`, { headers: authAs(env.alice) })).json()).decks as Deck[];
+      (await (await env.app.request(`/api/decks?${query}`, { headers: authAs(env.alice) })).json()).decks as Deck[];
     return { ...env, setLimit, due, decksIn };
   }
 

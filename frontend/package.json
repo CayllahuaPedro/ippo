@@ -2,6 +2,9 @@
   "name": "ippo-frontend",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "assets:jp": "bun scripts/copy-jp-assets.mjs",
     "dev": "bun run assets:jp && next dev --turbopack",

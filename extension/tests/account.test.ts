@@ -17,7 +17,7 @@ describe('loadAccount', () => {
   it('asks /me with the stored token as a bearer', async () => {
     await saveSessionToken('tok-1');
     const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      expect(String(input instanceof Request ? input.url : input)).toBe('http://api.test/me');
+      expect(String(input instanceof Request ? input.url : input)).toBe('http://api.test/api/me');
       const headers = new Headers(input instanceof Request ? input.headers : init?.headers);
       expect(headers.get('authorization')).toBe('Bearer tok-1');
       return Response.json(me);

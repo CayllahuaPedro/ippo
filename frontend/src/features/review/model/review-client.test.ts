@@ -22,7 +22,7 @@ describe("createReviewClient", () => {
   it("loads due cards with the session cookie", async () => {
     const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const req = requestOf(input, init);
-      expect(req.url).toBe("http://api.test/cards/due?tz=America%2FLima");
+      expect(req.url).toBe("http://api.test/api/cards/due?tz=America%2FLima");
       expect(init?.credentials).toBe("include");
       return Response.json({ cards: [card], nextDueAt: null });
     });
@@ -51,7 +51,7 @@ describe("createReviewClient", () => {
 
   it("loads the due cards of one deck", async () => {
     const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      expect(requestOf(input, init).url).toBe("http://api.test/cards/due?tz=America%2FLima&deck=Ab-12_x");
+      expect(requestOf(input, init).url).toBe("http://api.test/api/cards/due?tz=America%2FLima&deck=Ab-12_x");
       return Response.json({ cards: [card], nextDueAt: null, deck: { id: "Ab-12_x", title: "Cats", kind: "youtube" } });
     });
     const due = await createReviewClient("http://api.test", fetch, lima).due("Ab-12_x");
@@ -67,7 +67,7 @@ describe("createReviewClient", () => {
   it("posts a rating for a card", async () => {
     const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const req = requestOf(input, init);
-      expect(req.url).toBe("http://api.test/reviews");
+      expect(req.url).toBe("http://api.test/api/reviews");
       expect(req.method).toBe("POST");
       expect(await req.json()).toEqual({ cardId: "c1", rating: 3 });
       return Response.json({ schedule: {} }, { status: 201 });

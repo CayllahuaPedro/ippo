@@ -1,6 +1,7 @@
 import { createApp } from "../src/app";
 import { createAuth } from "../src/auth";
-import { createTestDb, type Database } from "../src/db/client";
+import type { Database } from "../src/db/client";
+import { createTestDb } from "../src/db/test-db";
 import * as schema from "../src/db/schema";
 const WEB_ORIGIN = "http://localhost:3000";
 const EXTENSION_ORIGIN = "chrome-extension://abcdefghijklmnop";

@@ -101,7 +101,7 @@ jobs:
         run: |
           bun src/server.ts &
           for i in $(seq 1 20); do
-            curl -fs localhost:3001/health && exit 0
+            curl -fs localhost:3001/api/health && exit 0
             sleep 0.5
           done
           exit 1

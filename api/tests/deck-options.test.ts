@@ -10,18 +10,18 @@ const send = (method: string, body: unknown, headers: Record<string, string>) =>
 async function setup() {
   const env = await createTestEnvironment();
   const alice = await createUserWithSession(env.db, "Alice");
-  await env.app.request("/cards", send("POST", minedWord(), authAs(alice)));
-  const [deck] = (await (await env.app.request("/decks", { headers: authAs(alice) })).json()).decks as { id: string }[];
-  const options = (user = alice) => env.app.request(`/decks/${deck!.id}/options`, { headers: authAs(user) });
+  await env.app.request("/api/cards", send("POST", minedWord(), authAs(alice)));
+  const [deck] = (await (await env.app.request("/api/decks", { headers: authAs(alice) })).json()).decks as { id: string }[];
+  const options = (user = alice) => env.app.request(`/api/decks/${deck!.id}/options`, { headers: authAs(user) });
   const save = (body: unknown, user = alice) =>
-    env.app.request(`/decks/${deck!.id}/options`, send("PUT", body, authAs(user)));
+    env.app.request(`/api/decks/${deck!.id}/options`, send("PUT", body, authAs(user)));
   return { ...env, alice, deckId: deck!.id, options, save };
 }
 
 describe("GET /decks/:id/options", () => {
   it("rejects a request without a session", async () => {
     const { app, deckId } = await setup();
-    expect((await app.request(`/decks/${deckId}/options`)).status).toBe(401);
+    expect((await app.request(`/api/decks/${deckId}/options`)).status).toBe(401);
   });
 
   it("starts every deck at 20 new cards a day with the timer hidden", async () => {
@@ -37,7 +37,7 @@ describe("GET /decks/:id/options", () => {
     const bob = await createUserWithSession(db, "Bob");
 
     expect((await options(bob)).status).toBe(404);
-    expect((await app.request("/decks/nope/options", { headers: authAs(alice) })).status).toBe(404);
+    expect((await app.request("/api/decks/nope/options", { headers: authAs(alice) })).status).toBe(404);
   });
 });
 

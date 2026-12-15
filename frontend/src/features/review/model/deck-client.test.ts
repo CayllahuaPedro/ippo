@@ -16,7 +16,7 @@ const requestOf = (input: RequestInfo | URL, init?: RequestInit) => new Request(
 describe("createDeckClient", () => {
   it("lists the decks for the learner's study day, with the session cookie", async () => {
     const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      expect(requestOf(input, init).url).toBe("http://api.test/decks?tz=Asia%2FTokyo");
+      expect(requestOf(input, init).url).toBe("http://api.test/api/decks?tz=Asia%2FTokyo");
       expect(init?.credentials).toBe("include");
       return Response.json({ decks: [deck] });
     });
@@ -35,7 +35,7 @@ describe("createDeckClient", () => {
 
   it("loads one deck's options", async () => {
     const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      expect(requestOf(input, init).url).toBe("http://api.test/decks/Ab-12_x/options");
+      expect(requestOf(input, init).url).toBe("http://api.test/api/decks/Ab-12_x/options");
       return Response.json({ options: { newPerDay: 20, showTimer: false } });
     });
     expect(await createDeckClient("http://api.test", fetch).options("Ab-12_x")).toEqual({
@@ -57,7 +57,7 @@ describe("createDeckClient", () => {
   it("saves one deck's options", async () => {
     const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const req = requestOf(input, init);
-      expect(req.url).toBe("http://api.test/decks/Ab-12_x/options");
+      expect(req.url).toBe("http://api.test/api/decks/Ab-12_x/options");
       expect(req.method).toBe("PUT");
       expect(await req.json()).toEqual({ newPerDay: 5, showTimer: true });
       return Response.json({ options: { newPerDay: 5, showTimer: true } });

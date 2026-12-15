@@ -9,13 +9,13 @@ const mine = (body: unknown, headers: Record<string, string>) => ({
 });
 
 describe("isolation between users", () => {
-  it("GET /me returns each caller's own account, never the other's", async () => {
+  it("GET /api/me returns each caller's own account, never the other's", async () => {
     const { app, db } = await createTestEnvironment();
     const alice = await createUserWithSession(db, "Alice");
     const bob = await createUserWithSession(db, "Bob");
 
-    const asAlice = await (await app.request("/me", { headers: authAs(alice) })).json();
-    const asBob = await (await app.request("/me", { headers: authAs(bob) })).json();
+    const asAlice = await (await app.request("/api/me", { headers: authAs(alice) })).json();
+    const asBob = await (await app.request("/api/me", { headers: authAs(bob) })).json();
 
     expect(asAlice.id).toBe(alice.id);
     expect(asBob.id).toBe(bob.id);
@@ -32,8 +32,8 @@ describe("isolation between users", () => {
     });
     expect(out.status).toBe(200);
 
-    expect((await app.request("/me", { headers: authAs(alice) })).status).toBe(401);
-    expect((await app.request("/me", { headers: authAs(bob) })).status).toBe(200);
+    expect((await app.request("/api/me", { headers: authAs(alice) })).status).toBe(401);
+    expect((await app.request("/api/me", { headers: authAs(bob) })).status).toBe(200);
   });
 
   it("rejects an expired session", async () => {
@@ -45,20 +45,20 @@ describe("isolation between users", () => {
       userId: "old",
       expiresAt: new Date(Date.now() - 1000),
     });
-    expect((await app.request("/me", { headers: authAs({ token: "old-token" }) })).status).toBe(401);
+    expect((await app.request("/api/me", { headers: authAs({ token: "old-token" }) })).status).toBe(401);
   });
 
   it("never lists another user's cards, by item or as due", async () => {
     const { app, db } = await createTestEnvironment();
     const alice = await createUserWithSession(db, "Alice");
     const bob = await createUserWithSession(db, "Bob");
-    await app.request("/cards", mine(minedWord(), authAs(alice)));
+    await app.request("/api/cards", mine(minedWord(), authAs(alice)));
 
     const byItem = await (
-      await app.request("/cards?itemId=jmdict:1467640", { headers: authAs(bob) })
+      await app.request("/api/cards?itemId=jmdict:1467640", { headers: authAs(bob) })
     ).json();
-    const all = await (await app.request("/cards", { headers: authAs(bob) })).json();
-    const due = await (await app.request("/cards/due", { headers: authAs(bob) })).json();
+    const all = await (await app.request("/api/cards", { headers: authAs(bob) })).json();
+    const due = await (await app.request("/api/cards/due", { headers: authAs(bob) })).json();
 
     expect(byItem.cards).toEqual([]);
     expect(all.cards).toEqual([]);
@@ -70,9 +70,9 @@ describe("isolation between users", () => {
     const alice = await createUserWithSession(db, "Alice");
     const bob = await createUserWithSession(db, "Bob");
 
-    const forAlice = await app.request("/cards", mine(minedWord(), authAs(alice)));
+    const forAlice = await app.request("/api/cards", mine(minedWord(), authAs(alice)));
     const forBob = await app.request(
-      "/cards",
+      "/api/cards",
       mine(minedWord({ sentence: "猫だ" }), authAs(bob)),
     );
 
@@ -85,13 +85,13 @@ describe("isolation between users", () => {
     const { app, db } = await createTestEnvironment();
     const alice = await createUserWithSession(db, "Alice");
     const bob = await createUserWithSession(db, "Bob");
-    const { card } = await (await app.request("/cards", mine(minedWord(), authAs(alice)))).json();
+    const { card } = await (await app.request("/api/cards", mine(minedWord(), authAs(alice)))).json();
 
-    const res = await app.request("/reviews", mine({ cardId: card.id, rating: 4 }, authAs(bob)));
+    const res = await app.request("/api/reviews", mine({ cardId: card.id, rating: 4 }, authAs(bob)));
 
     expect(res.status).toBe(404);
     expect(await db.select().from(schema.reviewLog)).toEqual([]);
-    const due = await (await app.request("/cards/due", { headers: authAs(alice) })).json();
+    const due = await (await app.request("/api/cards/due", { headers: authAs(alice) })).json();
     expect(due.cards.map((c: { id: string }) => c.id)).toEqual([card.id]);
   });
 });

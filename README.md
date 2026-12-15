@@ -184,7 +184,7 @@ cd api
 docker compose up -d          # local Postgres 17 on :5432
 cp .env.example .env          # then fill in the Google client and the auth secret
 bun run db:migrate
-bun run dev                   # http://localhost:3001/health
+bun run dev                   # http://localhost:3001/api/health
 ```
 
 The server validates its environment at startup and refuses to boot with a missing or malformed

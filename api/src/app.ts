@@ -13,6 +13,7 @@ type AppDeps = Omit<RouteDeps, "now"> & {
 
 const createApp = ({ checkDatabase, auth, db, allowedOrigins, now = () => new Date() }: AppDeps) => {
   const app = new Hono()
+    .basePath("/api")
     .use(
       "*",
       cors({
@@ -22,7 +23,7 @@ const createApp = ({ checkDatabase, auth, db, allowedOrigins, now = () => new Da
         allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
       }),
     )
-    .on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw))
+    .on(["GET", "POST"], "/auth/*", (c) => auth.handler(c.req.raw))
     .get("/health", async (c) => {
       const databaseIsOkay = await checkDatabase();
       if (!databaseIsOkay) {

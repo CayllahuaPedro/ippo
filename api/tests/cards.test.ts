@@ -7,17 +7,17 @@ const post = (body: unknown, headers: Record<string, string>) => ({
   body: JSON.stringify(body),
 });
 
-describe("POST /cards", () => {
+describe("POST /api/cards", () => {
   it("rejects a request without a session", async () => {
     const { app } = await createTestEnvironment();
-    expect((await app.request("/cards", post(minedWord(), {}))).status).toBe(401);
+    expect((await app.request("/api/cards", post(minedWord(), {}))).status).toBe(401);
   });
 
   it("turns a mined word into a card with its sentence and source", async () => {
     const { app, db } = await createTestEnvironment();
     const alice = await createUserWithSession(db);
 
-    const res = await app.request("/cards", post(minedWord(), authAs(alice)));
+    const res = await app.request("/api/cards", post(minedWord(), authAs(alice)));
 
     expect(res.status).toBe(201);
     const { card } = await res.json();
@@ -41,9 +41,9 @@ describe("POST /cards", () => {
     const { app, db } = await createTestEnvironment();
     const alice = await createUserWithSession(db);
 
-    const first = await (await app.request("/cards", post(minedWord(), authAs(alice)))).json();
+    const first = await (await app.request("/api/cards", post(minedWord(), authAs(alice)))).json();
     const again = await app.request(
-      "/cards",
+      "/api/cards",
       post(minedWord({ sentence: "また猫だ" }), authAs(alice)),
     );
 
@@ -56,9 +56,9 @@ describe("POST /cards", () => {
   it("makes a new card due right away", async () => {
     const { app, db } = await createTestEnvironment();
     const alice = await createUserWithSession(db);
-    await app.request("/cards", post(minedWord(), authAs(alice)));
+    await app.request("/api/cards", post(minedWord(), authAs(alice)));
 
-    const { cards } = await (await app.request("/cards/due", { headers: authAs(alice) })).json();
+    const { cards } = await (await app.request("/api/cards/due", { headers: authAs(alice) })).json();
 
     expect(cards.map((c: { word: string }) => c.word)).toEqual(["猫"]);
   });
@@ -71,22 +71,22 @@ describe("POST /cards", () => {
   ])("rejects %s", async (_, override) => {
     const { app, db } = await createTestEnvironment();
     const alice = await createUserWithSession(db);
-    const res = await app.request("/cards", post(minedWord(override), authAs(alice)));
+    const res = await app.request("/api/cards", post(minedWord(override), authAs(alice)));
     expect(res.status).toBe(400);
   });
 });
 
-describe("GET /cards", () => {
+describe("GET /api/cards", () => {
   it("finds the card for an item, or nothing", async () => {
     const { app, db } = await createTestEnvironment();
     const alice = await createUserWithSession(db);
-    await app.request("/cards", post(minedWord(), authAs(alice)));
+    await app.request("/api/cards", post(minedWord(), authAs(alice)));
 
     const found = await (
-      await app.request("/cards?itemId=jmdict:1467640", { headers: authAs(alice) })
+      await app.request("/api/cards?itemId=jmdict:1467640", { headers: authAs(alice) })
     ).json();
     const missing = await (
-      await app.request("/cards?itemId=jmdict:1", { headers: authAs(alice) })
+      await app.request("/api/cards?itemId=jmdict:1", { headers: authAs(alice) })
     ).json();
 
     expect(found.cards.map((c: { word: string }) => c.word)).toEqual(["猫"]);
@@ -99,9 +99,9 @@ describe("GET /cards/due", () => {
     const at = new Date("2026-12-14T10:00:00Z");
     const { app, db } = await createTestEnvironment({ now: () => at });
     const alice = await createUserWithSession(db);
-    await app.request("/cards", post(minedWord(), authAs(alice)));
+    await app.request("/api/cards", post(minedWord(), authAs(alice)));
 
-    const { cards } = await (await app.request("/cards/due", { headers: authAs(alice) })).json();
+    const { cards } = await (await app.request("/api/cards/due", { headers: authAs(alice) })).json();
 
     expect(cards[0].state).toBe("new");
     const intervals = cards[0].intervals as Record<"1" | "2" | "3" | "4", string>;
@@ -115,10 +115,10 @@ describe("GET /cards/due", () => {
     const at = new Date("2026-12-14T10:00:00Z");
     const { app, db } = await createTestEnvironment({ now: () => at });
     const alice = await createUserWithSession(db);
-    await app.request("/cards", post(minedWord(), authAs(alice)));
-    const { cards } = await (await app.request("/cards/due", { headers: authAs(alice) })).json();
+    await app.request("/api/cards", post(minedWord(), authAs(alice)));
+    const { cards } = await (await app.request("/api/cards/due", { headers: authAs(alice) })).json();
 
-    const res = await app.request("/reviews", post({ cardId: cards[0].id, rating: 3 }, authAs(alice)));
+    const res = await app.request("/api/reviews", post({ cardId: cards[0].id, rating: 3 }, authAs(alice)));
     const { schedule } = await res.json();
 
     expect(schedule.due).toBe(cards[0].intervals["3"]);
@@ -128,11 +128,11 @@ describe("GET /cards/due", () => {
     let at = new Date("2026-12-14T10:00:00Z");
     const { app, db } = await createTestEnvironment({ now: () => at });
     const alice = await createUserWithSession(db);
-    const { card } = await (await app.request("/cards", post(minedWord(), authAs(alice)))).json();
+    const { card } = await (await app.request("/api/cards", post(minedWord(), authAs(alice)))).json();
 
-    const res = await app.request("/reviews", post({ cardId: card.id, rating: 1 }, authAs(alice)));
+    const res = await app.request("/api/reviews", post({ cardId: card.id, rating: 1 }, authAs(alice)));
     at = new Date((await res.json()).schedule.due);
-    const { cards } = await (await app.request("/cards/due", { headers: authAs(alice) })).json();
+    const { cards } = await (await app.request("/api/cards/due", { headers: authAs(alice) })).json();
 
     expect(cards.map((c: { state: string }) => c.state)).toEqual(["learning"]);
   });

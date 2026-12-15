@@ -1,11 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { TutorPanel, useTutorChat } from "@/features/tutor";
 import { passage } from "@/features/reader";
 import { learner } from "@/lib/fixtures";
+import { isTutorAvailable } from "@/lib/tutor-availability";
 
 export default function TutorPage() {
+  if (!isTutorAvailable()) notFound();
   const chat = useTutorChat([], learner);
 
   return (

@@ -9,6 +9,7 @@ import type {
 } from "ippo-extension/core/messages";
 import type { DictEntry, PitchMap, PosTagMap } from "ippo-extension/core/types";
 import type { WordQuery } from "@/features/reader";
+import { jpAssetUrl } from "./jp-assets";
 import { combineDownloads, type DownloadProgress, readWithProgress } from "./download";
 import { createChannel } from "./progress-channel";
 import type { EngineProgress } from "./reader-loader";
@@ -18,7 +19,6 @@ export type JpEngine = {
   lookup(word: WordQuery): Promise<LookupResult>;
 };
 
-const ASSETS = "/jp";
 const DICTIONARY_DB = "ippo-dictionary";
 const REPORT_EVERY_MS = 100;
 
@@ -26,7 +26,7 @@ const REPORT_EVERY_MS = 100;
 export const engineProgress = createChannel<EngineProgress>({ stage: "preparing" });
 
 async function fetchJson<T>(path: string): Promise<T> {
-  const response = await fetch(`${ASSETS}${path}`);
+  const response = await fetch(jpAssetUrl(path));
   if (!response.ok) throw new Error(`${path} could not be loaded (${response.status})`);
   return response.json() as Promise<T>;
 }
@@ -40,7 +40,7 @@ async function downloadDictionary(): Promise<{ entries: DictEntry[]; pitch: Pitc
     reportedAt = Date.now();
     engineProgress.set({ stage: "downloading", ...combineDownloads(parts) });
   };
-  const responses = await Promise.all(paths.map((path) => fetch(`${ASSETS}${path}`)));
+  const responses = await Promise.all(paths.map((path) => fetch(jpAssetUrl(path))));
   responses.forEach((response, i) => {
     if (!response.ok) throw new Error(`${paths[i]} could not be loaded (${response.status})`);
   });
@@ -88,7 +88,7 @@ async function buildEngine(): Promise<JpEngine> {
     );
   };
 
-  await Promise.all([tokenizer.initTokenizer(`${ASSETS}/kuromoji/`), install()]);
+  await Promise.all([tokenizer.initTokenizer(jpAssetUrl("/kuromoji/")), install()]);
   engineProgress.set({ stage: "ready", installed });
 
   return {

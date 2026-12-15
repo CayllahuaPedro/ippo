@@ -4,7 +4,7 @@ import { createApiClient } from '../src/core/api';
 describe('createApiClient', () => {
   it('builds typed route URLs against the given base', () => {
     const client = createApiClient('http://localhost:3001');
-    expect(client.health.$url().href).toBe('http://localhost:3001/health');
+    expect(client.health.$url().href).toBe('http://localhost:3001/api/health');
   });
 
   it('parses the health response', async () => {
