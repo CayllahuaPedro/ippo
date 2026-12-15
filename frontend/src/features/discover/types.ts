@@ -17,12 +17,6 @@ export type Recommendation = {
   imageDescription: string;
 };
 
-export type LockedRecommendation = {
-  id: string;
-  japaneseTitle: string;
-  expectedComprehension: number;
-};
-
 export type ResourceKind = "video" | "book" | "audio" | "article";
 
 export type StartHereResource = {
