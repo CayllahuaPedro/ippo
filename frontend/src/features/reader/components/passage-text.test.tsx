@@ -37,4 +37,16 @@ describe("PassageText paragraphs", () => {
     );
     expect(container.querySelector('[data-paragraph="p"]')).toBeTruthy();
   });
+
+  it("marks a paragraph still waiting for analysis as pending", () => {
+    const { container } = render(
+      <PassageText
+        paragraphs={[{ id: "p0", pending: true, tokens: [{ id: "t0", segments: [{ base: "本文" }] }] }]}
+        mode="learn"
+        selectedTokenId={null}
+        onSelect={() => {}}
+      />,
+    );
+    expect(container.querySelector('[data-paragraph="p0"]')?.hasAttribute("data-pending")).toBe(true);
+  });
 });

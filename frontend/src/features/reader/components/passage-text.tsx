@@ -48,7 +48,12 @@ export function PassageText({
   return (
     <div lang="ja" className={cn("flex flex-col gap-[1.1em] font-jp", modeClass[mode])}>
       {paragraphs.map((paragraph) => (
-        <p key={paragraph.id} data-paragraph={paragraph.id} className="m-0">
+        <p
+          key={paragraph.id}
+          data-paragraph={paragraph.id}
+          data-pending={paragraph.pending ? "" : undefined}
+          className="m-0"
+        >
           {paragraph.tokens.map((token) => {
             const key = `${paragraph.id}-${token.id}`;
             return (

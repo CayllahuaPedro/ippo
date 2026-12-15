@@ -20,17 +20,24 @@ import {
 import { useBook } from "../hooks/use-book";
 import { useChapterAnalysis } from "../hooks/use-chapter-analysis";
 import { useDeck } from "../hooks/use-deck";
+import { useFlash } from "../hooks/use-flash";
+import { useReaderLoader } from "../hooks/use-reader-loader";
 import { useReadingPosition } from "../hooks/use-reading-position";
 import { useWordEntry } from "../hooks/use-word-entry";
 import { progressLabel } from "../model/book-meta";
 import { analysedParagraph, plainParagraph } from "../model/paragraphs";
 import { readingProgress } from "../model/progress";
+import { pendingMessage } from "../model/reader-loader";
 import { AnalysisNote } from "./analysis-note";
-import { ChapterNav, ChapterSelect } from "./chapter-nav";
+import { ChapterNav } from "./chapter-nav";
+import { LoaderPanel } from "./loader-panel";
 import { MineButton } from "./mine-button";
+import { PendingToast } from "./pending-toast";
 import { ReaderMessage } from "./reader-message";
+import { ReadingBar } from "./reading-bar";
 
 const DESKTOP = "(min-width: 1024px)";
+const TOAST_MS = 2600;
 
 const modeOptions: { value: ReaderMode; label: string }[] = [
   { value: "learn", label: "Learn" },
@@ -58,13 +65,29 @@ export function BookReader({ bookId }: { bookId: string }) {
   const analysis = useChapterAnalysis(texts, startParagraph);
   const { deck, signedOut, add } = useDeck();
 
+  const awaitingAnalysis = analysis.status === "loading" || analysis.status === "analysing";
   const paragraphs = useMemo(
     () =>
       (texts ?? []).map((text, index) => {
         const tokens = analysis.tokens[index];
-        return tokens ? analysedParagraph(index, tokens, deck) : plainParagraph(index, text);
+        return tokens ? analysedParagraph(index, tokens, deck) : plainParagraph(index, text, awaitingAnalysis);
       }),
-    [texts, analysis.tokens, deck],
+    [texts, analysis.tokens, deck, awaitingAnalysis],
+  );
+  const loader = useReaderLoader({
+    analysis: analysis.status,
+    analysed: analysis.tokens.filter(Boolean).length,
+    paragraphs: texts?.length ?? 0,
+  });
+  const toast = useFlash(TOAST_MS);
+  const onTextClick = useCallback(
+    (event: React.MouseEvent) => {
+      const target = event.target as Element;
+      const waiting = target.closest("[data-pending]");
+      const unavailable = analysis.status === "failed" && target.closest("[data-paragraph]");
+      if (waiting || unavailable) toast.flash();
+    },
+    [analysis.status, toast],
   );
 
   const chapterKey = chapter ? `${chapter.bookId}:${chapter.index}` : null;
@@ -136,9 +159,13 @@ export function BookReader({ bookId }: { bookId: string }) {
       data-furi={furigana}
       className="relative flex min-w-0 flex-1 flex-col px-4 pt-6 pb-28 sm:px-8 lg:px-12 lg:pt-8 lg:pb-14"
     >
-      <Link href="/reader" className="self-start text-[15px] text-muted no-underline transition-colors hover:text-ink">
-        ← Library
-      </Link>
+      <ReadingBar
+        title={book.title}
+        chapterTitles={book.chapterTitles}
+        chapter={chapterIndex}
+        progress={progress}
+        onGo={openChapter}
+      />
 
       <header className="flex flex-col gap-2 pt-6 pb-8 lg:pb-10">
         <h1 lang="ja" className="font-jp text-[32px] leading-[1.2] font-medium tracking-[0.01em] sm:text-[44px]">
@@ -174,9 +201,6 @@ export function BookReader({ bookId }: { bookId: string }) {
         <div className="flex min-w-0 flex-col gap-8">
           <div className="flex flex-wrap items-center gap-3">
             <Segmented label="Reading mode" size="sm" value={mode} options={modeOptions} onChange={setMode} />
-            {book.chapterTitles.length > 1 ? (
-              <ChapterSelect titles={book.chapterTitles} current={chapterIndex} onGo={openChapter} />
-            ) : null}
             <span className="flex-1" />
             <DisplaySettings />
             <div className="hidden items-center gap-3 lg:flex">
@@ -193,7 +217,9 @@ export function BookReader({ bookId }: { bookId: string }) {
             </h2>
           ) : null}
 
-          <div ref={textRef}>
+          <LoaderPanel view={loader.view} visible={loader.visible} />
+
+          <div ref={textRef} onClick={onTextClick}>
             {chapter ? (
               <PassageText paragraphs={paragraphs} mode={mode} selectedTokenId={pick?.key ?? null} onSelect={setPick} />
             ) : (
@@ -208,6 +234,8 @@ export function BookReader({ bookId }: { bookId: string }) {
           </div>
         </div>
       </div>
+
+      <PendingToast message={pendingMessage(loader.view)} shown={toast.shown} />
 
       {entryProps && isDesktop ? (
         <WordPopup {...entryProps} position={position} onClose={() => setPick(null)} />

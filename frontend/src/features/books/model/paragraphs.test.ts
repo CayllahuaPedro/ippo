@@ -17,6 +17,10 @@ describe("plainParagraph", () => {
       tokens: [{ id: "t0", segments: [{ base: "猫が鳴いた。" }], start: 0 }],
     });
   });
+
+  it("marks the run as pending while the dictionary may still reach it", () => {
+    expect(plainParagraph(3, "猫が鳴いた。", true).pending).toBe(true);
+  });
 });
 
 describe("analysedParagraph", () => {

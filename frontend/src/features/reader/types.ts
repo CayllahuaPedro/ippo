@@ -40,6 +40,8 @@ export type Token = {
 export type Paragraph = {
   id: string;
   tokens: Token[];
+  /** Not analysed yet: shown as text, marked as waiting for the dictionary. */
+  pending?: boolean;
 };
 
 export type Passage = {

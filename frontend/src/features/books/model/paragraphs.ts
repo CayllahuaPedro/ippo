@@ -5,8 +5,12 @@ import { rubySegments } from "./ruby";
 
 export const paragraphId = (index: number) => `p${index}`;
 
-export function plainParagraph(index: number, text: string): Paragraph {
-  return { id: paragraphId(index), tokens: [{ id: "t0", segments: [{ base: text }], start: 0 }] };
+export function plainParagraph(index: number, text: string, pending = false): Paragraph {
+  return {
+    id: paragraphId(index),
+    tokens: [{ id: "t0", segments: [{ base: text }], start: 0 }],
+    ...(pending && { pending }),
+  };
 }
 
 function wordOf(token: RenderToken): WordQuery {
