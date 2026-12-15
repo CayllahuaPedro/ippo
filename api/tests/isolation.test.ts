@@ -80,4 +80,18 @@ describe("isolation between users", () => {
     expect(forBob.status).toBe(201);
     expect((await forBob.json()).card.sentence).toBe("猫だ");
   });
+
+  it("refuses to review another user's card and leaves its schedule alone", async () => {
+    const { app, db } = await createTestEnvironment();
+    const alice = await createUserWithSession(db, "Alice");
+    const bob = await createUserWithSession(db, "Bob");
+    const { card } = await (await app.request("/cards", mine(minedWord(), authAs(alice)))).json();
+
+    const res = await app.request("/reviews", mine({ cardId: card.id, rating: 4 }, authAs(bob)));
+
+    expect(res.status).toBe(404);
+    expect(await db.select().from(schema.reviewLog)).toEqual([]);
+    const due = await (await app.request("/cards/due", { headers: authAs(alice) })).json();
+    expect(due.cards.map((c: { id: string }) => c.id)).toEqual([card.id]);
+  });
 });

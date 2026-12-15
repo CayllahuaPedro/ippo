@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { cardRoutes } from "./routes/cards";
+import { reviewRoutes } from "./routes/reviews";
 import type { RouteDeps } from "./routes/deps";
 
 type AppDeps = Omit<RouteDeps, "now"> & {
@@ -46,7 +47,8 @@ const createApp = ({ checkDatabase, auth, db, allowedOrigins, now = () => new Da
         200,
       );
     })
-    .route("/cards", cardRoutes({ auth, db, now }));
+    .route("/cards", cardRoutes({ auth, db, now }))
+    .route("/reviews", reviewRoutes({ auth, db, now }));
   return app;
 };
 
