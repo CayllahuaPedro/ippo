@@ -151,13 +151,15 @@ export function ReviewSession({ client, deck = ALL_DECKS }: ReviewSessionProps) 
 
       {status === "reviewing" && current ? (
         <>
-          <ReviewCard
-            key={current.id}
-            card={current}
-            revealed={revealed}
-            progress={session.progress}
-            progressText={`${session.reviewed} of ${session.reviewed + session.remaining} reviewed`}
-          />
+          <div className="lg:pt-[4vh]">
+            <ReviewCard
+              key={current.id}
+              card={current}
+              revealed={revealed}
+              progress={session.progress}
+              progressText={`${session.reviewed} of ${session.reviewed + session.remaining} reviewed`}
+            />
+          </div>
 
           {session.saveFailed ? (
             <p

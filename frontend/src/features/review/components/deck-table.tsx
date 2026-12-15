@@ -26,7 +26,8 @@ function DeckDetail({ deck, now }: { deck: DeckSummary; now: Date }) {
   const resting = deck.counts.new + deck.counts.learning + deck.counts.due === 0;
   return (
     <span className="text-[14px] text-muted tabular-nums">
-      {KIND_NAMES[deck.kind]}, {cards(deck.total)}
+      <span className="hidden sm:inline">{KIND_NAMES[deck.kind]}, </span>
+      {cards(deck.total)}
       {resting && deck.nextDueAt ? `, next due ${dueIn(deck.nextDueAt, now)}` : null}
     </span>
   );
@@ -38,9 +39,9 @@ export function DeckTable({ decks, now }: { decks: DeckSummary[]; now: Date }) {
       <table aria-label="Decks" className="w-full table-fixed border-collapse text-left">
         <colgroup>
           <col />
+          <col className="w-[44px] sm:w-[88px]" />
+          <col className="w-[76px] sm:w-[96px]" />
           <col className="w-[52px] sm:w-[88px]" />
-          <col className="w-[72px] sm:w-[96px]" />
-          <col className="w-[52px] pr-4 sm:w-[88px]" />
         </colgroup>
         <thead>
           <tr className="border-b border-hairline">
@@ -67,7 +68,7 @@ export function DeckTable({ decks, now }: { decks: DeckSummary[]; now: Date }) {
                 className="relative border-b border-hairline transition-colors last:border-b-0 hover:bg-wash"
               >
                 <td className="py-4 pl-4 sm:pl-6">
-                  <div className="flex min-w-0 items-start gap-3">
+                  <div className="flex min-w-0 items-start gap-2.5 sm:gap-3">
                     <Icon className="mt-[3px] size-5 shrink-0 text-muted" />
                     <div className="flex min-w-0 flex-col gap-0.5">
                       <Link
