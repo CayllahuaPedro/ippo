@@ -141,6 +141,18 @@ describe('DictPopup', () => {
     expect((host.shadowRoot!.querySelector('.mjp-popup') as HTMLElement).style.top).toBe('524px');
     spy.mockRestore();
   });
+  it('stays inside its bounds and shrinks when the space above is short', () => {
+    const bounds = { top: 100, bottom: 700, left: 0, right: 1000 } as DOMRect;
+    const popup = new DictPopup(document.body, { bounds: () => bounds });
+    const anchor = { top: 300, bottom: 316, left: 10, right: 40 } as DOMRect;
+    const spy = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(320);
+    popup.show(anchor, data, 'above');
+    const host = [...document.querySelectorAll('.mjp-popup-host')].at(-1) as HTMLElement;
+    const shown = host.shadowRoot!.querySelector('.mjp-popup') as HTMLElement;
+    expect(shown.style.maxHeight).toBe('184px');
+    expect(shown.style.top).toBe('108px');
+    spy.mockRestore();
+  });
 });
 
 describe('mining from the popup', () => {

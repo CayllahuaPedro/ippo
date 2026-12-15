@@ -36,7 +36,9 @@ export class WordLookup {
     this.host.dataset.mjpLookup = '';
     for (const type of STOPPED_EVENTS) this.host.addEventListener(type, (e) => e.stopPropagation());
     deps.container.append(this.host);
-    this.popup = new DictPopup(this.host);
+    this.popup = new DictPopup(this.host, {
+      bounds: () => deps.container.getBoundingClientRect(),
+    });
   }
 
   async open(word: WordRef, anchor: DOMRect, sentence = ''): Promise<void> {
