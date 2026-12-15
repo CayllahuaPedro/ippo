@@ -11,6 +11,18 @@ function stepItems() {
   return Array.from(screen.getByRole("list", { name: "Steps" }).children);
 }
 
+function itemFor(url: string) {
+  const link = links().find((candidate) => candidate.getAttribute("href") === url);
+  const item = link?.closest("li");
+  if (!item) throw new Error(`No item links to ${url}`);
+  return item;
+}
+
+function imageSource(item: HTMLElement) {
+  const src = item.querySelector("img")?.getAttribute("src");
+  return src ? decodeURIComponent(src) : null;
+}
+
 function links() {
   return screen.queryAllByRole("link");
 }
@@ -80,5 +92,30 @@ describe("StartHere", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Audio" }));
     const steps = stepItems();
     expect(steps[0].textContent).toMatch(/^5/);
+  });
+
+  it("shows each resource's own preview image", () => {
+    render(<StartHere />);
+    for (const resource of all) {
+      if (!resource.thumbnail) continue;
+      expect(imageSource(itemFor(resource.url))).toContain(resource.thumbnail.src);
+    }
+  });
+
+  it("shows the kind icon where a site publishes no preview", () => {
+    render(<StartHere />);
+    const item = itemFor("https://watanoc.com/tag/n5");
+    expect(item.querySelector("img")).toBeNull();
+    expect(item.querySelector("[data-thumbnail='fallback']")).not.toBeNull();
+  });
+
+  it("swaps a preview that fails to load for the kind icon", () => {
+    render(<StartHere />);
+    const item = itemFor(startHereSteps[0].url);
+    const image = item.querySelector("img");
+    if (!image) throw new Error("Expected a preview image");
+    fireEvent.error(image);
+    expect(item.querySelector("img")).toBeNull();
+    expect(item.querySelector("[data-thumbnail='fallback']")).not.toBeNull();
   });
 });

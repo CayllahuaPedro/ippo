@@ -1,21 +1,9 @@
-import type { ComponentType } from "react";
-import {
-  IconArticle,
-  IconAudio,
-  IconBook,
-  IconExternal,
-  IconVideo,
-} from "@/components/ui/icons";
+import { IconExternal } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 import { resourceHost, resourceTags } from "../model/start-here";
 import type { ResourceKind, StartHereResource } from "../types";
-
-const kinds: Record<ResourceKind, { label: string; Icon: ComponentType<{ className?: string }> }> = {
-  video: { label: "Video", Icon: IconVideo },
-  book: { label: "Book", Icon: IconBook },
-  audio: { label: "Audio", Icon: IconAudio },
-  article: { label: "Article", Icon: IconArticle },
-};
+import { resourceKinds } from "./resource-kinds";
+import { ResourceThumbnail } from "./resource-thumbnail";
 
 const pdfNote = "Opens as a PDF in your browser. Ippo's reader opens EPUB and TXT.";
 
@@ -23,7 +11,7 @@ const cardFocus =
   "has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-accent";
 
 function Kind({ kind, className }: { kind: ResourceKind; className?: string }) {
-  const { label, Icon } = kinds[kind];
+  const { label, Icon } = resourceKinds[kind];
   return (
     <span className={cn("flex items-center gap-1.5 text-[15px] text-muted", className)}>
       <Icon className="size-5 flex-none" />
@@ -95,6 +83,12 @@ export function ResourceCard({ resource, step }: { resource: StartHereResource; 
         cardFocus,
       )}
     >
+      <ResourceThumbnail
+        resource={resource}
+        sizes="(min-width: 1024px) 400px, (min-width: 768px) 50vw, 100vw"
+        className="aspect-video"
+      />
+
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-baseline gap-4">
           <span aria-hidden className="text-[32px] leading-none font-medium text-ink tabular-nums">
@@ -129,12 +123,18 @@ export function ResourceRow({ resource }: { resource: StartHereResource }) {
   return (
     <li
       className={cn(
-        "group relative grid grid-cols-1 gap-3 border-b border-hairline py-5 md:grid-cols-[120px_minmax(0,1fr)_200px] md:gap-6",
+        "group relative grid grid-cols-[96px_minmax(0,1fr)] gap-x-4 gap-y-3 border-b border-hairline py-5 md:grid-cols-[96px_minmax(0,1fr)_200px] md:gap-x-6",
         cardFocus,
       )}
     >
-      <Kind kind={resource.kind} className="self-start md:pt-1" />
+      <ResourceThumbnail
+        resource={resource}
+        sizes="96px"
+        className="aspect-[4/3] self-start"
+        iconClassName="size-6"
+      />
       <div className="flex min-w-0 flex-col gap-2">
+        <Kind kind={resource.kind} />
         <h3 className="m-0">
           <ResourceLink resource={resource} className="transition-colors group-hover:text-accent" />
         </h3>
@@ -142,7 +142,7 @@ export function ResourceRow({ resource }: { resource: StartHereResource }) {
         <p className="text-[15px]">{resource.note}</p>
         {resource.kind === "book" && <p className="text-[14px] text-faint">{pdfNote}</p>}
       </div>
-      <div className="flex flex-col gap-2 md:items-end md:text-right">
+      <div className="col-start-2 flex flex-col gap-2 md:col-start-auto md:items-end md:text-right">
         <p className="text-[15px] text-muted">{resource.level}</p>
         <Tags resource={resource} />
         <OpensOn url={resource.url} />
