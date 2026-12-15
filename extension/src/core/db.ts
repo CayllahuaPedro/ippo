@@ -46,19 +46,23 @@ export async function importData(
   db: IDBDatabase,
   entries: DictEntry[],
   pitch: PitchMap,
+  onProgress?: (done: number, total: number) => void,
 ): Promise<void> {
+  const keys = Object.keys(pitch);
+  const total = entries.length + keys.length;
   for (let i = 0; i < entries.length; i += CHUNK) {
     const tx = db.transaction('entries', 'readwrite');
     const store = tx.objectStore('entries');
     for (const e of entries.slice(i, i + CHUNK)) store.put(e);
     await txDone(tx);
+    onProgress?.(Math.min(i + CHUNK, entries.length), total);
   }
-  const keys = Object.keys(pitch);
   for (let i = 0; i < keys.length; i += CHUNK) {
     const tx = db.transaction('pitch', 'readwrite');
     const store = tx.objectStore('pitch');
     for (const k of keys.slice(i, i + CHUNK)) store.put(pitch[k], k);
     await txDone(tx);
+    onProgress?.(entries.length + Math.min(i + CHUNK, keys.length), total);
   }
   const tx = db.transaction('meta', 'readwrite');
   tx.objectStore('meta').put(true, 'imported');
