@@ -1,6 +1,12 @@
 import { describe, expect, it } from "bun:test";
 import * as schema from "../src/db/schema";
-import { authAs, createTestEnvironment, createUserWithSession } from "./support";
+import { authAs, createTestEnvironment, createUserWithSession, minedWord } from "./support";
+
+const mine = (body: unknown, headers: Record<string, string>) => ({
+  method: "POST",
+  headers: { ...headers, "content-type": "application/json" },
+  body: JSON.stringify(body),
+});
 
 describe("isolation between users", () => {
   it("GET /me returns each caller's own account, never the other's", async () => {
@@ -40,5 +46,52 @@ describe("isolation between users", () => {
       expiresAt: new Date(Date.now() - 1000),
     });
     expect((await app.request("/me", { headers: authAs({ token: "old-token" }) })).status).toBe(401);
+  });
+
+  it("never lists another user's cards, by item or as due", async () => {
+    const { app, db } = await createTestEnvironment();
+    const alice = await createUserWithSession(db, "Alice");
+    const bob = await createUserWithSession(db, "Bob");
+    await app.request("/cards", mine(minedWord(), authAs(alice)));
+
+    const byItem = await (
+      await app.request("/cards?itemId=jmdict:1467640", { headers: authAs(bob) })
+    ).json();
+    const all = await (await app.request("/cards", { headers: authAs(bob) })).json();
+    const due = await (await app.request("/cards/due", { headers: authAs(bob) })).json();
+
+    expect(byItem.cards).toEqual([]);
+    expect(all.cards).toEqual([]);
+    expect(due.cards).toEqual([]);
+  });
+
+  it("gives each user their own card for the same word", async () => {
+    const { app, db } = await createTestEnvironment();
+    const alice = await createUserWithSession(db, "Alice");
+    const bob = await createUserWithSession(db, "Bob");
+
+    const forAlice = await app.request("/cards", mine(minedWord(), authAs(alice)));
+    const forBob = await app.request(
+      "/cards",
+      mine(minedWord({ sentence: "猫だ" }), authAs(bob)),
+    );
+
+    expect(forAlice.status).toBe(201);
+    expect(forBob.status).toBe(201);
+    expect((await forBob.json()).card.sentence).toBe("猫だ");
+  });
+
+  it("refuses to review another user's card and leaves its schedule alone", async () => {
+    const { app, db } = await createTestEnvironment();
+    const alice = await createUserWithSession(db, "Alice");
+    const bob = await createUserWithSession(db, "Bob");
+    const { card } = await (await app.request("/cards", mine(minedWord(), authAs(alice)))).json();
+
+    const res = await app.request("/reviews", mine({ cardId: card.id, rating: 4 }, authAs(bob)));
+
+    expect(res.status).toBe(404);
+    expect(await db.select().from(schema.reviewLog)).toEqual([]);
+    const due = await (await app.request("/cards/due", { headers: authAs(alice) })).json();
+    expect(due.cards.map((c: { id: string }) => c.id)).toEqual([card.id]);
   });
 });

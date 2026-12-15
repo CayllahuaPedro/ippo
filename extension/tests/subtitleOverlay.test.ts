@@ -251,7 +251,11 @@ describe('SubtitleOverlay interactive primary line', () => {
     new SubtitleOverlay(c, { onWordClick }).setLines('猫、', null, tokens);
     const token = hostOf(c).shadowRoot!.querySelector('.mjp-token') as HTMLElement;
     token.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
-    expect(onWordClick).toHaveBeenCalledWith({ surface: '猫', basicForm: '猫', reading: 'ねこ' }, expect.anything());
+    expect(onWordClick).toHaveBeenCalledWith(
+      { surface: '猫', basicForm: '猫', reading: 'ねこ' },
+      expect.anything(),
+      '猫、',
+    );
     expect(outer).not.toHaveBeenCalled();
   });
 

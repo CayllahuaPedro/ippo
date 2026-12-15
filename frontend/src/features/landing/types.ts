@@ -59,7 +59,7 @@ export type LandingCopy = {
       addToSrs: string;
       inSrs: string;
       askTutor: string;
-      states: { known: string; learning: string; selected: string };
+      states: { unknown: string; known: string; learning: string; selected: string };
     };
   };
   status: {

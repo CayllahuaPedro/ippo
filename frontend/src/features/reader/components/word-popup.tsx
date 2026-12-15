@@ -26,14 +26,16 @@ export const wordEntryLabels: WordEntryLabels = {
   addToSrs: "Add to SRS",
   inSrs: "In your SRS",
   askTutor: "Ask the tutor",
-  states: { known: "known", learning: "learning", selected: "selected" },
+  states: { unknown: "unknown", known: "known", learning: "learning", selected: "selected" },
 };
 
 type WordEntryProps = {
   entry: DictionaryEntry;
-  onAddToSrs: (entry: DictionaryEntry) => void;
-  onAskTutor: (entry: DictionaryEntry) => void;
-  added: boolean;
+  onAddToSrs?: (entry: DictionaryEntry) => void;
+  onAskTutor?: (entry: DictionaryEntry) => void;
+  added?: boolean;
+  /** Replaces the default SRS and tutor buttons. */
+  actions?: React.ReactNode;
   labels?: Partial<WordEntryLabels>;
 };
 
@@ -43,7 +45,8 @@ export function WordEntry({
   entry,
   onAddToSrs,
   onAskTutor,
-  added,
+  added = false,
+  actions,
   labels,
 }: WordEntryProps) {
   const text = { ...wordEntryLabels, ...labels };
@@ -119,27 +122,34 @@ export function WordEntry({
           <span lang="ja" className="font-jp text-ink">
             {entry.lemma}
           </span>{" "}
-          · {text.cardBack} · {text.frequencyRank}{" "}
-          <span className="tabular-nums">{entry.frequencyRank.toLocaleString()}</span>
+          · {text.cardBack}
+          {entry.frequencyRank === null ? null : (
+            <>
+              {" "}· {text.frequencyRank}{" "}
+              <span className="tabular-nums">{entry.frequencyRank.toLocaleString()}</span>
+            </>
+          )}
         </p>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => onAddToSrs(entry)}
-            disabled={added}
-            className="flex-1 cursor-pointer rounded-[var(--radius-control)] border border-accent bg-accent px-5 py-2.5 text-center text-[15px] whitespace-nowrap text-on-accent transition-colors hover:bg-accent-hover disabled:cursor-default disabled:border-hairline disabled:bg-wash disabled:text-muted"
-          >
-            {added ? text.inSrs : text.addToSrs}
-          </button>
-          <button
-            type="button"
-            onClick={() => onAskTutor(entry)}
-            className="cursor-pointer rounded-[var(--radius-control)] border border-accent bg-ground px-5 py-2.5 text-[15px] whitespace-nowrap text-accent transition-colors hover:bg-tint"
-          >
-            {text.askTutor}
-          </button>
-        </div>
+        {actions ?? (
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => onAddToSrs?.(entry)}
+              disabled={added}
+              className="flex-1 cursor-pointer rounded-[var(--radius-control)] border border-accent bg-accent px-5 py-2.5 text-center text-[15px] whitespace-nowrap text-on-accent transition-colors hover:bg-accent-hover disabled:cursor-default disabled:border-hairline disabled:bg-wash disabled:text-muted"
+            >
+              {added ? text.inSrs : text.addToSrs}
+            </button>
+            <button
+              type="button"
+              onClick={() => onAskTutor?.(entry)}
+              className="cursor-pointer rounded-[var(--radius-control)] border border-accent bg-ground px-5 py-2.5 text-[15px] whitespace-nowrap text-accent transition-colors hover:bg-tint"
+            >
+              {text.askTutor}
+            </button>
+          </div>
+        )}
       </div>
     </>
   );

@@ -9,6 +9,7 @@ import {
   type TokenQuery,
 } from '../src/core/messages';
 import { analyzeText } from '../src/core/analyze';
+import { mineRequest, popupMiner, type CardMsg, type MineState } from '../src/core/cards';
 import type { ItemQuery } from '../src/core/item';
 import { baseReadings, initTokenizer, tokenize } from '../src/core/tokenizer';
 import { DEFAULT_SETTINGS, getSettings, watchSettings, type Settings } from '../src/core/settings';
@@ -51,6 +52,19 @@ const resolveItems = async (tokens: ItemQuery[]) =>
 const analyze = (text: string) =>
   analyzeText(text, { tokenize, findCompounds, annotate, baseReadings, resolveItems });
 const lookup = (word: WordRef) => send<LookupResult>({ type: 'lookup', ...word });
+const sendCard = (msg: CardMsg) => send<{ state: MineState }>(msg);
+
+function videoTitle(): string {
+  return (
+    document.querySelector('#title h1')?.textContent?.trim() ||
+    document.title.replace(/ - YouTube$/, '')
+  );
+}
+
+function videoUrl(): string {
+  const id = new URL(location.href).searchParams.get('v');
+  return id ? `https://www.youtube.com/watch?v=${id}` : location.href;
+}
 
 async function initialSettings(): Promise<Settings> {
   try {
@@ -79,10 +93,20 @@ export default defineContentScript({
             video,
             lookup,
             pauseEnabled: () => currentSettings.pauseOnLookup,
+            miner: (word, entry, sentence) =>
+              popupMiner(
+                sendCard,
+                mineRequest(entry, { word: word.basicForm, reading: word.reading }, sentence, {
+                  kind: 'youtube',
+                  title: videoTitle(),
+                  url: videoUrl(),
+                  position: String(Math.floor(video.currentTime)),
+                }),
+              ),
           });
           return new SubtitleOverlay(player, {
             ...OVERLAY_OPTIONS,
-            onWordClick: (word, anchor) => void wordLookup.open(word, anchor),
+            onWordClick: (word, anchor, sentence) => void wordLookup.open(word, anchor, sentence),
             onSuppressed: () => wordLookup.close(),
             onDestroy: () => wordLookup.dispose(),
           });

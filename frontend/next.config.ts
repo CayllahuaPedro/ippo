@@ -11,6 +11,10 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: monorepoRoot,
   turbopack: { root: monorepoRoot },
 
+  // The book reader runs the extension's own Japanese pipeline (kuromoji plus
+  // the JMdict lookups), shipped as TypeScript source from the workspace.
+  transpilePackages: ["ippo-extension"],
+
   // The dev badge parks itself in the bottom-left corner, which is where the
   // phone tab bar lives. Testing on a real device means it sits on top of the
   // SRS tab the whole time.

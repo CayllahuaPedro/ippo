@@ -59,7 +59,7 @@ export function Sheet({ open, onClose, label, height = "78svh", children }: Shee
       onClick={(event) => {
         if (event.target === ref.current) close();
       }}
-      className="m-0 max-h-none w-full max-w-none border-0 bg-transparent p-0 backdrop:animate-[veil-in_0.18s_ease-out] backdrop:bg-scrim/50 open:fixed open:inset-0 open:flex open:flex-col open:justify-end"
+      className="m-0 max-h-none w-full max-w-none border-0 bg-transparent p-0 backdrop:animate-[veil-in_0.18s_ease-out] backdrop:bg-scrim/50 open:fixed open:inset-0 open:h-full open:flex open:flex-col open:justify-end"
     >
       <div
         style={{ height }}

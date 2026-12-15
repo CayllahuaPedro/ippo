@@ -11,7 +11,8 @@ export const authAs = (user: { token: string }) => ({
 
 export async function createTestEnvironment({
   checkDatabase = async () => true,
-} = {}) {
+  now = () => new Date(),
+}: { checkDatabase?: () => Promise<boolean>; now?: () => Date } = {}) {
   const db = await createTestDb();
   const auth = createAuth(db, {
     baseURL: "http://localhost:3001",
@@ -25,6 +26,8 @@ export async function createTestEnvironment({
     app: createApp({
       checkDatabase,
       auth,
+      db,
+      now,
       allowedOrigins: [WEB_ORIGIN, EXTENSION_ORIGIN],
     }),
   };
@@ -41,4 +44,22 @@ export async function createUserWithSession(db: Database, name = "Alice") {
     expiresAt: new Date(Date.now() + 3_600_000),
   });
   return { id, name, email: `${id}@example.com`, token };
+}
+
+export function minedWord(override: Record<string, unknown> = {}) {
+  return {
+    itemId: "jmdict:1467640",
+    ambiguous: false,
+    word: "猫",
+    reading: "ねこ",
+    gloss: "cat",
+    sentence: "猫が好きです",
+    source: {
+      kind: "youtube",
+      title: "Cats of Tokyo",
+      url: "https://www.youtube.com/watch?v=abc",
+      position: "83",
+    },
+    ...override,
+  };
 }

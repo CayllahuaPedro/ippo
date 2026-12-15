@@ -7,8 +7,13 @@ export type FuriganaMode = "hover" | "always" | "off";
 
 export type ReaderMode = "learn" | "book" | "dense";
 
+/** Body size of the Japanese text in the learn layout on a wide screen, in px. */
+export type TextSize = 16 | 18 | 20 | 23 | 26 | 30;
+
+export type ReaderFont = "gothic" | "mincho" | "rounded" | "textbook";
+
 /** How a word sits against the learner model, which is what marks it. */
-export type WordState = "known" | "learning" | "selected";
+export type WordState = "unknown" | "learning" | "known" | "selected";
 
 /** One run of text inside a token. `reading` present means it renders as ruby. */
 export type Segment = {
@@ -16,17 +21,32 @@ export type Segment = {
   reading?: string;
 };
 
+/** What a dictionary needs to look a word up: the form in the text, its
+ *  dictionary form and the tokenizer's katakana reading. */
+export type WordQuery = {
+  surface: string;
+  basicForm: string;
+  reading?: string;
+  parts?: { surface: string; basicForm: string; reading?: string }[];
+};
+
 export type Token = {
   id: string;
   segments: Segment[];
   state?: WordState;
-  /** Key into the dictionary fixture; absent for particles and punctuation. */
+  /** Key into the dictionary; absent for particles and punctuation. */
   entryId?: string;
+  /** Present for words analysed from real text rather than fixtures. */
+  word?: WordQuery;
+  /** Character offset of the token in its paragraph. */
+  start?: number;
 };
 
 export type Paragraph = {
   id: string;
   tokens: Token[];
+  /** Not analysed yet: shown as text, marked as waiting for the dictionary. */
+  pending?: boolean;
 };
 
 export type Passage = {
@@ -53,7 +73,7 @@ export type DictionaryEntry = {
   pitchLabel: string;
   glosses: string[];
   state: WordState;
-  frequencyRank: number;
+  frequencyRank: number | null;
   /** Surface form in the text → dictionary form, one step per hop. */
   derivation: string[];
   kanji: KanjiBreakdown | null;

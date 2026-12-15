@@ -16,6 +16,7 @@ const auth = createAuth(db, {
   },
 });
 const app = createApp({
+  db,
   checkDatabase: async () => isDatabaseReachable(db),
   auth,
   allowedOrigins: [env.WEB_ORIGIN, env.EXTENSION_ORIGIN],

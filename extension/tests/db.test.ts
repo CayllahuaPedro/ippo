@@ -61,3 +61,17 @@ describe('db', () => {
     expect(await getAccent(db, '犬', 'いぬ')).toBeNull();
   });
 });
+
+describe('import progress', () => {
+  it('reports rows written out of the total, ending at the total', async () => {
+    const db = await openDb('migaku-jp-progress');
+    const many: DictEntry[] = Array.from({ length: 4500 }, (_, i) => ({ ...entries[0], id: String(i) }));
+    const reports: [number, number][] = [];
+    await importData(db, many, pitch, (done, total) => reports.push([done, total]));
+    expect(reports.length).toBeGreaterThan(1);
+    expect(reports.every(([, total]) => total === 4502)).toBe(true);
+    expect(reports.map(([done]) => done)).toEqual([...reports.map(([done]) => done)].sort((a, b) => a - b));
+    expect(reports.at(-1)).toEqual([4502, 4502]);
+    db.close();
+  });
+});

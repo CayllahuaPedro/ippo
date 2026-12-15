@@ -151,7 +151,7 @@ Dark is a token swap, never a component fork: the same world at night on a deep 
 - Colour budget: the forecast gradient, plus the violet interactive accent.
 - 1px hairlines as the main structural device; two radii only (8px controls, 12px panels).
 - Figtree 400/500 for UI, Zen Kaku Gothic New 400/500 for Japanese; no bold anywhere.
-- Word state carried by underline style (none, dotted, solid), not by hue.
+- Word state carried by underline style (faint, dotted, none, solid), not by hue.
 - One shadow token, used only on elements that float above the text.
 
 ## Colors
@@ -263,7 +263,7 @@ Two radii. Controls (buttons, inputs, chips, segmented groups, icon buttons) are
 The one place the page spends colour. A large tabular percentage in ink; beneath it a 12px-tall, up-to-320px track in the track tone; the likely range filled with the teal to lilac to violet gradient; a 2px ink tick extending 4px past the band at the point estimate; then a 15px muted caption "you'll understand · likely 66–88%". When the model abstains, the figure becomes a faint dash, the track stays empty and the caption says so. Aligns right on desktop in the Reader header, left elsewhere.
 
 ### Word Marks (signature)
-Word state reads from underline style: known carries no mark; learning gets a 2px dotted violet underline; selected gets a 3px solid violet underline over the tint fill. Underline offset is 0.32em so it clears the text. A legend sets the kanji 字 in each style beside its label. Furigana is hidden until hover by default, shown for the selected word on touch, and can be set to always or off.
+Word state reads from underline style: unknown gets a 2px solid violet underline at 45% opacity; learning gets a 2px dotted violet underline; known carries no mark; selected gets a 3px solid violet underline over the tint fill. Underline offset is 0.32em so it clears the text. A legend sets the kanji 字 in each style beside its label. Furigana is hidden until hover by default, shown for the selected word on touch, and can be set to always or off.
 
 ### Brand Mark
 止, the original drawing of a foot and the root of 歩 (step), whose base line runs on and climbs one step in violet: "one step more" (一歩, i+1). Drawn on a 64 by 64 grid from five round-capped, round-joined 7-unit strokes: four in ink (`M24 10 V50`, `M24 28 H36`, `M10 32 V50`, `M5 50 H34`) and one in violet (`M34 50 H45 V37 H59`). In the interface the ink strokes use `currentColor` and the step uses `--color-accent`, so it follows light and dark. Beside the wordmark it is 24px with an 8px gap.
@@ -280,7 +280,7 @@ Native dialog rising from the bottom (sheet-rise, 0.22s ease-out) over a 50% scr
 ### Do:
 - **Do** keep colour to the forecast gradient and the violet accent; everything else is ink, muted, faint and hairline.
 - **Do** state the text's own level ("Text level N4") as muted metadata, separate from the personal forecast.
-- **Do** mark word state with underline style (none, dotted 2px, solid 3px), so it survives colour-vision differences.
+- **Do** mark word state with underline style (faint solid 2px, dotted 2px, none, solid 3px with tint), so it survives colour-vision differences.
 - **Do** use 8px for controls and 12px for panels, with 1px hairline borders.
 - **Do** set every number tabular, and cap weight at 500.
 - **Do** define both a light and a dark value for any new colour token and swap them at the root.

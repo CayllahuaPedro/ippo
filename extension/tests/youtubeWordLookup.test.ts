@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { WordLookup, type VideoLike } from '../src/surfaces/youtube/wordLookup';
+import { WordLookup, type VideoLike, type WordLookupDeps } from '../src/surfaces/youtube/wordLookup';
 import type { LookupResult } from '../src/core/messages';
 
 const anchor = { top: 500, bottom: 516, left: 10, right: 40 } as DOMRect;
@@ -33,7 +33,14 @@ function fakeVideo(paused = false) {
   return video;
 }
 
-function setup(opts: { paused?: boolean; pauseEnabled?: boolean; lookup?: (w: any) => Promise<LookupResult> } = {}) {
+function setup(
+  opts: {
+    paused?: boolean;
+    pauseEnabled?: boolean;
+    lookup?: (w: any) => Promise<LookupResult>;
+    miner?: WordLookupDeps['miner'];
+  } = {},
+) {
   const container = document.createElement('div');
   document.body.append(container);
   const video = fakeVideo(opts.paused);
@@ -43,6 +50,7 @@ function setup(opts: { paused?: boolean; pauseEnabled?: boolean; lookup?: (w: an
     video,
     lookup,
     pauseEnabled: () => opts.pauseEnabled ?? true,
+    miner: opts.miner,
   });
   const popupRoot = () =>
     container.querySelector('[data-mjp-lookup] .mjp-popup-host')!.shadowRoot!;
@@ -61,6 +69,30 @@ afterEach(() => {
 });
 
 describe('WordLookup', () => {
+  it('offers to mine the first entry with the sentence the word was clicked in', async () => {
+    const status = vi.fn(async () => 'idle' as const);
+    const miner = vi.fn(() => ({ status, mine: vi.fn() }));
+    const { wl, popupRoot } = setup({ miner });
+    await wl.open(word('猫'), anchor, '猫が好きです');
+    expect(miner).toHaveBeenCalledWith(
+      expect.objectContaining({ basicForm: '猫' }),
+      expect.objectContaining({ id: '猫' }),
+      '猫が好きです',
+    );
+    expect(popupRoot().querySelector('.mjp-mine')).not.toBeNull();
+  });
+
+  it('offers no mining when the word is not in the dictionary', async () => {
+    const miner = vi.fn();
+    const { wl, popupRoot } = setup({
+      miner,
+      lookup: async () => ({ accentPos: null, posTags: {}, entries: [] }),
+    });
+    await wl.open(word('猫'), anchor, '猫');
+    expect(miner).not.toHaveBeenCalled();
+    expect(popupRoot().querySelector('.mjp-mine')).toBeNull();
+  });
+
   it('passes parts to lookup and part results to the popup', async () => {
     const parts = [{ surface: '食肉', basicForm: '食肉', reading: 'ショクニク' }];
     const { wl, lookup, popupRoot } = setup({

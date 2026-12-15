@@ -1,14 +1,16 @@
 import { Hono } from "hono";
-import type { Auth } from "./auth";
 import { cors } from "hono/cors";
+import { cardRoutes } from "./routes/cards";
+import { reviewRoutes } from "./routes/reviews";
+import type { RouteDeps } from "./routes/deps";
 
-type AppDeps = {
-  auth: Auth;
+type AppDeps = Omit<RouteDeps, "now"> & {
   checkDatabase: () => Promise<boolean>;
   allowedOrigins: string[];
+  now?: () => Date;
 };
 
-const createApp = ({ checkDatabase, auth, allowedOrigins }: AppDeps) => {
+const createApp = ({ checkDatabase, auth, db, allowedOrigins, now = () => new Date() }: AppDeps) => {
   const app = new Hono()
     .use(
       "*",
@@ -44,7 +46,9 @@ const createApp = ({ checkDatabase, auth, allowedOrigins }: AppDeps) => {
         },
         200,
       );
-    });
+    })
+    .route("/cards", cardRoutes({ auth, db, now }))
+    .route("/reviews", reviewRoutes({ auth, db, now }));
   return app;
 };
 

@@ -24,6 +24,11 @@ describe("WordEntry labels", () => {
     expect(screen.getByText("learning")).toBeTruthy();
   });
 
+  it("names an unknown word", () => {
+    renderEntry({ entry: { ...dictionary.yuki, state: "unknown" } });
+    expect(screen.getByText("unknown")).toBeTruthy();
+  });
+
   it("says the word is in the SRS once added", () => {
     renderEntry({ added: true });
     expect(screen.getByRole("button", { name: "In your SRS" })).toBeTruthy();
@@ -35,12 +40,27 @@ describe("WordEntry labels", () => {
         addToSrs: "Añadir al SRS",
         askTutor: "Preguntar al tutor",
         cardFront: "Anverso",
-        states: { known: "conocida", learning: "aprendiendo", selected: "seleccionada" },
+        states: { unknown: "desconocida", known: "conocida", learning: "aprendiendo", selected: "seleccionada" },
       },
     });
     expect(screen.getByRole("button", { name: "Añadir al SRS" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Preguntar al tutor" })).toBeTruthy();
     expect(screen.getByText("aprendiendo")).toBeTruthy();
     expect(container.textContent).toContain("Anverso 雪 · back: gloss and this sentence");
+  });
+});
+
+describe("WordEntry from a real dictionary", () => {
+  it("leaves out the frequency rank when it is unknown", () => {
+    const { container } = renderEntry({ entry: { ...dictionary.yuki, frequencyRank: null } });
+    expect(container.textContent).toContain("back: gloss and this sentence");
+    expect(container.textContent).not.toContain("frequency rank");
+  });
+
+  it("lets the caller supply its own actions", () => {
+    renderEntry({ actions: <button type="button">Añadir al mazo</button> });
+    expect(screen.getByRole("button", { name: "Añadir al mazo" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Add to SRS" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Ask the tutor" })).toBeNull();
   });
 });
