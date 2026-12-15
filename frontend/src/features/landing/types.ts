@@ -53,6 +53,7 @@ export type LandingCopy = {
     };
     entry: {
       derivation: string;
+      parts: string;
       cardFront: string;
       cardBack: string;
       frequencyRank: string;

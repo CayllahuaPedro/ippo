@@ -9,6 +9,7 @@ import { wordMark } from "./word-marks";
 
 export type WordEntryLabels = {
   derivation: string;
+  parts: string;
   cardFront: string;
   cardBack: string;
   frequencyRank: string;
@@ -20,6 +21,7 @@ export type WordEntryLabels = {
 
 export const wordEntryLabels: WordEntryLabels = {
   derivation: "From the form in the text to the dictionary form",
+  parts: "Parts",
   cardFront: "Card front",
   cardBack: "back: gloss and this sentence",
   frequencyRank: "frequency rank",
@@ -84,6 +86,22 @@ export function WordEntry({
             );
           })}
         </ol>
+      ) : null}
+
+      {entry.parts ? (
+        <ul aria-label={text.parts} className="m-0 flex list-none flex-col gap-1.5 border-t border-hairline p-0 pt-4">
+          {entry.parts.map((part) => (
+            <li key={part.id} className="flex items-baseline gap-2 text-[15px]">
+              <span lang="ja" className="font-jp text-ink">
+                {part.lemma}
+              </span>
+              <span lang="ja" className="font-jp text-[14px] text-muted">
+                {part.kana}
+              </span>
+              <span className="min-w-0 truncate text-muted">{part.gloss}</span>
+            </li>
+          ))}
+        </ul>
       ) : null}
 
       {entry.kanji ? (
