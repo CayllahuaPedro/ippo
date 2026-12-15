@@ -1,5 +1,6 @@
 import type { DictEntry, PosTagMap } from '../../core/types';
 import type { PartResult } from '../../core/messages';
+import type { MineState } from '../../core/cards';
 import { classifyPitch, type PitchPattern } from '../../core/pitch';
 import { PITCH_COLOR_CSS, themeCss } from '../theme';
 
@@ -10,7 +11,19 @@ export interface PopupData {
   entries: DictEntry[];
   posTags?: PosTagMap;
   parts?: PartResult[];
+  mine?: MineState;
 }
+
+const MINE_LABELS: Record<MineState, string> = {
+  checking: 'Añadir al mazo',
+  idle: 'Añadir al mazo',
+  saving: 'Añadiendo…',
+  mined: 'En tu mazo',
+  'signed-out': 'Inicia sesión en Ippo para guardar',
+  failed: 'No se pudo guardar. Reintentar',
+};
+
+const ACTIONABLE: ReadonlySet<MineState> = new Set(['idle', 'failed']);
 
 const PITCH_LABELS: Record<PitchPattern, string> = {
   heiban: 'Heiban',
@@ -45,6 +58,9 @@ const renderParts = (parts: PartResult[] | undefined) => {
     .join('');
   return `<div class="mjp-parts"><p class="mjp-parts-title">Partes</p><ul>${items}</ul></div>`;
 };
+
+export const renderMineButton = (state: MineState) =>
+  `<button type="button" class="mjp-mine" data-state="${state}"${ACTIONABLE.has(state) ? '' : ' disabled'}>${MINE_LABELS[state]}</button>`;
 
 export function renderPopupHtml(data: PopupData): string {
   const pattern = data.reading
@@ -85,6 +101,7 @@ export function renderPopupHtml(data: PopupData): string {
           : `<ol class="mjp-senses">${senses}</ol>${more}`
       }
       ${renderParts(data.parts)}
+      ${data.mine && data.entries.length > 0 ? `<div class="mjp-actions">${renderMineButton(data.mine)}</div>` : ''}
     </div>`;
 }
 
@@ -192,4 +209,24 @@ ${PITCH_COLOR_CSS}
 .mjp-part-reading { color: var(--mjp-muted); font-family: var(--mjp-font-jp); }
 .mjp-part-gloss { color: var(--mjp-ink); }
 .mjp-nodef { margin: 0; color: var(--mjp-muted); }
+.mjp-actions { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--mjp-hairline); }
+.mjp-mine {
+  width: 100%;
+  padding: 8px 14px;
+  border: 1px solid var(--mjp-accent);
+  border-radius: var(--mjp-radius-control);
+  background: var(--mjp-accent);
+  color: var(--mjp-on-accent);
+  font: 400 14px/1.4 var(--mjp-font-ui);
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+.mjp-mine:hover:not(:disabled) { background: var(--mjp-accent-hover); border-color: var(--mjp-accent-hover); }
+.mjp-mine:focus-visible { outline: 2px solid var(--mjp-accent); outline-offset: 2px; }
+.mjp-mine:disabled { cursor: default; }
+.mjp-mine[data-state="checking"], .mjp-mine[data-state="saving"] { opacity: 0.7; }
+.mjp-mine[data-state="mined"] { background: var(--mjp-tint); border-color: var(--mjp-tint); color: var(--mjp-ink); }
+.mjp-mine[data-state="signed-out"] { background: var(--mjp-wash); border-color: var(--mjp-hairline); color: var(--mjp-muted); }
+.mjp-mine[data-state="failed"] { background: var(--mjp-ground); border-color: var(--mjp-error); color: var(--mjp-error); }
+@media (prefers-reduced-motion: reduce) { .mjp-mine { transition: none; } }
 `;

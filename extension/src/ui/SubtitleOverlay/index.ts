@@ -29,7 +29,7 @@ interface RenderedLine {
 export interface SubtitleOverlayOptions {
   controlsHiddenClass?: string;
   suppressedClass?: string;
-  onWordClick?: (word: WordRef, anchor: DOMRect) => void;
+  onWordClick?: (word: WordRef, anchor: DOMRect, sentence: string) => void;
   onSuppressed?: () => void;
   onDestroy?: () => void;
 }
@@ -113,7 +113,7 @@ export class SubtitleOverlay {
     }, 0);
   };
 
-  private listenToWords(onWordClick: (word: WordRef, anchor: DOMRect) => void): void {
+  private listenToWords(onWordClick: (word: WordRef, anchor: DOMRect, sentence: string) => void): void {
     this.container.addEventListener('click', this.swallowStrayClick, true);
     this.container.addEventListener('pointerup', this.releasePress, true);
     for (const type of WORD_EVENTS) {
@@ -132,9 +132,14 @@ export class SubtitleOverlay {
             ...(parts && { parts }),
           },
           token.getBoundingClientRect(),
+          this.lineOf(token)?.text ?? '',
         );
       });
     }
+  }
+
+  private lineOf(token: Element): RenderedLine | null {
+    return [this.primaryLine, this.secondaryLine].find((line) => line?.el.contains(token)) ?? null;
   }
 
   private syncContainerState(): void {

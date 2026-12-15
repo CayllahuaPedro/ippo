@@ -1,6 +1,7 @@
 import { openDb } from '../src/core/db';
 import { handleBackgroundMessage } from '../src/core/backgroundHandlers';
-import { WEB_ORIGIN } from '../src/core/config';
+import { API_URL, WEB_ORIGIN } from '../src/core/config';
+import { handleCardMessage, type CardMsg } from '../src/core/cards';
 import { handleExternalMessage } from '../src/core/session';
 import type { Msg } from '../src/core/messages';
 import type { DictEntry, PitchMap, PosTagMap } from '../src/core/types';
@@ -34,7 +35,11 @@ export default defineBackground(() => {
         return {};
       }));
 
-  browser.runtime.onMessage.addListener((msg: Msg, _sender, sendResponse) => {
+  browser.runtime.onMessage.addListener((msg: Msg | CardMsg, _sender, sendResponse) => {
+    if (msg.type === 'mine' || msg.type === 'card-status') {
+      handleCardMessage(msg, API_URL).then(sendResponse);
+      return true;
+    }
     getDb()
       .then((db) => handleBackgroundMessage(db, msg, loadAssets, loadPosTags))
       .then(sendResponse)

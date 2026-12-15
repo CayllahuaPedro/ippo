@@ -1,0 +1,185 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeBrowser } from 'wxt/testing';
+import {
+  cardStatus,
+  handleCardMessage,
+  mineCard,
+  mineRequest,
+  popupMiner,
+  sentenceAround,
+  type MineRequest,
+} from '../src/core/cards';
+import { getSessionToken, saveSessionToken } from '../src/core/session';
+import type { DictEntry } from '../src/core/types';
+
+const neko: DictEntry = {
+  id: '1467640',
+  kanji: ['猫'],
+  kana: ['ねこ'],
+  forms: ['猫', 'ねこ'],
+  common: true,
+  senses: [
+    { pos: ['n'], gloss: ['cat', 'feline'] },
+    { pos: ['n'], gloss: ['shamisen'] },
+    { pos: ['n'], gloss: ['geisha'] },
+    { pos: ['n'], gloss: ['wheelbarrow'] },
+  ],
+};
+
+const source = {
+  kind: 'youtube' as const,
+  title: 'Cats of Tokyo',
+  url: 'https://www.youtube.com/watch?v=abc',
+  position: '83',
+};
+
+const request: MineRequest = mineRequest(neko, { word: '猫', reading: 'ねこ' }, '猫が好きです', source);
+
+const card = {
+  id: 'c1',
+  itemId: 'jmdict:1467640',
+  word: '猫',
+  reading: 'ねこ',
+  gloss: 'cat',
+  sentence: '猫が好きです',
+  source,
+  createdAt: '2026-12-14T10:00:00.000Z',
+};
+
+describe('mineRequest', () => {
+  it('names the entry the learner saw and snapshots its first glosses', () => {
+    expect(request).toEqual({
+      itemId: 'jmdict:1467640',
+      ambiguous: false,
+      word: '猫',
+      reading: 'ねこ',
+      gloss: 'cat, feline; shamisen; geisha',
+      sentence: '猫が好きです',
+      source,
+    });
+  });
+
+  it('writes the tokenizer\'s katakana reading in hiragana', () => {
+    expect(mineRequest(neko, { word: '猫', reading: 'ネコ' }, '', source).reading).toBe('ねこ');
+  });
+
+  it("falls back to the entry's first kana when the token has no reading", () => {
+    expect(mineRequest(neko, { word: '猫' }, '', source).reading).toBe('ねこ');
+  });
+});
+
+describe('mineCard', () => {
+  beforeEach(() => fakeBrowser.reset());
+
+  it('posts the card with the stored token as a bearer', async () => {
+    await saveSessionToken('tok-1');
+    const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const req = new Request(input, init);
+      expect(req.url).toBe('http://api.test/cards');
+      expect(req.method).toBe('POST');
+      expect(req.headers.get('authorization')).toBe('Bearer tok-1');
+      expect(await req.json()).toEqual(request);
+      return Response.json({ card }, { status: 201 });
+    });
+    expect(await mineCard('http://api.test', request, fetch)).toBe('mined');
+  });
+
+  it('treats a word already in the deck as mined', async () => {
+    await saveSessionToken('tok-1');
+    const fetch = vi.fn(async () => Response.json({ card }, { status: 200 }));
+    expect(await mineCard('http://api.test', request, fetch)).toBe('mined');
+  });
+
+  it('is signed out without a token, and forgets a rejected one', async () => {
+    const fetch = vi.fn(async () => Response.json({ error: 'unauthorized' }, { status: 401 }));
+    expect(await mineCard('http://api.test', request, fetch)).toBe('signed-out');
+    expect(fetch).not.toHaveBeenCalled();
+
+    await saveSessionToken('revoked');
+    expect(await mineCard('http://api.test', request, fetch)).toBe('signed-out');
+    expect(await getSessionToken()).toBeNull();
+  });
+
+  it('fails when the server cannot be reached or refuses', async () => {
+    await saveSessionToken('tok-1');
+    const offline = vi.fn(async () => {
+      throw new TypeError('Failed to fetch');
+    });
+    const broken = vi.fn(async () => Response.json({}, { status: 500 }));
+    expect(await mineCard('http://api.test', request, offline)).toBe('failed');
+    expect(await mineCard('http://api.test', request, broken)).toBe('failed');
+  });
+});
+
+describe('cardStatus', () => {
+  beforeEach(() => fakeBrowser.reset());
+
+  it('asks for the card of this item', async () => {
+    await saveSessionToken('tok-1');
+    const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(new Request(input, init).url);
+      expect(url.pathname).toBe('/cards');
+      expect(url.searchParams.get('itemId')).toBe('jmdict:1467640');
+      return Response.json({ cards: [card] });
+    });
+    expect(await cardStatus('http://api.test', 'jmdict:1467640', fetch)).toBe('mined');
+  });
+
+  it('is idle when the word is not in the deck or the server is unreachable', async () => {
+    await saveSessionToken('tok-1');
+    const empty = vi.fn(async () => Response.json({ cards: [] }));
+    const offline = vi.fn(async () => {
+      throw new TypeError('Failed to fetch');
+    });
+    expect(await cardStatus('http://api.test', 'jmdict:1', empty)).toBe('idle');
+    expect(await cardStatus('http://api.test', 'jmdict:1', offline)).toBe('idle');
+  });
+
+  it('is signed out without a token', async () => {
+    expect(await cardStatus('http://api.test', 'jmdict:1', vi.fn())).toBe('signed-out');
+  });
+});
+
+describe('handleCardMessage', () => {
+  beforeEach(() => fakeBrowser.reset());
+
+  it('answers both card messages with a state', async () => {
+    expect(await handleCardMessage({ type: 'mine', request }, 'http://api.test')).toEqual({
+      state: 'signed-out',
+    });
+    expect(await handleCardMessage({ type: 'card-status', itemId: 'jmdict:1' }, 'http://api.test')).toEqual({
+      state: 'signed-out',
+    });
+  });
+});
+
+describe('popupMiner', () => {
+  it('asks the background for the status and to mine, and survives a failed message', async () => {
+    const send = vi
+      .fn()
+      .mockResolvedValueOnce({ state: 'idle' })
+      .mockResolvedValueOnce({ state: 'mined' })
+      .mockRejectedValueOnce(new Error('context invalidated'));
+    const miner = popupMiner(send, request);
+
+    expect(await miner.status()).toBe('idle');
+    expect(await miner.mine()).toBe('mined');
+    expect(await miner.mine()).toBe('failed');
+    expect(send).toHaveBeenNthCalledWith(1, { type: 'card-status', itemId: 'jmdict:1467640' });
+    expect(send).toHaveBeenNthCalledWith(2, { type: 'mine', request });
+  });
+});
+
+describe('sentenceAround', () => {
+  it('keeps the sentence that holds the word', () => {
+    expect(sentenceAround('雨が降った。猫が好きです！それだけ。', '猫')).toBe('猫が好きです！');
+  });
+
+  it('returns the whole text when there is no sentence end', () => {
+    expect(sentenceAround('  猫が好き  ', '猫')).toBe('猫が好き');
+  });
+
+  it('caps a very long run of text', () => {
+    expect(sentenceAround('あ'.repeat(2000), 'あ').length).toBeLessThanOrEqual(300);
+  });
+});

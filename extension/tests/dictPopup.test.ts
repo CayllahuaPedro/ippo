@@ -142,3 +142,67 @@ describe('DictPopup', () => {
     spy.mockRestore();
   });
 });
+
+describe('mining from the popup', () => {
+  const anchor = { top: 20, bottom: 36, left: 10, right: 40 } as DOMRect;
+  const button = () =>
+    [...document.querySelectorAll('.mjp-popup-host')]
+      .at(-1)!
+      .shadowRoot!.querySelector('.mjp-mine') as HTMLButtonElement | null;
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  it('renders no mine button without a miner or without a definition', () => {
+    expect(renderPopupHtml(data)).not.toContain('mjp-mine');
+    expect(renderPopupHtml({ ...data, entries: [], mine: 'idle' })).not.toContain('mjp-mine');
+  });
+
+  it.each([
+    ['idle', 'Añadir al mazo', false],
+    ['checking', 'Añadir al mazo', true],
+    ['saving', 'Añadiendo…', true],
+    ['mined', 'En tu mazo', true],
+    ['signed-out', 'Inicia sesión en Ippo para guardar', true],
+    ['failed', 'No se pudo guardar. Reintentar', false],
+  ] as const)('labels the %s state', (mine, label, disabled) => {
+    const html = renderPopupHtml({ ...data, mine });
+    expect(html).toContain(label);
+    expect(html.includes('disabled')).toBe(disabled);
+    expect(html).toContain(`data-state="${mine}"`);
+  });
+
+  it('shows a word already in the deck as mined', async () => {
+    const miner = { status: vi.fn(async () => 'mined' as const), mine: vi.fn() };
+    new DictPopup(document.body).show(anchor, data, 'below', miner);
+    expect(button()!.dataset.state).toBe('checking');
+    await settle();
+    expect(button()!.dataset.state).toBe('mined');
+    expect(button()!.textContent).toContain('En tu mazo');
+  });
+
+  it('mines the word on click and shows it as mined', async () => {
+    let finish: (state: 'mined') => void = () => {};
+    const miner = {
+      status: vi.fn(async () => 'idle' as const),
+      mine: vi.fn(() => new Promise<'mined'>((resolve) => (finish = resolve))),
+    };
+    new DictPopup(document.body).show(anchor, data, 'below', miner);
+    await settle();
+    button()!.click();
+    expect(button()!.dataset.state).toBe('saving');
+    finish('mined');
+    await settle();
+    expect(miner.mine).toHaveBeenCalledTimes(1);
+    expect(button()!.dataset.state).toBe('mined');
+  });
+
+  it('ignores an answer that arrives after the popup moved on', async () => {
+    let answer: (state: 'mined') => void = () => {};
+    const slow = { status: () => new Promise<'mined'>((resolve) => (answer = resolve)), mine: vi.fn() };
+    const popup = new DictPopup(document.body);
+    popup.show(anchor, data, 'below', slow);
+    popup.show(anchor, { ...data, word: '犬' });
+    answer('mined');
+    await settle();
+    expect(button()).toBeNull();
+  });
+});
