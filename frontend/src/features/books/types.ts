@@ -43,3 +43,5 @@ export type StoredChapter = ParsedChapter & {
   bookId: string;
   index: number;
 };
+
+export type MineState = "checking" | "idle" | "saving" | "mined" | "signed-out" | "failed";
