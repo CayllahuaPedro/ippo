@@ -3,6 +3,7 @@ import {
   isErrorResult,
   type AnnotateResult,
   type FindCompoundsResult,
+  type FindExpressionsResult,
   type ErrorResult,
   type LookupResult,
   type ResolveItemsResult,
@@ -47,10 +48,12 @@ const engineReady = createEngineReady(
 const annotate = (tokens: TokenQuery[]) => send<AnnotateResult>({ type: 'annotate', tokens });
 const findCompounds = async (forms: string[]) =>
   (await send<FindCompoundsResult>({ type: 'find-compounds', forms })).found;
+const findExpressions = async (forms: string[]) =>
+  (await send<FindExpressionsResult>({ type: 'find-expressions', forms })).found;
 const resolveItems = async (tokens: ItemQuery[]) =>
   (await send<ResolveItemsResult>({ type: 'resolve-items', tokens })).items;
 const analyze = (text: string) =>
-  analyzeText(text, { tokenize, findCompounds, annotate, baseReadings, resolveItems });
+  analyzeText(text, { tokenize, findCompounds, findExpressions, annotate, baseReadings, resolveItems });
 const lookup = (word: WordRef) => send<LookupResult>({ type: 'lookup', ...word });
 const sendCard = (msg: CardMsg) => send<{ state: MineState }>(msg);
 
