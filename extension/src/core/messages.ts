@@ -25,6 +25,7 @@ export interface PartResult {
   word: string;
   reading?: string;
   entries: DictEntry[];
+  accentPos: number | null;
 }
 export interface LookupResult {
   entries: DictEntry[];

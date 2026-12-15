@@ -1,5 +1,5 @@
-import { ReviewSession } from "@/features/review";
+import { DeckList } from "@/features/review";
 
 export default function ReviewPage() {
-  return <ReviewSession />;
+  return <DeckList />;
 }

@@ -1,7 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import type { DueCards, ReviewClient } from "../types";
+import type { DeckClient, DeckOptions, DueCards, ReviewClient } from "../types";
 import { ReviewSession } from "./review-session";
 
 const neko = {
@@ -17,14 +17,27 @@ const neko = {
     position: "83",
   },
   due: "2026-12-14T10:00:00.000Z",
+  state: "new" as const,
+  intervals: {
+    "1": "2026-12-14T10:01:00.000Z",
+    "2": "2026-12-14T10:06:00.000Z",
+    "3": "2026-12-14T10:10:00.000Z",
+    "4": "2026-12-18T10:00:00.000Z",
+  },
 };
 
-function client(...answers: (DueCards | "signed-out")[]): ReviewClient & { review: ReturnType<typeof vi.fn> } {
+function client(...answers: (DueCards | "signed-out" | "missing")[]): ReviewClient & { review: ReturnType<typeof vi.fn> } {
   return {
     due: vi.fn(async () => (answers.length > 1 ? answers.shift()! : answers[0]!)),
     review: vi.fn(async () => {}),
   };
 }
+
+const deckClient = (options: DeckOptions): DeckClient => ({
+  decks: vi.fn(),
+  options: vi.fn(async () => options),
+  saveOptions: vi.fn(),
+});
 
 describe("ReviewSession", () => {
   it("shows the word in its sentence and keeps the answer hidden until revealed", async () => {
@@ -41,6 +54,28 @@ describe("ReviewSession", () => {
     const source = screen.getByRole("link", { name: /Cats of Tokyo/ });
     expect(source.getAttribute("href")).toBe("https://www.youtube.com/watch?v=abc&t=83s");
     expect(source.textContent).toContain("YouTube · 1:23");
+  });
+
+  it("counts the new, learning and due queues and underlines the current one", async () => {
+    const review = { ...neko, id: "c2", word: "犬", state: "review" as const };
+    render(<ReviewSession client={client({ cards: [review, neko], nextDueAt: null })} />);
+
+    const counts = await screen.findByRole("list", { name: /cards left/i });
+    expect(within(counts).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "1New",
+      "0Learning",
+      "1Due",
+    ]);
+    expect(within(counts).getByText("Due").closest("li")?.getAttribute("aria-current")).toBe("true");
+  });
+
+  it("shows the answer below a rule and the four grades once revealed", async () => {
+    render(<ReviewSession client={client({ cards: [neko], nextDueAt: null })} />);
+    await userEvent.click(await screen.findByRole("button", { name: /show answer/i }));
+
+    expect(screen.getByRole("separator")).toBeTruthy();
+    expect(screen.getByRole("group", { name: /how well did you remember it/i })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /show answer/i })).toBeNull();
   });
 
   it("rates the card and finishes the session when nothing else is due", async () => {
@@ -65,5 +100,77 @@ describe("ReviewSession", () => {
   it("explains how to fill an empty deck", async () => {
     render(<ReviewSession client={client({ cards: [], nextDueAt: null })} />);
     expect(await screen.findByText(/Ippo for Chrome/)).toBeTruthy();
+    expect(screen.getByText(/Añadir al mazo/)).toBeTruthy();
+  });
+
+  it("studies one deck under its title, with a way back to its overview", async () => {
+    const api = client({
+      cards: [neko],
+      nextDueAt: null,
+      deck: { id: "bk1", title: "吾輩は猫である", kind: "epub" },
+    });
+    render(<ReviewSession client={api} deckClient={deckClient({ newPerDay: 20, showTimer: false })} deck="bk1" />);
+
+    expect(await screen.findByRole("heading", { level: 1, name: "吾輩は猫である" })).toBeTruthy();
+    expect(api.due).toHaveBeenCalledWith("bk1");
+    expect(screen.getByRole("link", { name: /overview/i }).getAttribute("href")).toBe("/review/bk1");
+  });
+
+  it("studies every deck together", async () => {
+    const api = client({ cards: [neko], nextDueAt: null, deck: null });
+    render(<ReviewSession client={api} deck="all" />);
+
+    expect(await screen.findByRole("heading", { level: 1, name: "All decks" })).toBeTruthy();
+    expect(api.due).toHaveBeenCalledWith(undefined);
+    expect(screen.getByRole("link", { name: /decks/i }).getAttribute("href")).toBe("/review");
+  });
+
+  it("goes back to the deck's overview when the deck is finished", async () => {
+    render(
+      <ReviewSession
+        client={client({ cards: [], nextDueAt: "2099-01-01T00:00:00.000Z" })}
+        deckClient={deckClient({ newPerDay: 20, showTimer: false })}
+        deck="bk1"
+      />,
+    );
+    expect((await screen.findByRole("link", { name: /back to the deck/i })).getAttribute("href")).toBe("/review/bk1");
+  });
+
+  it("goes back to the decks when every deck is finished", async () => {
+    render(<ReviewSession client={client({ cards: [], nextDueAt: null })} deck="all" />);
+    expect((await screen.findByRole("link", { name: /back to decks/i })).getAttribute("href")).toBe("/review");
+  });
+
+  it("times each card when the deck asks for a timer", async () => {
+    render(
+      <ReviewSession
+        client={client({ cards: [neko], nextDueAt: null })}
+        deckClient={deckClient({ newPerDay: 20, showTimer: true })}
+        deck="bk1"
+      />,
+    );
+
+    expect((await screen.findByRole("timer", { name: /time on this card/i })).textContent).toBe("0:00");
+  });
+
+  it("shows no timer when the deck does not ask for one", async () => {
+    const decks = deckClient({ newPerDay: 20, showTimer: false });
+    render(<ReviewSession client={client({ cards: [neko], nextDueAt: null })} deckClient={decks} deck="bk1" />);
+
+    await screen.findByRole("heading", { name: "猫" });
+    await waitFor(() => expect(decks.options).toHaveBeenCalledWith("bk1"));
+    expect(screen.queryByRole("timer")).toBeNull();
+  });
+
+  it("says when a deck is not there", async () => {
+    render(
+      <ReviewSession
+        client={client("missing")}
+        deckClient={{ ...deckClient({ newPerDay: 20, showTimer: false }), options: vi.fn(async () => "missing" as const) }}
+        deck="nope"
+      />,
+    );
+    expect(await screen.findByRole("heading", { name: /deck isn.t here/i })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /back to decks/i }).getAttribute("href")).toBe("/review");
   });
 });

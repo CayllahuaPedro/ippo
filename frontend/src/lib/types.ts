@@ -7,8 +7,6 @@ export type LearnerSummary = {
   knownToday: number;
   srsDue: number;
   finishedTexts: number;
-  /** Known-word count the locked shelf unlocks at. */
-  nextShelfAt: number;
 };
 
 /** Expected personal comprehension of a text, in percent, with the range the

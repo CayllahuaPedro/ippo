@@ -93,3 +93,47 @@ describe("GET /api/cards", () => {
     expect(missing.cards).toEqual([]);
   });
 });
+
+describe("GET /cards/due", () => {
+  it("tells the state of each card and when each grade would bring it back", async () => {
+    const at = new Date("2026-12-14T10:00:00Z");
+    const { app, db } = await createTestEnvironment({ now: () => at });
+    const alice = await createUserWithSession(db);
+    await app.request("/api/cards", post(minedWord(), authAs(alice)));
+
+    const { cards } = await (await app.request("/api/cards/due", { headers: authAs(alice) })).json();
+
+    expect(cards[0].state).toBe("new");
+    const intervals = cards[0].intervals as Record<"1" | "2" | "3" | "4", string>;
+    const times = (["1", "2", "3", "4"] as const).map((grade) => Date.parse(intervals[grade]));
+    expect(times.every((t) => t > at.getTime())).toBe(true);
+    expect(times).toEqual([...times].sort((a, b) => a - b));
+    expect(times[0]).toBeLessThan(times[3]!);
+  });
+
+  it("previews the same due time the review then schedules", async () => {
+    const at = new Date("2026-12-14T10:00:00Z");
+    const { app, db } = await createTestEnvironment({ now: () => at });
+    const alice = await createUserWithSession(db);
+    await app.request("/api/cards", post(minedWord(), authAs(alice)));
+    const { cards } = await (await app.request("/api/cards/due", { headers: authAs(alice) })).json();
+
+    const res = await app.request("/api/reviews", post({ cardId: cards[0].id, rating: 3 }, authAs(alice)));
+    const { schedule } = await res.json();
+
+    expect(schedule.due).toBe(cards[0].intervals["3"]);
+  });
+
+  it("marks a card that was just forgotten as learning", async () => {
+    let at = new Date("2026-12-14T10:00:00Z");
+    const { app, db } = await createTestEnvironment({ now: () => at });
+    const alice = await createUserWithSession(db);
+    const { card } = await (await app.request("/api/cards", post(minedWord(), authAs(alice)))).json();
+
+    const res = await app.request("/api/reviews", post({ cardId: card.id, rating: 1 }, authAs(alice)));
+    at = new Date((await res.json()).schedule.due);
+    const { cards } = await (await app.request("/api/cards/due", { headers: authAs(alice) })).json();
+
+    expect(cards.map((c: { state: string }) => c.state)).toEqual(["learning"]);
+  });
+});

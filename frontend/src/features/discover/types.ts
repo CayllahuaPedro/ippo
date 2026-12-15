@@ -17,8 +17,26 @@ export type Recommendation = {
   imageDescription: string;
 };
 
-export type LockedRecommendation = {
+export type ResourceKind = "video" | "book" | "audio" | "article";
+
+/** The preview image the resource's own site publishes, hotlinked like a link preview. */
+export type Thumbnail = {
+  src: string;
+  width: number;
+  height: number;
+};
+
+export type StartHereResource = {
   id: string;
-  japaneseTitle: string;
-  expectedComprehension: number;
+  kind: ResourceKind;
+  title: string;
+  japaneseTitle?: string;
+  url: string;
+  creator: string;
+  /** The level in the source's own words. */
+  level: string;
+  note: string;
+  downloadable?: "PDF" | "PDF + audio";
+  status?: "archived" | "partly paid";
+  thumbnail?: Thumbnail;
 };

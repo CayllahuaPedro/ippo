@@ -6,7 +6,6 @@ import { IppoMark } from "@/components/ui/ippo-mark";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { AccountMenu } from "@/features/auth";
 import { cn } from "@/lib/cn";
-import { learner } from "@/lib/fixtures";
 import { isTutorAvailable } from "@/lib/tutor-availability";
 
 const sections: { label: string; href: string | null }[] = [
@@ -43,9 +42,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </nav>
 
         <div className="ml-auto flex flex-none items-center gap-0.5 sm:gap-1">
-          <p className="mr-10 hidden text-[14px] text-muted tabular-nums xl:block">
-            {learner.knownWords.toLocaleString()} words known
-          </p>
           <ThemeToggle />
           <AccountMenu />
         </div>

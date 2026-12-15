@@ -1,11 +1,14 @@
 export {};
+import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   doublePrecision,
   index,
   integer,
   pgEnum,
   pgTable,
+  primaryKey,
   smallint,
   text,
   timestamp,
@@ -125,4 +128,21 @@ export const reviewLog = pgTable(
     scheduledDays: doublePrecision("scheduled_days").notNull(),
   },
   (t) => [index("review_log_card_idx").on(t.cardId)],
+);
+
+export const deckOptions = pgTable(
+  "deck_options",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    deckId: text("deck_id").notNull(),
+    newPerDay: integer("new_per_day").notNull().default(20),
+    showTimer: boolean("show_timer").notNull().default(false),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.deckId] }),
+    check("deck_options_new_per_day_range", sql`${t.newPerDay} between 0 and 50`),
+  ],
 );

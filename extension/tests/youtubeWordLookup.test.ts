@@ -96,7 +96,7 @@ describe('WordLookup', () => {
   it('passes parts to lookup and part results to the popup', async () => {
     const parts = [{ surface: '食肉', basicForm: '食肉', reading: 'ショクニク' }];
     const { wl, lookup, popupRoot } = setup({
-      lookup: async (w) => ({ ...result(w.basicForm), parts: [{ word: '食肉', entries: [] }] }),
+      lookup: async (w) => ({ ...result(w.basicForm), parts: [{ word: '食肉', entries: [], accentPos: null }] }),
     });
     const w = { ...word('食肉目'), parts };
     await wl.open(w, anchor);

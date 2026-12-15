@@ -93,3 +93,83 @@ export function IconBookAdd({ className }: IconProps) {
     </svg>
   );
 }
+
+export function IconPlus({ className }: IconProps) {
+  return (
+    <svg aria-hidden data-icon="plus" viewBox="0 0 20 20" className={className} {...stroke}>
+      <path d="M10 4.5v11M4.5 10h11" />
+    </svg>
+  );
+}
+
+export function IconCheck({ className }: IconProps) {
+  return (
+    <svg aria-hidden data-icon="check" viewBox="0 0 20 20" className={className} {...stroke}>
+      <path d="M4.5 10.5l3.5 3.5 7.5-8" />
+    </svg>
+  );
+}
+
+export function IconUndo({ className }: IconProps) {
+  return (
+    <svg aria-hidden data-icon="undo" viewBox="0 0 20 20" className={className} {...stroke}>
+      <path d="M7.5 5 4 8.5 7.5 12" />
+      <path d="M4 8.5h7.5a4.25 4.25 0 0 1 0 8.5H9" />
+    </svg>
+  );
+}
+
+export function IconVideo({ className }: IconProps) {
+  return (
+    <svg aria-hidden data-icon="video" viewBox="0 0 20 20" className={className} {...stroke}>
+      <rect x="3" y="4.5" width="14" height="11" rx="2" />
+      <path d="M8.75 7.75v4.5L12.5 10z" />
+    </svg>
+  );
+}
+
+export function IconBook({ className }: IconProps) {
+  return (
+    <svg aria-hidden data-icon="book" viewBox="0 0 20 20" className={className} {...stroke}>
+      <path d="M10 5.5C8.5 4.25 6.25 4 3.5 4.25v11c2.75-.25 5 0 6.5 1.25 1.5-1.25 3.75-1.5 6.5-1.25v-11C13.75 4 11.5 4.25 10 5.5z" />
+      <path d="M10 5.5v11" />
+    </svg>
+  );
+}
+
+export function IconAudio({ className }: IconProps) {
+  return (
+    <svg aria-hidden data-icon="audio" viewBox="0 0 20 20" className={className} {...stroke}>
+      <path d="M3.75 12.5V10a6.25 6.25 0 0 1 12.5 0v2.5" />
+      <rect x="3.75" y="11.5" width="3" height="4.5" rx="1" />
+      <rect x="13.25" y="11.5" width="3" height="4.5" rx="1" />
+    </svg>
+  );
+}
+
+export function IconArticle({ className }: IconProps) {
+  return (
+    <svg aria-hidden data-icon="article" viewBox="0 0 20 20" className={className} {...stroke}>
+      <rect x="4" y="3" width="12" height="14" rx="1.5" />
+      <path d="M7 7h6M7 10h6M7 13h3.5" />
+    </svg>
+  );
+}
+
+export function IconExternal({ className }: IconProps) {
+  return (
+    <svg aria-hidden data-icon="external" viewBox="0 0 20 20" className={className} {...stroke}>
+      <path d="M11.5 4H16v4.5M16 4l-7 7" />
+      <path d="M14 11.5v3a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 4 14.5v-7A1.5 1.5 0 0 1 5.5 6h3" />
+    </svg>
+  );
+}
+
+export function IconGlobe({ className }: IconProps) {
+  return (
+    <svg aria-hidden data-icon="globe" viewBox="0 0 20 20" className={className} {...stroke}>
+      <circle cx="10" cy="10" r="7" />
+      <path d="M3 10h14M10 3c-2 2.25-2.75 4.5-2.75 7s.75 4.75 2.75 7c2-2.25 2.75-4.5 2.75-7S12 5.25 10 3z" />
+    </svg>
+  );
+}

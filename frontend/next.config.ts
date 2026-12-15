@@ -20,6 +20,19 @@ const nextConfig: NextConfig = {
   // phone tab bar lives. Testing on a real device means it sits on top of the
   // SRS tab the whole time.
   devIndicators: false,
+
+  // Discover hotlinks each resource's own link-preview image, as a link
+  // preview would; only those exact folders are proxied.
+  images: {
+    remotePatterns: [
+      new URL("https://i.ytimg.com/vi/**"),
+      new URL("https://tadoku.org/japanese/wp-content/uploads/**"),
+      new URL("https://www3.nhk.or.jp/nhkworld/lesson/assets/images/**"),
+      new URL("https://nihongoconteppei.com/wp-content/uploads/**"),
+      new URL("https://www.erin.jpf.go.jp/assets/img/**"),
+      new URL("https://yomujp.com/wp-content/uploads/**"),
+    ],
+  },
 };
 
 export default nextConfig;

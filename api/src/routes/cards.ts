@@ -1,10 +1,13 @@
 import { zValidator } from "@hono/zod-validator";
-import { and, asc, eq, gt, isNull, lte, min } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
+import { newCardAllowance } from "../daily-limit";
 import { card, cardSchedule, sourceKind } from "../db/schema";
+import { deckIdOfCard, deckTitleOf } from "../deck";
 import { requireUser, type UserEnv } from "../session";
-import { newSchedule } from "../srs";
+import { cardState, newSchedule, previewSchedule } from "../srs";
+import { studyDayQuery, studyDayStart, timeZoneOr } from "../study-day";
 import type { RouteDeps } from "./deps";
 
 const ITEM_ID = /^jmdict:\d+$/;
@@ -46,6 +49,42 @@ export const toCardView = (row: CardRow) => ({
 export const cardRoutes = ({ auth, db, now }: RouteDeps) => {
   const ownedBy = (userId: string) => and(eq(card.userId, userId), isNull(card.deletedAt));
 
+  const scheduled = () =>
+    db.select({ card, schedule: cardSchedule }).from(card).innerJoin(cardSchedule, eq(cardSchedule.cardId, card.id));
+
+  const deckInfo = (id: string, cards: CardRow[]) => {
+    const latest = cards.reduce((a, b) => (b.createdAt > a.createdAt ? b : a));
+    return { id, title: deckTitleOf({ title: latest.sourceTitle, url: latest.sourceUrl }), kind: latest.sourceKind };
+  };
+
+  async function dueCards(userId: string, deckId: string | undefined, at: Date, since: Date) {
+    const all = await scheduled().where(ownedBy(userId)).orderBy(asc(cardSchedule.due));
+    const withDeck = all.map((r) => ({
+      ...r,
+      deckId: deckIdOfCard({ kind: r.card.sourceKind, url: r.card.sourceUrl }),
+    }));
+    const scope = deckId ? withDeck.filter((r) => r.deckId === deckId) : withDeck;
+    if (deckId && scope.length === 0) return null;
+
+    const allowance = await newCardAllowance(db, userId, since);
+    const newLeft = new Map<string, number>();
+    const takesNew = (deck: string) => {
+      const left = newLeft.get(deck) ?? allowance(deck);
+      newLeft.set(deck, left - 1);
+      return left > 0;
+    };
+    const rows = scope
+      .filter((r) => r.schedule.due <= at)
+      .filter((r) => cardState(r.schedule) !== "new" || takesNew(r.deckId))
+      .slice(0, DUE_LIMIT);
+
+    return {
+      rows,
+      next: scope.find((r) => r.schedule.due > at)?.schedule.due ?? null,
+      deck: deckId ? deckInfo(deckId, scope.map((r) => r.card)) : null,
+    };
+  }
+
   return new Hono<UserEnv>()
     .use(requireUser(auth))
     .get("/", zValidator("query", z.object({ itemId: z.string().optional() })), async (c) => {
@@ -57,24 +96,23 @@ export const cardRoutes = ({ auth, db, now }: RouteDeps) => {
         .orderBy(asc(card.createdAt));
       return c.json({ cards: rows.map(toCardView) }, 200);
     })
-    .get("/due", async (c) => {
+    .get("/due", zValidator("query", studyDayQuery.extend({ deck: z.string().max(64).optional() })), async (c) => {
       const at = now();
-      const rows = await db
-        .select({ card, due: cardSchedule.due })
-        .from(card)
-        .innerJoin(cardSchedule, eq(cardSchedule.cardId, card.id))
-        .where(and(ownedBy(c.var.userId), lte(cardSchedule.due, at)))
-        .orderBy(asc(cardSchedule.due))
-        .limit(DUE_LIMIT);
-      const [next] = await db
-        .select({ due: min(cardSchedule.due) })
-        .from(card)
-        .innerJoin(cardSchedule, eq(cardSchedule.cardId, card.id))
-        .where(and(ownedBy(c.var.userId), gt(cardSchedule.due, at)));
+      const { deck, tz } = c.req.valid("query");
+      const due = await dueCards(c.var.userId, deck, at, studyDayStart(at, timeZoneOr(tz)));
+      if (!due) return c.json({ error: "deck not found" }, 404);
       return c.json(
         {
-          cards: rows.map((r) => ({ ...toCardView(r.card), due: r.due.toISOString() })),
-          nextDueAt: next?.due ? next.due.toISOString() : null,
+          cards: await Promise.all(
+            due.rows.map(async (r) => ({
+              ...toCardView(r.card),
+              due: r.schedule.due.toISOString(),
+              state: cardState(r.schedule),
+              intervals: await previewSchedule(r.schedule, at),
+            })),
+          ),
+          nextDueAt: due.next ? due.next.toISOString() : null,
+          deck: due.deck,
         },
         200,
       );
