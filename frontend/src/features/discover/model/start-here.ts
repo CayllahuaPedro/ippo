@@ -1,6 +1,9 @@
-import type { StartHereResource } from "../types";
+import type { StartHereResource, Thumbnail } from "../types";
 
-/* Checked by hand on 2026-12-15. Listed in the order a beginner should try them. */
+/* Checked by hand on 2026-12-15. Listed in the order a beginner should try them.
+   Thumbnails are each site's own link-preview image (og:image); YouTube's comes
+   from the playlist's first video, Teppei's from the site icon, as the site
+   publishes no og:image. */
 
 export const startHereSteps: StartHereResource[] = [
   {
@@ -12,6 +15,11 @@ export const startHereSteps: StartHereResource[] = [
     creator: "Natural Japanese (formerly Comprehensible Japanese)",
     level: "Complete beginner",
     note: "Thirteen videos of comprehensible input that start from zero, in slow, simple Japanese.",
+    thumbnail: {
+      src: "https://i.ytimg.com/vi/2JeS2TRyqro/maxresdefault.jpg",
+      width: 1280,
+      height: 720,
+    },
   },
   {
     id: "asami-complete-beginners",
@@ -21,6 +29,11 @@ export const startHereSteps: StartHereResource[] = [
     creator: "Japanese Immersion with Asami",
     level: "Complete beginners",
     note: "Twenty picture stories told entirely in Japanese, so you follow along from the drawings.",
+    thumbnail: {
+      src: "https://i.ytimg.com/vi/FsiAxc5T23g/maxresdefault.jpg",
+      width: 1280,
+      height: 720,
+    },
   },
   {
     id: "tadoku-docchi",
@@ -32,6 +45,11 @@ export const startHereSteps: StartHereResource[] = [
     level: "Level Start, designed for absolute beginners",
     note: "A first picture book to read on your own, with a recording to listen along. Free under CC BY-NC-ND 4.0.",
     downloadable: "PDF + audio",
+    thumbnail: {
+      src: "https://tadoku.org/japanese/wp-content/uploads/f0071t-dotchi.jpg",
+      width: 882,
+      height: 1250,
+    },
   },
   {
     id: "tadoku-kore-naani",
@@ -43,6 +61,11 @@ export const startHereSteps: StartHereResource[] = [
     level: "Level 0",
     note: "A photo book with furigana over every kanji, plus a recording of the whole text.",
     downloadable: "PDF + audio",
+    thumbnail: {
+      src: "https://tadoku.org/japanese/wp-content/uploads/f0077t-korenaani.jpg",
+      width: 881,
+      height: 1250,
+    },
   },
   {
     id: "nhk-easy-japanese",
@@ -53,6 +76,11 @@ export const startHereSteps: StartHereResource[] = [
     level: "Beginner",
     note: "Forty-eight short conversation lessons. The audio and a textbook are free to download for personal use.",
     downloadable: "PDF + audio",
+    thumbnail: {
+      src: "https://www3.nhk.or.jp/nhkworld/lesson/assets/images/og/top_en.jpg",
+      width: 1200,
+      height: 1200,
+    },
   },
   {
     id: "nihongo-con-teppei",
@@ -62,6 +90,11 @@ export const startHereSteps: StartHereResource[] = [
     creator: "Teppei",
     level: "Japanese podcast for beginners",
     note: "Short episodes at natural speed. Not for day one: come back after a few weeks of the steps above.",
+    thumbnail: {
+      src: "https://nihongoconteppei.com/wp-content/uploads/2019/07/cropped-Japanese-podcast-for-beginners-Nihongo-con-Teppei.png",
+      width: 512,
+      height: 512,
+    },
   },
 ];
 
@@ -86,6 +119,11 @@ export const laterResources: StartHereResource[] = [
     level: "Level Start",
     note: "Another very short picture story for your first weeks.",
     downloadable: "PDF",
+    thumbnail: {
+      src: "https://tadoku.org/japanese/wp-content/uploads/f0008t-taihen.jpg",
+      width: 881,
+      height: 1250,
+    },
   },
   {
     id: "tadoku-tamago",
@@ -97,6 +135,11 @@ export const laterResources: StartHereResource[] = [
     level: "Level 0",
     note: "A short book once Level Start feels easy.",
     downloadable: "PDF",
+    thumbnail: {
+      src: "https://tadoku.org/japanese/wp-content/uploads/f0020t-tamago.jpg",
+      width: 3508,
+      height: 4961,
+    },
   },
   {
     id: "erin-lesson-1",
@@ -106,6 +149,11 @@ export const laterResources: StartHereResource[] = [
     creator: "The Japan Foundation",
     level: "Beginner",
     note: "A drama-style course in 25 lessons that follows a student through life at a Japanese school.",
+    thumbnail: {
+      src: "https://www.erin.jpf.go.jp/assets/img/ogimage.jpg",
+      width: 1200,
+      height: 630,
+    },
   },
   {
     id: "watanoc-n5",
@@ -128,6 +176,11 @@ export const laterResources: StartHereResource[] = [
     level: "N6",
     note: "Graded articles. New ones are free for four weeks, then go behind a subscription.",
     status: "partly paid",
+    thumbnail: {
+      src: "https://yomujp.com/wp-content/uploads/2024/10/snipet_default.png",
+      width: 1191,
+      height: 815,
+    },
   },
 ];
 
@@ -148,4 +201,9 @@ export function resourceTags({
 
 export function resourceHost(url: string): string {
   return new URL(url).hostname.replace(/^www\d*\./, "");
+}
+
+/** Landscape previews fill the frame; covers and square posters are shown whole. */
+export function thumbnailFit({ width, height }: Pick<Thumbnail, "width" | "height">) {
+  return width / height >= 4 / 3 ? "cover" : "contain";
 }

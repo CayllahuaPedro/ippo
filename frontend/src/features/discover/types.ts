@@ -19,6 +19,13 @@ export type Recommendation = {
 
 export type ResourceKind = "video" | "book" | "audio" | "article";
 
+/** The preview image the resource's own site publishes, hotlinked like a link preview. */
+export type Thumbnail = {
+  src: string;
+  width: number;
+  height: number;
+};
+
 export type StartHereResource = {
   id: string;
   kind: ResourceKind;
@@ -31,4 +38,5 @@ export type StartHereResource = {
   note: string;
   downloadable?: "PDF" | "PDF + audio";
   status?: "archived" | "partly paid";
+  thumbnail?: Thumbnail;
 };

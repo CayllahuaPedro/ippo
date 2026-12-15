@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { laterResources, resourceHost, resourceTags, startHereSteps } from "./start-here";
+import {
+  laterResources,
+  resourceHost,
+  resourceTags,
+  startHereSteps,
+  thumbnailFit,
+} from "./start-here";
 
 const all = [...startHereSteps, ...laterResources];
 
@@ -42,6 +48,22 @@ describe("start here resources", () => {
     ]);
   });
 
+  it("serves every thumbnail over https with its size", () => {
+    for (const { thumbnail } of all) {
+      if (!thumbnail) continue;
+      expect(new URL(thumbnail.src).protocol).toBe("https:");
+      expect(thumbnail.width).toBeGreaterThan(0);
+      expect(thumbnail.height).toBeGreaterThan(0);
+    }
+  });
+
+  it("leaves out a thumbnail only where the site publishes none", () => {
+    expect(all.filter((resource) => !resource.thumbnail).map((resource) => resource.id)).toEqual([
+      "tadoku-free-books",
+      "watanoc-n5",
+    ]);
+  });
+
   it("states no percentages anywhere", () => {
     expect(JSON.stringify(all)).not.toContain("%");
   });
@@ -74,5 +96,17 @@ describe("resourceHost", () => {
 
   it("keeps other subdomains", () => {
     expect(resourceHost("https://www.erin.jpf.go.jp/en/lesson/01/")).toBe("erin.jpf.go.jp");
+  });
+});
+
+describe("thumbnailFit", () => {
+  it("fills the frame with a landscape preview", () => {
+    expect(thumbnailFit({ width: 1280, height: 720 })).toBe("cover");
+    expect(thumbnailFit({ width: 1191, height: 815 })).toBe("cover");
+  });
+
+  it("shows a cover or a square poster whole", () => {
+    expect(thumbnailFit({ width: 882, height: 1250 })).toBe("contain");
+    expect(thumbnailFit({ width: 1200, height: 1200 })).toBe("contain");
   });
 });
