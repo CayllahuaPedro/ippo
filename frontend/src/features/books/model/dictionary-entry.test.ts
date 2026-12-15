@@ -107,6 +107,11 @@ describe("toDictionaryEntry", () => {
       expect(result).toMatchObject({ pitchDrop: null, pitchLabel: null });
     });
 
+    it("keeps the pitch of a compound the pitch dictionary knows", () => {
+      const result = toDictionaryEntry({ ...lookup, accentPos: 2 }, expressionWord, "jmdict:2851949", "unknown");
+      expect(result).toMatchObject({ pitchDrop: 1, pitchLabel: "Pitch 2" });
+    });
+
     it("falls back to each part's first entry when no part was resolved", () => {
       const result = toDictionaryEntry(
         {

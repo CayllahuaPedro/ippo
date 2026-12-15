@@ -65,7 +65,7 @@ export function toDictionaryEntry(
     id: `${ITEM_PREFIX}${entry.id}`,
     lemma,
     kana: kanaOf(entry, word),
-    ...(parts.length > 0 ? NO_PITCH : pitch(lookup.accentPos)),
+    ...(knownPitch(lookup.accentPos) ?? (parts.length > 0 ? NO_PITCH : pitch(lookup.accentPos))),
     glosses: entry.senses.slice(0, GLOSS_SENSES).map((sense) => sense.gloss.join(", ")),
     state,
     frequencyRank: null,
