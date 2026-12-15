@@ -38,22 +38,3 @@ export function ChapterNav({ titles, current, onGo }: ChapterNavProps) {
     </nav>
   );
 }
-
-export function ChapterSelect({ titles, current, onGo }: ChapterNavProps) {
-  return (
-    <label className="flex min-w-0 items-center gap-3 text-[14px] text-muted">
-      <span className="flex-none">Chapter</span>
-      <select
-        value={current}
-        onChange={(event) => onGo(Number(event.currentTarget.value))}
-        className="min-w-0 max-w-[22rem] cursor-pointer truncate rounded-[var(--radius-control)] border border-hairline bg-ground px-3 py-1.5 font-jp text-[14px] text-ink hover:border-accent"
-      >
-        {titles.map((title, index) => (
-          <option key={index} value={index}>
-            {index + 1}. {title}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}

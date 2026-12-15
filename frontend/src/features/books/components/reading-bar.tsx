@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { IconBack } from "@/components/ui/icons";
 import { progressLabel } from "../model/book-meta";
-import { ChapterSelect } from "./chapter-nav";
+import { ChapterSelect } from "./chapter-select";
 
 type ReadingBarProps = {
   title: string;
