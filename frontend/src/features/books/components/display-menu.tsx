@@ -2,13 +2,19 @@ import { useCallback, useId, useRef, useState } from "react";
 import { Segmented } from "@/components/ui/segmented";
 import { useDismiss } from "@/hooks/use-dismiss";
 import { cn } from "@/lib/cn";
-import type { FuriganaMode, ReaderMode } from "@/features/reader";
+import type { FuriganaMode, ReaderFont, ReaderMode, TextSize } from "@/features/reader";
+import { FontPicker } from "./font-picker";
+import { TextSizeStepper } from "./text-size-stepper";
 
 type DisplayMenuProps = {
   mode: ReaderMode;
   furigana: FuriganaMode;
+  textSize: TextSize;
+  font: ReaderFont;
   onMode: (mode: ReaderMode) => void;
   onFurigana: (furigana: FuriganaMode) => void;
+  onTextSize: (size: TextSize) => void;
+  onFont: (font: ReaderFont) => void;
 };
 
 const modeOptions: { value: ReaderMode; label: string }[] = [
@@ -23,7 +29,16 @@ const furiganaOptions: { value: FuriganaMode; label: string }[] = [
   { value: "off", label: "Off" },
 ];
 
-export function DisplayMenu({ mode, furigana, onMode, onFurigana }: DisplayMenuProps) {
+export function DisplayMenu({
+  mode,
+  furigana,
+  textSize,
+  font,
+  onMode,
+  onFurigana,
+  onTextSize,
+  onFont,
+}: DisplayMenuProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const panelId = useId();
@@ -53,8 +68,14 @@ export function DisplayMenu({ mode, furigana, onMode, onFurigana }: DisplayMenuP
           id={panelId}
           role="dialog"
           aria-label="Display options"
-          className="absolute top-full right-0 z-30 mt-2 flex w-[min(20rem,calc(100vw-2rem))] flex-col gap-5 rounded-[var(--radius-panel)] border border-hairline bg-ground p-5 shadow-float"
+          className="absolute top-full right-0 z-30 mt-2 flex max-h-[calc(100dvh-var(--header-h)-var(--tabbar-h)-4.5rem)] w-[min(22rem,calc(100vw-2rem))] flex-col gap-5 overflow-y-auto overscroll-contain rounded-[var(--radius-panel)] border border-hairline bg-ground p-5 shadow-float"
         >
+          <Field label="Text size" hint="Japanese text">
+            <TextSizeStepper value={textSize} onChange={onTextSize} />
+          </Field>
+          <Field label="Font" hint="Japanese face">
+            <FontPicker value={font} onChange={onFont} />
+          </Field>
           <Field label="Layout" hint="How the text is set">
             <Segmented label="Layout" size="sm" value={mode} options={modeOptions} onChange={onMode} />
           </Field>

@@ -8,6 +8,7 @@ import { cn } from "@/lib/cn";
 import {
   PassageText,
   popupPosition,
+  textScale,
   type TokenPick,
   useReaderSettings,
   WordEntry,
@@ -25,6 +26,7 @@ import { useReadingPosition } from "../hooks/use-reading-position";
 import { useWordEntry } from "../hooks/use-word-entry";
 import { analysedParagraph, plainParagraph } from "../model/paragraphs";
 import { readingProgress } from "../model/progress";
+import { readerFontStack } from "../model/reader-fonts";
 import { pendingMessage } from "../model/reader-loader";
 import { AnalysisNote } from "./analysis-note";
 import { ChapterNav } from "./chapter-nav";
@@ -33,6 +35,7 @@ import { KnownButton } from "./known-button";
 import { LoaderPanel } from "./loader-panel";
 import { MineButton } from "./mine-button";
 import { PendingToast } from "./pending-toast";
+import { readerFontFaces } from "./reader-font-faces";
 import { ReaderMessage } from "./reader-message";
 import { ReadingBar } from "./reading-bar";
 
@@ -40,7 +43,8 @@ const DESKTOP = "(min-width: 1024px)";
 const TOAST_MS = 2600;
 
 export function BookReader({ bookId }: { bookId: string }) {
-  const { furigana, setFurigana, mode, setMode } = useReaderSettings();
+  const settings = useReaderSettings();
+  const { furigana, mode, textSize, font } = settings;
   const isDesktop = useMediaQuery(DESKTOP);
   const paneRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
@@ -159,6 +163,10 @@ export function BookReader({ bookId }: { bookId: string }) {
         ),
       }
     : null;
+  const readerStyle = {
+    "--font-reader-jp": readerFontStack[font],
+    "--reader-scale": textScale(textSize),
+  } as React.CSSProperties;
   const chapterTitle = book.chapterTitles[chapterIndex];
   const textOpensWithTitle = texts?.[0] === chapterTitle;
 
@@ -166,7 +174,11 @@ export function BookReader({ bookId }: { bookId: string }) {
     <div
       ref={paneRef}
       data-furi={furigana}
-      className="relative flex min-w-0 flex-1 flex-col px-4 pt-6 pb-28 sm:px-8 lg:px-12 lg:pt-8 lg:pb-14"
+      style={readerStyle}
+      className={cn(
+        readerFontFaces,
+        "relative flex min-w-0 flex-1 flex-col px-4 pt-6 pb-28 sm:px-8 lg:px-12 lg:pt-8 lg:pb-14",
+      )}
     >
       <ReadingBar
         title={book.title}
@@ -175,7 +187,16 @@ export function BookReader({ bookId }: { bookId: string }) {
         progress={progress}
         onGo={openChapter}
       >
-        <DisplayMenu mode={mode} furigana={furigana} onMode={setMode} onFurigana={setFurigana} />
+        <DisplayMenu
+          mode={mode}
+          furigana={furigana}
+          textSize={textSize}
+          font={font}
+          onMode={settings.setMode}
+          onFurigana={settings.setFurigana}
+          onTextSize={settings.setTextSize}
+          onFont={settings.setFont}
+        />
       </ReadingBar>
 
       <header className="flex flex-col items-center gap-2 pt-10 pb-10 text-center lg:pt-14 lg:pb-12">
@@ -210,7 +231,7 @@ export function BookReader({ bookId }: { bookId: string }) {
 
       <div className="mx-auto flex w-full max-w-[920px] min-w-0 flex-col gap-8">
         {chapterTitle && !textOpensWithTitle ? (
-          <h2 lang="ja" className="m-0 text-center font-jp text-[22px] leading-[1.4] font-medium">
+          <h2 lang="ja" className="m-0 text-center font-reader text-[22px] leading-[1.4] font-medium">
             {chapterTitle}
           </h2>
         ) : null}

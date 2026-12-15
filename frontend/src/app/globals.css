@@ -95,6 +95,8 @@
 @theme inline {
   --font-sans: var(--font-figtree), system-ui, sans-serif;
   --font-jp: var(--font-zen-kaku), "Hiragino Sans", "Noto Sans JP", sans-serif;
+  /* The reader sets --font-reader-jp to the learner's chosen face. */
+  --font-reader: var(--font-reader-jp, var(--font-zen-kaku)), "Hiragino Sans", "Noto Sans JP", sans-serif;
 }
 
 @layer base {
