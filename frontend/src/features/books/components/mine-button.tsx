@@ -3,8 +3,8 @@ import { cn } from "@/lib/cn";
 import type { MineState } from "../types";
 
 const LABELS: Record<Exclude<MineState, "signed-out">, string> = {
-  checking: "Añadir al mazo",
-  idle: "Añadir al mazo",
+  checking: "Add to deck",
+  idle: "Add to deck",
   saving: "Adding…",
   mined: "In your deck",
   failed: "Could not save. Try again",
