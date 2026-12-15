@@ -18,18 +18,25 @@ export type ReadingPosition = {
   paragraph: number;
 };
 
+export type StoredCover = {
+  type: string;
+  bytes: ArrayBuffer;
+};
+
 export type Book = {
   id: string;
   title: string;
   author: string | null;
   format: BookFormat;
-  cover: Blob | null;
+  cover: StoredCover | null;
   chapterTitles: string[];
   /** Characters per chapter, so progress can be measured without loading text. */
   chapterLengths: number[];
   addedAt: number;
   lastOpenedAt: number | null;
   position: ReadingPosition;
+  /** Share of the book's characters read, 0 to 1. */
+  progress: number;
 };
 
 export type StoredChapter = ParsedChapter & {
