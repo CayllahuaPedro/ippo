@@ -2,15 +2,12 @@
 
 import Link from "next/link";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Segmented } from "@/components/ui/segmented";
 import { Sheet } from "@/components/ui/sheet";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { cn } from "@/lib/cn";
 import {
-  DisplaySettings,
-  type FuriganaMode,
   PassageText,
   popupPosition,
-  type ReaderMode,
   type TokenPick,
   useReaderSettings,
   WordEntry,
@@ -24,12 +21,12 @@ import { useFlash } from "../hooks/use-flash";
 import { useReaderLoader } from "../hooks/use-reader-loader";
 import { useReadingPosition } from "../hooks/use-reading-position";
 import { useWordEntry } from "../hooks/use-word-entry";
-import { progressLabel } from "../model/book-meta";
 import { analysedParagraph, plainParagraph } from "../model/paragraphs";
 import { readingProgress } from "../model/progress";
 import { pendingMessage } from "../model/reader-loader";
 import { AnalysisNote } from "./analysis-note";
 import { ChapterNav } from "./chapter-nav";
+import { DisplayMenu } from "./display-menu";
 import { LoaderPanel } from "./loader-panel";
 import { MineButton } from "./mine-button";
 import { PendingToast } from "./pending-toast";
@@ -38,18 +35,6 @@ import { ReadingBar } from "./reading-bar";
 
 const DESKTOP = "(min-width: 1024px)";
 const TOAST_MS = 2600;
-
-const modeOptions: { value: ReaderMode; label: string }[] = [
-  { value: "learn", label: "Learn" },
-  { value: "book", label: "Book" },
-  { value: "dense", label: "Dense" },
-];
-
-const furiganaOptions: { value: FuriganaMode; label: string }[] = [
-  { value: "hover", label: "On hover" },
-  { value: "always", label: "Always" },
-  { value: "off", label: "Off" },
-];
 
 export function BookReader({ bookId }: { bookId: string }) {
   const { furigana, setFurigana, mode, setMode } = useReaderSettings();
@@ -70,7 +55,9 @@ export function BookReader({ bookId }: { bookId: string }) {
     () =>
       (texts ?? []).map((text, index) => {
         const tokens = analysis.tokens[index];
-        return tokens ? analysedParagraph(index, tokens, deck) : plainParagraph(index, text, awaitingAnalysis);
+        return tokens
+          ? analysedParagraph(index, tokens, deck)
+          : plainParagraph(index, text, awaitingAnalysis);
       }),
     [texts, analysis.tokens, deck, awaitingAnalysis],
   );
@@ -165,73 +152,66 @@ export function BookReader({ bookId }: { bookId: string }) {
         chapter={chapterIndex}
         progress={progress}
         onGo={openChapter}
-      />
+      >
+        <DisplayMenu mode={mode} furigana={furigana} onMode={setMode} onFurigana={setFurigana} />
+      </ReadingBar>
 
-      <header className="flex flex-col gap-2 pt-6 pb-8 lg:pb-10">
-        <h1 lang="ja" className="font-jp text-[32px] leading-[1.2] font-medium tracking-[0.01em] sm:text-[44px]">
+      <header className="flex flex-col items-center gap-2 pt-10 pb-10 text-center lg:pt-14 lg:pb-12">
+        <h1
+          lang="ja"
+          className="m-0 font-jp text-[32px] leading-[1.2] font-medium tracking-[0.01em] sm:text-[44px]"
+        >
           {book.title}
         </h1>
         {book.author ? (
-          <p lang="ja" className="font-jp text-[18px] text-muted sm:text-[20px]">
+          <p lang="ja" className="m-0 font-jp text-[18px] text-muted sm:text-[20px]">
             {book.author}
           </p>
         ) : null}
-      </header>
-
-      <div className="grid grid-cols-1 gap-6 border-t border-hairline pt-6 xl:grid-cols-[140px_minmax(0,1fr)] xl:gap-10 xl:pt-9">
-        <aside
-          aria-label="About this book"
-          className="flex flex-wrap gap-x-4 gap-y-1 text-[14px] leading-[1.9] text-muted xl:flex-col xl:gap-0"
-        >
+        <span aria-hidden className="mt-4 h-px w-12 bg-hairline" />
+        <p className="m-0 mt-2 text-[14px] text-muted">
           <span className="tabular-nums">
             Chapter {chapterIndex + 1} of {book.chapterTitles.length}
           </span>
-          <span className="tabular-nums">{progressLabel(progress)} through the book</span>
           {signedOut ? (
-            <span>
+            <>
+              .{" "}
               <Link href="/sign-in" className="text-accent">
                 Sign in
               </Link>{" "}
               to add words to your deck
-            </span>
+            </>
           ) : null}
-          <AnalysisNote status={analysis.status} />
-        </aside>
+        </p>
+        <AnalysisNote status={analysis.status} />
+      </header>
 
-        <div className="flex min-w-0 flex-col gap-8">
-          <div className="flex flex-wrap items-center gap-3">
-            <Segmented label="Reading mode" size="sm" value={mode} options={modeOptions} onChange={setMode} />
-            <span className="flex-1" />
-            <DisplaySettings />
-            <div className="hidden items-center gap-3 lg:flex">
-              <span aria-hidden className="text-[14px] text-muted">
-                Furigana
-              </span>
-              <Segmented label="Furigana" size="sm" value={furigana} options={furiganaOptions} onChange={setFurigana} />
-            </div>
-          </div>
+      <div className="mx-auto flex w-full max-w-[920px] min-w-0 flex-col gap-8">
+        {chapterTitle && !textOpensWithTitle ? (
+          <h2 lang="ja" className="m-0 text-center font-jp text-[22px] leading-[1.4] font-medium">
+            {chapterTitle}
+          </h2>
+        ) : null}
 
-          {chapterTitle && !textOpensWithTitle ? (
-            <h2 lang="ja" className="font-jp text-[22px] leading-[1.4] font-medium">
-              {chapterTitle}
-            </h2>
-          ) : null}
+        <LoaderPanel view={loader.view} visible={loader.visible} />
 
-          <LoaderPanel view={loader.view} visible={loader.visible} />
+        <div ref={textRef} onClick={onTextClick} className={cn(mode !== "dense" && "[&>div]:mx-auto")}>
+          {chapter ? (
+            <PassageText
+              paragraphs={paragraphs}
+              mode={mode}
+              selectedTokenId={pick?.key ?? null}
+              onSelect={setPick}
+            />
+          ) : (
+            <p className="text-[15px] text-muted">Loading the chapter…</p>
+          )}
+        </div>
 
-          <div ref={textRef} onClick={onTextClick}>
-            {chapter ? (
-              <PassageText paragraphs={paragraphs} mode={mode} selectedTokenId={pick?.key ?? null} onSelect={setPick} />
-            ) : (
-              <p className="text-[15px] text-muted">Loading the chapter…</p>
-            )}
-          </div>
+        <ChapterNav titles={book.chapterTitles} current={chapterIndex} onGo={openChapter} />
 
-          <ChapterNav titles={book.chapterTitles} current={chapterIndex} onGo={openChapter} />
-
-          <div className="border-t border-hairline pt-5">
-            <WordLegend />
-          </div>
+        <div className="border-t border-hairline pt-5">
+          <WordLegend />
         </div>
       </div>
 

@@ -9,9 +9,10 @@ type ReadingBarProps = {
   chapter: number;
   progress: number;
   onGo: (index: number) => void;
+  children?: React.ReactNode;
 };
 
-export function ReadingBar({ title, chapterTitles, chapter, progress, onGo }: ReadingBarProps) {
+export function ReadingBar({ title, chapterTitles, chapter, progress, onGo, children }: ReadingBarProps) {
   return (
     <div className="sticky top-[var(--header-h)] z-20 -mx-4 -mt-6 border-b border-hairline bg-ground/95 backdrop-blur-sm sm:-mx-8 lg:-mx-12 lg:-mt-8">
       <div className="flex h-12 items-center gap-3 px-2 sm:gap-4 sm:px-6 lg:px-10">
@@ -30,6 +31,7 @@ export function ReadingBar({ title, chapterTitles, chapter, progress, onGo }: Re
           <ChapterSelect titles={chapterTitles} current={chapter} onGo={onGo} />
         ) : null}
         <span className="flex-none text-[14px] text-muted tabular-nums">{progressLabel(progress)}</span>
+        {children}
       </div>
       <span aria-hidden className="absolute inset-x-0 -bottom-px h-0.5">
         <span

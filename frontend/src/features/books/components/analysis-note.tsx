@@ -11,7 +11,7 @@ const NOTES: Record<AnalysisStatus, string | null> = {
 export function AnalysisNote({ status }: { status: AnalysisStatus }) {
   const note = NOTES[status];
   return (
-    <span role="status" aria-live="polite" className="basis-full text-faint xl:mt-4 xl:basis-auto xl:leading-[1.6]">
+    <span role="status" aria-live="polite" className="text-[14px] text-faint empty:hidden">
       {note}
     </span>
   );
