@@ -1,4 +1,4 @@
-import type { LockedRecommendation, Recommendation } from "./types";
+import type { Recommendation } from "./types";
 
 /* Stand-in shelves, shaped like the /mining selection re-ranked by expected
    comprehension. */
@@ -34,42 +34,4 @@ export const comfortable: Recommendation[] = [
     note: "heavy spoken forms\n1,100 words per volume",
     imageDescription: "Book cover: slice-of-life manga",
   },
-];
-
-export const stretch: Recommendation[] = [
-  {
-    id: "rec-v2",
-    kind: "video",
-    extent: "12 min",
-    japaneseTitle: "〜ていく と 〜てくる",
-    source: "Grammar channel",
-    forecast: { expected: 84, low: 76, high: 90 },
-    note: "exactly what you looked up today",
-    imageDescription: "Grammar lesson thumbnail",
-  },
-  {
-    id: "rec-a2",
-    kind: "article",
-    extent: "1,400 chars",
-    japaneseTitle: "春の便り — コラム抜粋",
-    source: "Newspaper column",
-    forecast: { expected: 78, low: 66, high: 88 },
-    note: "62 new words · dense kanji",
-    imageDescription: "Newspaper column photo",
-  },
-  {
-    id: "rec-b2",
-    kind: "book",
-    extent: "Ch. 1 free",
-    japaneseTitle: "風の丘の郵便屋",
-    source: "Young-adult fiction",
-    forecast: { expected: 81, low: 72, high: 88 },
-    note: "240 new words over 9 chapters",
-    imageDescription: "Novel cover: young-adult fiction",
-  },
-];
-
-export const locked: LockedRecommendation[] = [
-  { id: "rec-l1", japaneseTitle: "コンビニの夜", expectedComprehension: 62 },
-  { id: "rec-l2", japaneseTitle: "機械の街", expectedComprehension: 54 },
 ];

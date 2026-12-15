@@ -119,20 +119,48 @@ export function IconUndo({ className }: IconProps) {
   );
 }
 
+export function IconVideo({ className }: IconProps) {
+  return (
+    <svg aria-hidden data-icon="video" viewBox="0 0 20 20" className={className} {...stroke}>
+      <rect x="3" y="4.5" width="14" height="11" rx="2" />
+      <path d="M8.75 7.75v4.5L12.5 10z" />
+    </svg>
+  );
+}
+
 export function IconBook({ className }: IconProps) {
   return (
     <svg aria-hidden data-icon="book" viewBox="0 0 20 20" className={className} {...stroke}>
-      <path d="M10 5.5C8.5 4.25 6.25 3.75 3.5 4v11c2.75-.25 5 .25 6.5 1.5 1.5-1.25 3.75-1.75 6.5-1.5V4c-2.75-.25-5 .25-6.5 1.5z" />
+      <path d="M10 5.5C8.5 4.25 6.25 4 3.5 4.25v11c2.75-.25 5 0 6.5 1.25 1.5-1.25 3.75-1.5 6.5-1.25v-11C13.75 4 11.5 4.25 10 5.5z" />
       <path d="M10 5.5v11" />
     </svg>
   );
 }
 
-export function IconVideo({ className }: IconProps) {
+export function IconAudio({ className }: IconProps) {
   return (
-    <svg aria-hidden data-icon="video" viewBox="0 0 20 20" className={className} {...stroke}>
-      <rect x="2.75" y="4.25" width="14.5" height="11.5" rx="2" />
-      <path d="M8.5 7.75v4.5L12.25 10z" />
+    <svg aria-hidden data-icon="audio" viewBox="0 0 20 20" className={className} {...stroke}>
+      <path d="M3.75 12.5V10a6.25 6.25 0 0 1 12.5 0v2.5" />
+      <rect x="3.75" y="11.5" width="3" height="4.5" rx="1" />
+      <rect x="13.25" y="11.5" width="3" height="4.5" rx="1" />
+    </svg>
+  );
+}
+
+export function IconArticle({ className }: IconProps) {
+  return (
+    <svg aria-hidden data-icon="article" viewBox="0 0 20 20" className={className} {...stroke}>
+      <rect x="4" y="3" width="12" height="14" rx="1.5" />
+      <path d="M7 7h6M7 10h6M7 13h3.5" />
+    </svg>
+  );
+}
+
+export function IconExternal({ className }: IconProps) {
+  return (
+    <svg aria-hidden data-icon="external" viewBox="0 0 20 20" className={className} {...stroke}>
+      <path d="M11.5 4H16v4.5M16 4l-7 7" />
+      <path d="M14 11.5v3a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 4 14.5v-7A1.5 1.5 0 0 1 5.5 6h3" />
     </svg>
   );
 }
