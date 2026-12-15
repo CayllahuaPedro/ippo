@@ -3,28 +3,33 @@
 import Link from "next/link";
 import { cn } from "@/lib/cn";
 import { IconBack } from "@/components/ui/icons";
-import { ALL_DECKS, deckFilter, isJapanese } from "../model/deck";
+import { ALL_DECKS, deckFilter, deckHref, isJapanese } from "../model/deck";
 import { dueIn } from "../model/due-in";
+import { useDeckOptions } from "../hooks/use-deck-options";
 import { useReviewKeys } from "../hooks/use-review-keys";
 import { useReviewSession } from "../hooks/use-review-session";
-import type { ReviewClient } from "../types";
+import type { DeckClient, ReviewClient } from "../types";
+import { CardTimer } from "./card-timer";
 import { QueueCounts } from "./queue-counts";
 import { RatingBar } from "./rating-bar";
 import { ReviewCard } from "./review-card";
 import { SessionMessage } from "./session-message";
-import { outline, primary } from "./styles";
+import { backLink, outline, pageTitle, primary } from "./styles";
 
 const cards = (n: number) => `${n} ${n === 1 ? "card" : "cards"}`;
 
 type ReviewSessionProps = {
   client?: ReviewClient;
+  deckClient?: DeckClient;
   deck?: string;
 };
 
-export function ReviewSession({ client, deck = ALL_DECKS }: ReviewSessionProps) {
+export function ReviewSession({ client, deckClient, deck = ALL_DECKS }: ReviewSessionProps) {
   const session = useReviewSession(client, deckFilter(deck));
+  const options = useDeckOptions(deckFilter(deck), deckClient);
   const { status, current, revealed } = session;
-  const title = deck === ALL_DECKS ? "All decks" : (session.deck?.title ?? "Review");
+  const everyDeck = deck === ALL_DECKS;
+  const title = everyDeck ? "All decks" : (session.deck?.title ?? "Review");
 
   useReviewKeys({
     enabled: status === "reviewing",
@@ -43,20 +48,14 @@ export function ReviewSession({ client, deck = ALL_DECKS }: ReviewSessionProps) 
       )}
     >
       <header className="flex flex-col gap-3">
-        <Link
-          href="/review"
-          className="-ml-1 flex w-fit items-center gap-1 rounded-[var(--radius-control)] py-1 pr-2 text-[15px] text-muted no-underline transition-colors hover:text-accent"
-        >
+        <Link href={everyDeck ? "/review" : deckHref(deck)} className={backLink}>
           <IconBack className="size-5" />
-          Decks
+          {everyDeck ? "Decks" : "Overview"}
         </Link>
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
           <h1
             lang={isJapanese(title) ? "ja" : undefined}
-            className={cn(
-              "min-w-0 text-[28px] leading-tight font-medium tracking-[-0.01em] sm:text-[36px]",
-              isJapanese(title) && "font-jp tracking-[0.01em]",
-            )}
+            className={cn(pageTitle, isJapanese(title) && "font-jp tracking-[0.01em]")}
           >
             {title}
           </h1>
@@ -127,8 +126,8 @@ export function ReviewSession({ client, deck = ALL_DECKS }: ReviewSessionProps) 
               <button type="button" onClick={session.reload} className={outline}>
                 Check again
               </button>
-              <Link href="/review" className={primary}>
-                Back to decks
+              <Link href={everyDeck ? "/review" : deckHref(deck)} className={primary}>
+                {everyDeck ? "Back to decks" : "Back to the deck"}
               </Link>
             </>
           }
@@ -158,6 +157,7 @@ export function ReviewSession({ client, deck = ALL_DECKS }: ReviewSessionProps) 
               revealed={revealed}
               progress={session.progress}
               progressText={`${session.reviewed} of ${session.reviewed + session.remaining} reviewed`}
+              aside={options?.showTimer ? <CardTimer key={current.id} /> : null}
             />
           </div>
 
