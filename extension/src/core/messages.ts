@@ -11,6 +11,7 @@ export type Msg =
   | { type: 'ensure-imported' }
   | { type: 'annotate'; tokens: TokenQuery[] }
   | { type: 'find-compounds'; forms: string[] }
+  | { type: 'find-expressions'; forms: string[] }
   | { type: 'resolve-items'; tokens: ItemQuery[] }
   | ({ type: 'lookup' } & TokenQuery & { parts?: TokenQuery[] })
   | { type: 'parse-page' }
@@ -19,6 +20,7 @@ export type Msg =
 export interface AnnotateResult { accents: (number | null)[] }
 export interface ResolveItemsResult { items: (ItemRef | null)[] }
 export interface FindCompoundsResult { found: Record<string, string> }
+export type FindExpressionsResult = FindCompoundsResult;
 export interface PartResult {
   word: string;
   reading?: string;

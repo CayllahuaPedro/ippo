@@ -24,6 +24,7 @@ import {
   type AnnotateResult,
   type ErrorResult,
   type FindCompoundsResult,
+  type FindExpressionsResult,
   type LookupResult,
   type ResolveItemsResult,
   type TokenQuery,
@@ -51,6 +52,14 @@ export default defineContentScript({
       return res.found;
     };
 
+    const findExpressions = async (forms: string[]) => {
+      const res = (await browser.runtime.sendMessage({ type: 'find-expressions', forms })) as
+        | FindExpressionsResult
+        | ErrorResult;
+      if (isErrorResult(res)) throw new Error(res.error);
+      return res.found;
+    };
+
     const resolveItems = async (tokens: ItemQuery[]) => {
       const res = (await browser.runtime.sendMessage({ type: 'resolve-items', tokens })) as
         | ResolveItemsResult
@@ -60,7 +69,7 @@ export default defineContentScript({
     };
 
     const analyze = (text: string) =>
-      analyzeText(text, { tokenize, findCompounds, annotate, baseReadings, resolveItems });
+      analyzeText(text, { tokenize, findCompounds, findExpressions, annotate, baseReadings, resolveItems });
 
     const sendCard = async (msg: CardMsg) => {
       const res = (await browser.runtime.sendMessage(msg)) as { state: MineState } | ErrorResult;

@@ -69,6 +69,24 @@ describe("analysedParagraph", () => {
     expect(paragraph.tokens[1].state).toBeUndefined();
   });
 
+  it("carries the item ids of an expression's parts without changing its own state", () => {
+    const expression = token("雨が降っ", {
+      basicForm: "雨が降る",
+      item: { itemId: "jmdict:2851949", ambiguous: false },
+      partItems: [
+        { itemId: "jmdict:1171900", ambiguous: false },
+        { itemId: "jmdict:1184450", ambiguous: false },
+      ],
+    });
+    const paragraph = analysedParagraph(0, [expression, tokens[0]], words({ known: ["jmdict:1184450"] }));
+    expect(paragraph.tokens[0]).toMatchObject({
+      entryId: "jmdict:2851949",
+      partEntryIds: ["jmdict:1171900", "jmdict:1184450"],
+      state: "unknown",
+    });
+    expect(paragraph.tokens[1].partEntryIds).toBeUndefined();
+  });
+
   it("keeps compound parts for the lookup", () => {
     const compound = token("東京駅", {
       ruby: "とうきょうえき",

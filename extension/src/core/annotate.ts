@@ -13,12 +13,14 @@ export interface RenderToken {
   reading?: string;
   parts?: TokenQuery[];
   item?: ItemRef;
+  partItems?: ItemRef[];
 }
 
 export function buildRenderTokens(
   tokens: JpToken[],
   accents: (number | null)[],
   items: (ItemRef | null | undefined)[] = [],
+  partItems: ItemRef[][] = [],
 ): RenderToken[] {
   return tokens.map((t, i) => {
     const reading = t.reading ? katakanaToHiragana(t.reading) : undefined;
@@ -31,6 +33,7 @@ export function buildRenderTokens(
       reading,
       ...(t.parts && { parts: t.parts }),
       ...(items[i] && { item: items[i] }),
+      ...(partItems[i]?.length ? { partItems: partItems[i] } : {}),
     };
   });
 }

@@ -22,6 +22,7 @@ export { stepTextSize, TEXT_SIZES, textScale, textSizeStep } from "./model/text-
 export { parseTokens } from "./model/tokenize";
 export type {
   DictionaryEntry,
+  EntryPart,
   FuriganaMode,
   KanjiBreakdown,
   Paragraph,

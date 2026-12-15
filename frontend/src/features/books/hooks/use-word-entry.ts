@@ -35,6 +35,7 @@ export function useWordEntry(
 
   const word = pick?.token.word;
   const itemId = pick?.token.entryId;
+  const partIds = pick?.token.partEntryIds;
 
   useEffect(() => {
     setEntry(null);
@@ -45,7 +46,7 @@ export function useWordEntry(
     (async () => {
       const result = await (await load()).lookup(word);
       if (!live) return;
-      const found = toDictionaryEntry(result, word, itemId, "unknown");
+      const found = toDictionaryEntry(result, word, itemId, "unknown", partIds);
       setEntry(found);
       setLookup(found ? "ready" : "not-found");
       if (found) {
@@ -59,7 +60,7 @@ export function useWordEntry(
     return () => {
       live = false;
     };
-  }, [word, itemId, client, load]);
+  }, [word, itemId, partIds, client, load]);
 
   const mine = useCallback(async () => {
     if (!entry || !pick || (mineState !== "idle" && mineState !== "failed")) return;

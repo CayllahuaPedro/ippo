@@ -9,6 +9,7 @@ export interface JpToken {
   pos: string;
   posDetail: string;
   parts?: TokenQuery[];
+  partTokens?: JpToken[];
 }
 
 type Tokenizer = kuromoji.Tokenizer<kuromoji.IpadicFeatures>;

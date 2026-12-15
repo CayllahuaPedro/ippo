@@ -69,6 +69,54 @@ describe("toDictionaryEntry", () => {
     expect(result?.kana).toBe("にち");
   });
 
+  describe("parts", () => {
+    const ame = entry("1171900", { kanji: ["雨"], kana: ["あめ"], senses: [{ pos: ["n"], gloss: ["rain"] }] });
+    const ga = entry("2028930", { kanji: [], kana: ["が"], senses: [{ pos: ["prt"], gloss: ["indicates the subject"] }] });
+    const furuFall = entry("1184450", {
+      kanji: ["降る"],
+      kana: ["ふる"],
+      senses: [{ pos: ["v5r"], gloss: ["to fall", "to come down"] }],
+    });
+    const furuOld = entry("1282790", { kanji: ["古る"], kana: ["ふる"], senses: [{ pos: ["v5r"], gloss: ["to age"] }] });
+    const expression = entry("2851949", { kanji: ["雨が降る"], kana: ["あめがふる"], senses: [{ pos: ["exp"], gloss: ["to rain"] }] });
+    const lookup = {
+      entries: [expression],
+      accentPos: null,
+      posTags: {},
+      parts: [
+        { word: "雨", reading: "あめ", entries: [ame] },
+        { word: "が", reading: "が", entries: [ga] },
+        { word: "降る", reading: "ふっ", entries: [furuOld, furuFall] },
+      ],
+    };
+    const expressionWord = { surface: "雨が降っ", basicForm: "雨が降る", reading: "アメガフッ" };
+
+    it("lists the parts resolved as items and skips the rest", () => {
+      const result = toDictionaryEntry(lookup, expressionWord, "jmdict:2851949", "unknown", [
+        "jmdict:1171900",
+        "jmdict:1184450",
+      ]);
+      expect(result?.parts).toEqual([
+        { id: "jmdict:1171900", lemma: "雨", kana: "あめ", gloss: "rain" },
+        { id: "jmdict:1184450", lemma: "降る", kana: "ふる", gloss: "to fall" },
+      ]);
+    });
+
+    it("falls back to each part's first entry when no part was resolved", () => {
+      const result = toDictionaryEntry(
+        { ...lookup, parts: [{ word: "雨", reading: "あめ", entries: [ame] }, { word: "x", entries: [] }] },
+        expressionWord,
+        "jmdict:2851949",
+        "unknown",
+      );
+      expect(result?.parts).toEqual([{ id: "jmdict:1171900", lemma: "雨", kana: "あめ", gloss: "rain" }]);
+    });
+
+    it("leaves parts out when the lookup has none", () => {
+      expect(toDictionaryEntry({ entries: [entry("1")], accentPos: null, posTags: {} }, word, "jmdict:1", "known")).not.toHaveProperty("parts");
+    });
+  });
+
   it("returns null when the dictionary has nothing", () => {
     expect(toDictionaryEntry({ entries: [], accentPos: null, posTags: {} }, word, "jmdict:1", "known")).toBeNull();
   });

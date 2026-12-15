@@ -57,7 +57,7 @@ describe('isTrackable', () => {
     expect(isTrackable({ surface: 'x', basicForm: 'x', pos, posDetail })).toBe(false);
   });
 
-  it.each(['名詞', '動詞', '形容詞', '副詞', '連体詞', '接続詞', '感動詞'])('tracks %s', (pos) => {
+  it.each(['名詞', '動詞', '形容詞', '副詞', '連体詞', '接続詞', '感動詞', '連語'])('tracks %s', (pos) => {
     expect(isTrackable({ surface: 'x', basicForm: 'x', pos, posDetail: '一般' })).toBe(true);
   });
 });

@@ -76,6 +76,7 @@ const en: LandingCopy = {
     },
     entry: {
       derivation: "From the form in the text to the dictionary form",
+      parts: "Parts",
       cardFront: "Card front",
       cardBack: "back: gloss and this sentence",
       frequencyRank: "frequency rank",
@@ -183,6 +184,7 @@ const es: LandingCopy = {
     },
     entry: {
       derivation: "De la forma en el texto a la forma del diccionario",
+      parts: "Partes",
       cardFront: "Anverso de la tarjeta",
       cardBack: "reverso: significado y esta oración",
       frequencyRank: "rango de frecuencia",

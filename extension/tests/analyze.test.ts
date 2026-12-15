@@ -15,6 +15,7 @@ function makeDeps(overrides: Partial<AnalyzeDeps> = {}): AnalyzeDeps {
   return {
     tokenize: async () => compoundTokens,
     findCompounds: async () => ({ 食肉目: 'しょくにくもく' }),
+    findExpressions: async () => ({}),
     annotate: async () => ({ accents: [4, null] }),
     baseReadings: async (t) => (t.reading ? [t.reading] : []),
     resolveItems: async (queries) => queries.map(() => null),
@@ -79,6 +80,100 @@ describe('analyzeText', () => {
     expect(out.map((t) => t.surface)).toEqual(['食肉', '目', 'の']);
   });
 
+  describe('expressions', () => {
+    const ima: JpToken = { surface: '今', basicForm: '今', reading: 'イマ', pos: '名詞', posDetail: '副詞可能' };
+    const shika: JpToken = { surface: 'しか', basicForm: 'しか', reading: 'シカ', pos: '助詞', posDetail: '係助詞' };
+    const nai: JpToken = { surface: 'ない', basicForm: 'ない', reading: 'ナイ', pos: '助動詞', posDetail: '*' };
+    const shikanaiRef: ItemRef = { itemId: 'jmdict:2026790', ambiguous: false };
+
+    it('merges an expression and resolves it as one item', async () => {
+      const findExpressions = vi.fn(async () => ({ しかない: 'しかない' }));
+      const queries: ItemQuery[][] = [];
+      const out = await analyzeText(
+        '今しかない',
+        makeDeps({
+          tokenize: async () => [ima, shika, nai],
+          findCompounds: async () => ({}),
+          findExpressions,
+          annotate: async () => ({ accents: [1, null] }),
+          resolveItems: async (q) => {
+            queries.push(q);
+            return q.map((query) => (query.basicForm === 'しかない' ? shikanaiRef : null));
+          },
+        }),
+      );
+      expect(findExpressions).toHaveBeenCalledWith(expect.arrayContaining(['しかない']));
+      expect(out.map((t) => t.surface)).toEqual(['今', 'しかない']);
+      expect(queries[0].map((q) => q.basicForm)).toEqual(['今', 'しかない']);
+      expect(out[1].item).toEqual(shikanaiRef);
+      expect(out[1].parts?.map((p) => p.surface)).toEqual(['しか', 'ない']);
+    });
+
+    it('resolves the trackable parts of an expression in the same batch', async () => {
+      const ame: JpToken = { surface: '雨', basicForm: '雨', reading: 'アメ', pos: '名詞', posDetail: '一般' };
+      const ga: JpToken = { surface: 'が', basicForm: 'が', reading: 'ガ', pos: '助詞', posDetail: '格助詞' };
+      const fut: JpToken = { surface: '降っ', basicForm: '降る', reading: 'フッ', pos: '動詞', posDetail: '自立' };
+      const ta: JpToken = { surface: 'た', basicForm: 'た', reading: 'タ', pos: '助動詞', posDetail: '*' };
+      const refs: Record<string, ItemRef> = {
+        雨が降る: { itemId: 'jmdict:2', ambiguous: false },
+        雨: { itemId: 'jmdict:1', ambiguous: false },
+        降る: { itemId: 'jmdict:3', ambiguous: false },
+      };
+      const queries: ItemQuery[][] = [];
+      const out = await analyzeText(
+        '雨が降った',
+        makeDeps({
+          tokenize: async () => [ame, ga, fut, ta],
+          findCompounds: async () => ({}),
+          findExpressions: async () => ({ 雨が降る: 'あめがふる' }),
+          annotate: async () => ({ accents: [null, null] }),
+          resolveItems: async (q) => {
+            queries.push(q);
+            return q.map((query) => refs[query.basicForm] ?? null);
+          },
+        }),
+      );
+      expect(queries).toHaveLength(1);
+      expect(queries[0].map((q) => q.basicForm)).toEqual(['雨が降る', '雨', '降る']);
+      expect(out[0].item).toEqual(refs['雨が降る']);
+      expect(out[0].partItems).toEqual([refs['雨'], refs['降る']]);
+      expect(out[1].partItems).toBeUndefined();
+    });
+
+    it('keeps only the resolved parts of an expression', async () => {
+      const out = await analyzeText(
+        '今しかない',
+        makeDeps({
+          tokenize: async () => [ima, shika, nai],
+          findCompounds: async () => ({}),
+          findExpressions: async () => ({ しかない: 'しかない' }),
+          annotate: async () => ({ accents: [1, null] }),
+          resolveItems: async (q) => q.map((query) => (query.basicForm === 'しかない' ? shikanaiRef : null)),
+        }),
+      );
+      expect(out[1].item).toEqual(shikanaiRef);
+      expect(out[1].partItems).toBeUndefined();
+    });
+
+    it('annotates unmerged and warns when the expression lookup fails', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const error = new Error('boom');
+      const out = await analyzeText(
+        '今しかない',
+        makeDeps({
+          tokenize: async () => [ima, shika, nai],
+          findCompounds: async () => ({}),
+          findExpressions: async () => {
+            throw error;
+          },
+          annotate: async () => ({ accents: [1, null, null] }),
+        }),
+      );
+      expect(warn).toHaveBeenCalledWith('[ippo] expression lookup failed, annotating unmerged', error);
+      expect(out.map((t) => t.surface)).toEqual(['今', 'しか', 'ない']);
+    });
+  });
+
   describe('item resolution', () => {
     const cat: JpToken = { surface: '猫', basicForm: '猫', reading: 'ネコ', pos: '名詞', posDetail: '一般' };
     const particle: JpToken = { surface: 'を', basicForm: 'を', reading: 'ヲ', pos: '助詞', posDetail: '格助詞' };
@@ -119,6 +214,7 @@ describe('analyzeText', () => {
       expect(queries[0].map((q) => q.surface)).toEqual(['食肉目']);
       expect(out[0].item).toEqual(catRef);
       expect(out[0].parts?.every((p) => !('item' in p))).toBe(true);
+      expect(out[0].partItems).toBeUndefined();
     });
 
     it('renders tokens without ids and warns when item resolution fails', async () => {

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { dictionary } from "../fixtures";
 import { WordEntry } from "./word-popup";
@@ -62,5 +62,27 @@ describe("WordEntry from a real dictionary", () => {
     expect(screen.getByRole("button", { name: "Añadir al mazo" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Add to SRS" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Ask the tutor" })).toBeNull();
+  });
+});
+
+describe("WordEntry parts", () => {
+  it("lists the content parts of an expression under it", () => {
+    renderEntry({
+      entry: {
+        ...dictionary.yuki,
+        parts: [
+          { id: "jmdict:1171900", lemma: "雨", kana: "あめ", gloss: "rain" },
+          { id: "jmdict:1184450", lemma: "降る", kana: "ふる", gloss: "to fall" },
+        ],
+      },
+    });
+    const list = screen.getByRole("list", { name: "Parts" });
+    const items = within(list).getAllByRole("listitem");
+    expect(items.map((item) => item.textContent)).toEqual(["雨あめrain", "降るふるto fall"]);
+  });
+
+  it("shows no parts list for a single word", () => {
+    renderEntry();
+    expect(screen.queryByRole("list", { name: "Parts" })).toBeNull();
   });
 });

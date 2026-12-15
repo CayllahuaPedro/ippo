@@ -2,6 +2,7 @@ import type { RenderToken } from "ippo-extension/core/annotate";
 import type {
   AnnotateResult,
   FindCompoundsResult,
+  FindExpressionsResult,
   LookupResult,
   Msg,
   ResolveItemsResult,
@@ -97,6 +98,8 @@ async function buildEngine(): Promise<JpEngine> {
         baseReadings: tokenizer.baseReadings,
         findCompounds: async (forms) =>
           ((await send({ type: "find-compounds", forms })) as FindCompoundsResult).found,
+        findExpressions: async (forms) =>
+          ((await send({ type: "find-expressions", forms })) as FindExpressionsResult).found,
         annotate: async (tokens) => (await send({ type: "annotate", tokens })) as AnnotateResult,
         resolveItems: async (tokens) =>
           ((await send({ type: "resolve-items", tokens })) as ResolveItemsResult).items,
