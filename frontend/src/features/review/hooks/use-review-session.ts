@@ -3,6 +3,11 @@ import { createReviewClient } from "../model/review-client";
 import type { Rating, ReviewCard, ReviewClient, SessionStatus } from "../types";
 
 const defaultClient = createReviewClient();
+const SESSION_WINDOW_MS = 20 * 60_000;
+
+function isDueWithinSession(nextDueAt: string | null) {
+  return nextDueAt !== null && Date.parse(nextDueAt) - Date.now() <= SESSION_WINDOW_MS;
+}
 
 export function useReviewSession(client: ReviewClient = defaultClient) {
   const [status, setStatus] = useState<SessionStatus>("loading");
@@ -20,7 +25,8 @@ export function useReviewSession(client: ReviewClient = defaultClient) {
       setQueue(due.cards);
       setNextDueAt(due.nextDueAt);
       setRevealed(false);
-      setStatus(due.cards.length > 0 ? "reviewing" : "done");
+      if (due.cards.length > 0) setStatus("reviewing");
+      else setStatus(isDueWithinSession(due.nextDueAt) ? "waiting" : "done");
     } catch (error) {
       console.error("[ippo] could not load due cards", error);
       setStatus("failed");
@@ -30,6 +36,13 @@ export function useReviewSession(client: ReviewClient = defaultClient) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (status !== "waiting" || !nextDueAt) return;
+    const delay = Math.max(0, Date.parse(nextDueAt) - Date.now());
+    const timer = setTimeout(() => void load(), delay);
+    return () => clearTimeout(timer);
+  }, [status, nextDueAt, load]);
 
   const current = queue[0] ?? null;
 

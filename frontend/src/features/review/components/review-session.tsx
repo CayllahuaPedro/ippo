@@ -72,6 +72,12 @@ export function ReviewSession({ client }: { client?: ReviewClient }) {
         </SessionMessage>
       ) : null}
 
+      {status === "waiting" && session.nextDueAt ? (
+        <p role="status" className="py-24 text-center text-[15px] text-muted tabular-nums">
+          {cards(session.reviewed)} reviewed. The next card comes back {dueIn(session.nextDueAt, new Date())}.
+        </p>
+      ) : null}
+
       {status === "done" ? (
         <SessionMessage
           japanese={session.reviewed > 0 ? "お疲れさま" : "一歩ずつ"}

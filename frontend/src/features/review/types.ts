@@ -26,4 +26,4 @@ export type ReviewClient = {
   review: (cardId: string, rating: Rating) => Promise<void>;
 };
 
-export type SessionStatus = "loading" | "signed-out" | "failed" | "reviewing" | "done";
+export type SessionStatus = "loading" | "signed-out" | "failed" | "reviewing" | "waiting" | "done";

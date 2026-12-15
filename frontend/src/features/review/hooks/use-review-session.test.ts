@@ -63,7 +63,7 @@ describe("useReviewSession", () => {
   });
 
   it("asks for more cards when the queue runs out, and finishes when none are due", async () => {
-    const later = { cards: [], nextDueAt: "2026-12-14T10:10:00.000Z" };
+    const later = { cards: [], nextDueAt: "2099-01-01T00:00:00.000Z" };
     const client = fakeClient(deck(card("a")), deck(card("c")), later);
     const { result } = renderHook(() => useReviewSession(client));
     await waitFor(() => expect(result.current.status).toBe("reviewing"));
@@ -91,5 +91,39 @@ describe("useReviewSession", () => {
 
     expect(result.current.current?.id).toBe("a");
     expect(result.current.saveFailed).toBe(true);
+  });
+});
+
+describe("useReviewSession waiting for a card due soon", () => {
+  const inMs = (ms: number) => new Date(Date.now() + ms).toISOString();
+
+  it("brings a card back by itself when it is due within the session", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const client = fakeClient(deck(card("a")), { cards: [], nextDueAt: inMs(60_000) }, deck(card("a")));
+      const { result } = renderHook(() => useReviewSession(client));
+      await waitFor(() => expect(result.current.status).toBe("reviewing"));
+
+      act(() => result.current.reveal());
+      await act(() => result.current.rate(1));
+      expect(result.current.status).toBe("waiting");
+
+      await act(() => vi.advanceTimersByTimeAsync(61_000));
+      await waitFor(() => expect(result.current.status).toBe("reviewing"));
+      expect(result.current.current?.id).toBe("a");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("finishes when the next card is due after the session", async () => {
+    const client = fakeClient(deck(card("a")), { cards: [], nextDueAt: inMs(24 * 3_600_000) });
+    const { result } = renderHook(() => useReviewSession(client));
+    await waitFor(() => expect(result.current.status).toBe("reviewing"));
+
+    act(() => result.current.reveal());
+    await act(() => result.current.rate(3));
+    expect(result.current.status).toBe("done");
+    expect(client.due).toHaveBeenCalledTimes(2);
   });
 });
