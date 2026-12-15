@@ -20,7 +20,7 @@ const card = (id: string, word = id, state: ReviewCard["state"] = "new"): Review
   },
 });
 
-function fakeClient(...answers: (DueCards | "signed-out" | Error)[]) {
+function fakeClient(...answers: (DueCards | "signed-out" | "missing" | Error)[]) {
   const due = vi.fn(async () => {
     const next = answers.length > 1 ? answers.shift()! : answers[0]!;
     if (next instanceof Error) throw next;
@@ -148,5 +148,22 @@ describe("useReviewSession waiting for a card due soon", () => {
     await act(() => result.current.rate(3));
     expect(result.current.status).toBe("done");
     expect(client.due).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("useReviewSession for one deck", () => {
+  it("studies only the chosen deck and names it", async () => {
+    const cats = { id: "Ab-12_x", title: "Cats of Tokyo", kind: "youtube" as const };
+    const client = fakeClient({ cards: [card("a")], nextDueAt: null, deck: cats });
+    const { result } = renderHook(() => useReviewSession(client, "Ab-12_x"));
+
+    await waitFor(() => expect(result.current.status).toBe("reviewing"));
+    expect(client.due).toHaveBeenCalledWith("Ab-12_x");
+    expect(result.current.deck).toEqual(cats);
+  });
+
+  it("reports a deck the learner does not have", async () => {
+    const { result } = renderHook(() => useReviewSession(fakeClient("missing"), "nope"));
+    await waitFor(() => expect(result.current.status).toBe("missing"));
   });
 });

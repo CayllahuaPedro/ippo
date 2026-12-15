@@ -32,7 +32,7 @@ describe("createReviewClient", () => {
   it("keeps each card's queue state and the due time every grade would give", async () => {
     const fetch = vi.fn(async () => Response.json({ cards: [card], nextDueAt: null }));
     const due = await createReviewClient("http://api.test", fetch).due();
-    if (due === "signed-out") throw new Error("expected cards");
+    if (due === "signed-out" || due === "missing") throw new Error("expected cards");
     expect(due.cards[0]?.state).toBe("new");
     expect(due.cards[0]?.intervals["3"]).toBe("2026-12-14T10:10:00.000Z");
   });
@@ -46,6 +46,21 @@ describe("createReviewClient", () => {
     const fetch = vi.fn(async () => Response.json({}, { status: 500 }));
     await expect(createReviewClient("http://api.test", fetch).due()).rejects.toThrow();
     await expect(createReviewClient("http://api.test", fetch).review("c1", 3)).rejects.toThrow();
+  });
+
+  it("loads the due cards of one deck", async () => {
+    const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      expect(requestOf(input, init).url).toBe("http://api.test/cards/due?deck=Ab-12_x");
+      return Response.json({ cards: [card], nextDueAt: null, deck: { id: "Ab-12_x", title: "Cats", kind: "youtube" } });
+    });
+    const due = await createReviewClient("http://api.test", fetch).due("Ab-12_x");
+    if (due === "signed-out" || due === "missing") throw new Error("expected cards");
+    expect(due.deck?.title).toBe("Cats");
+  });
+
+  it("reports a deck the learner does not have as missing", async () => {
+    const fetch = vi.fn(async () => Response.json({ error: "deck not found" }, { status: 404 }));
+    expect(await createReviewClient("http://api.test", fetch).due("nope")).toBe("missing");
   });
 
   it("posts a rating for a card", async () => {

@@ -29,11 +29,27 @@ export type ReviewCard = {
 
 export type Rating = 1 | 2 | 3 | 4;
 
-export type DueCards = { cards: ReviewCard[]; nextDueAt: string | null };
+export type DeckInfo = { id: string; title: string; kind: SourceKind };
+
+export type DeckSummary = DeckInfo & {
+  counts: QueueCounts;
+  total: number;
+  nextDueAt: string | null;
+};
+
+export type DeckList = { decks: DeckSummary[] };
+
+export type DeckClient = {
+  decks: () => Promise<DeckList | "signed-out">;
+};
+
+export type DueCards = { cards: ReviewCard[]; nextDueAt: string | null; deck?: DeckInfo | null };
 
 export type ReviewClient = {
-  due: () => Promise<DueCards | "signed-out">;
+  due: (deck?: string) => Promise<DueCards | "signed-out" | "missing">;
   review: (cardId: string, rating: Rating) => Promise<void>;
 };
 
-export type SessionStatus = "loading" | "signed-out" | "failed" | "reviewing" | "waiting" | "done";
+export type SessionStatus = "loading" | "signed-out" | "failed" | "missing" | "reviewing" | "waiting" | "done";
+
+export type DeckListStatus = "loading" | "signed-out" | "failed" | "ready";

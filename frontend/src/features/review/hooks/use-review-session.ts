@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { progressOf, queueCounts, queueOf } from "../model/queue";
 import { createReviewClient } from "../model/review-client";
-import type { Rating, ReviewCard, ReviewClient, SessionStatus } from "../types";
+import type { DeckInfo, Rating, ReviewCard, ReviewClient, SessionStatus } from "../types";
 
 const defaultClient = createReviewClient();
 const SESSION_WINDOW_MS = 20 * 60_000;
@@ -10,10 +10,11 @@ function isDueWithinSession(nextDueAt: string | null) {
   return nextDueAt !== null && Date.parse(nextDueAt) - Date.now() <= SESSION_WINDOW_MS;
 }
 
-export function useReviewSession(client: ReviewClient = defaultClient) {
+export function useReviewSession(client: ReviewClient = defaultClient, deckId?: string) {
   const [status, setStatus] = useState<SessionStatus>("loading");
   const [queue, setQueue] = useState<ReviewCard[]>([]);
   const [nextDueAt, setNextDueAt] = useState<string | null>(null);
+  const [deck, setDeck] = useState<DeckInfo | null>(null);
   const [revealed, setRevealed] = useState(false);
   const [reviewed, setReviewed] = useState(0);
   const [saving, setSaving] = useState(false);
@@ -21,8 +22,9 @@ export function useReviewSession(client: ReviewClient = defaultClient) {
 
   const load = useCallback(async () => {
     try {
-      const due = await client.due();
-      if (due === "signed-out") return setStatus("signed-out");
+      const due = await client.due(deckId);
+      if (due === "signed-out" || due === "missing") return setStatus(due);
+      setDeck(due.deck ?? null);
       setQueue(due.cards);
       setNextDueAt(due.nextDueAt);
       setRevealed(false);
@@ -32,7 +34,7 @@ export function useReviewSession(client: ReviewClient = defaultClient) {
       console.error("[ippo] could not load due cards", error);
       setStatus("failed");
     }
-  }, [client]);
+  }, [client, deckId]);
 
   useEffect(() => {
     void load();
@@ -78,6 +80,7 @@ export function useReviewSession(client: ReviewClient = defaultClient) {
 
   return {
     status,
+    deck,
     current,
     revealed,
     remaining: queue.length,

@@ -5,9 +5,10 @@ export function createReviewClient(baseUrl = API_URL, fetch?: typeof globalThis.
   const api = createApiClient(baseUrl, { init: { credentials: "include" }, ...(fetch && { fetch }) });
 
   return {
-    async due() {
-      const response = await api.cards.due.$get();
+    async due(deck) {
+      const response = await api.cards.due.$get({ query: deck ? { deck } : {} });
       if ((response.status as number) === 401) return "signed-out";
+      if (response.status === 404) return "missing";
       if (!response.ok) throw new Error(`due cards request failed with ${response.status}`);
       return response.json();
     },
