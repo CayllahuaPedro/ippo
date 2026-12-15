@@ -3,9 +3,11 @@ import { and, eq, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { card, cardSchedule, deckOptions } from "../db/schema";
 import { deckIdOfCard, decksOf } from "../deck";
+import { newCardAllowance } from "../daily-limit";
 import { deckOptionsOf, deckOptionsSchema } from "../deck-options";
 import { requireUser, type UserEnv } from "../session";
 import { cardState } from "../srs";
+import { studyDayQuery, studyDayStart, timeZoneOr } from "../study-day";
 import type { RouteDeps } from "./deps";
 
 export const deckRoutes = ({ auth, db, now }: RouteDeps) => {
@@ -19,7 +21,8 @@ export const deckRoutes = ({ auth, db, now }: RouteDeps) => {
 
   return new Hono<UserEnv>()
     .use(requireUser(auth))
-    .get("/", async (c) => {
+    .get("/", zValidator("query", studyDayQuery), async (c) => {
+      const at = now();
       const rows = await db
         .select({
           kind: card.sourceKind,
@@ -36,7 +39,9 @@ export const deckRoutes = ({ auth, db, now }: RouteDeps) => {
         due: schedule.due,
         state: cardState(schedule),
       }));
-      return c.json({ decks: decksOf(cards, now()) }, 200);
+      const since = studyDayStart(at, timeZoneOr(c.req.valid("query").tz));
+      const allowance = await newCardAllowance(db, c.var.userId, since);
+      return c.json({ decks: decksOf(cards, at, allowance) }, 200);
     })
     .get("/:id/options", async (c) => {
       const deckId = c.req.param("id");

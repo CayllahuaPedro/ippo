@@ -1,5 +1,9 @@
+import { z } from "zod";
+
 const DAY_STARTS_AT_HOUR = 4;
 const HOUR_MS = 3_600_000;
+
+export const studyDayQuery = z.object({ tz: z.string().max(64).optional().catch(undefined) });
 
 export function timeZoneOr(zone: string | undefined, fallback = "UTC"): string {
   if (!zone) return fallback;
