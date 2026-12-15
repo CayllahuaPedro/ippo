@@ -133,3 +133,10 @@ export async function openLibrary({
     savePosition: (id, position, progress) => update(id, (book) => ({ ...book, position, progress })),
   };
 }
+
+let shared: Promise<Library> | null = null;
+
+export function sharedLibrary(): Promise<Library> {
+  shared ??= openLibrary();
+  return shared;
+}
