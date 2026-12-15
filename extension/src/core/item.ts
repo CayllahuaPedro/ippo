@@ -1,3 +1,4 @@
+import { EXPRESSION_POS } from './expressions';
 import { katakanaToHiragana } from './kana';
 import type { JpToken } from './tokenizer';
 import type { DictEntry } from './types';
@@ -16,7 +17,7 @@ export interface ItemQuery {
 
 const ITEM_NAMESPACE = 'jmdict:';
 const UNKNOWN_BASE_FORM = '*';
-const TRACKABLE_POS = new Set(['名詞', '動詞', '形容詞', '副詞', '連体詞', '接続詞', '感動詞']);
+const TRACKABLE_POS = new Set(['名詞', '動詞', '形容詞', '副詞', '連体詞', '接続詞', '感動詞', EXPRESSION_POS]);
 const UNTRACKED_DETAILS = new Set(['固有名詞', '数', '非自立', '接尾']);
 
 export function isTrackable(t: JpToken): boolean {
