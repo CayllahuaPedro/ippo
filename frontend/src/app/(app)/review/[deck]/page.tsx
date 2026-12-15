@@ -1,6 +1,6 @@
-import { ReviewSession } from "@/features/review";
+import { ALL_DECKS, DeckOverview, ReviewSession } from "@/features/review";
 
-export default async function DeckReviewPage({ params }: { params: Promise<{ deck: string }> }) {
+export default async function DeckPage({ params }: { params: Promise<{ deck: string }> }) {
   const { deck } = await params;
-  return <ReviewSession deck={deck} />;
+  return deck === ALL_DECKS ? <ReviewSession deck={deck} /> : <DeckOverview deck={deck} />;
 }

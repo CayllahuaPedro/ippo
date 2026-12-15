@@ -5,11 +5,12 @@ import { QUEUES } from "./styles";
 type QueueCountsProps = {
   counts: Counts;
   current: Queue | null;
+  label?: string;
 };
 
-export function QueueCounts({ counts, current }: QueueCountsProps) {
+export function QueueCounts({ counts, current, label = "Cards left" }: QueueCountsProps) {
   return (
-    <ul aria-label="Cards left" className="m-0 flex list-none items-end gap-6 p-0 sm:gap-8">
+    <ul aria-label={label} className="m-0 flex list-none items-end gap-6 p-0 sm:gap-8">
       {QUEUES.map(({ queue, label, mark }) => (
         <li
           key={queue}

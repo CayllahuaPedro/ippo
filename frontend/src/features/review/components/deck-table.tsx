@@ -1,24 +1,10 @@
 import Link from "next/link";
-import { IconBook, IconGlobe, IconVideo } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 import { dueIn } from "../model/due-in";
 import { deckHref, isJapanese } from "../model/deck";
-import type { DeckSummary, SourceKind } from "../types";
+import type { DeckSummary } from "../types";
+import { KIND_ICONS, KIND_NAMES } from "./deck-kind";
 import { QUEUES } from "./styles";
-
-const KIND_ICONS: Record<SourceKind, typeof IconBook> = {
-  epub: IconBook,
-  youtube: IconVideo,
-  netflix: IconVideo,
-  web: IconGlobe,
-};
-
-const KIND_NAMES: Record<SourceKind, string> = {
-  epub: "Book",
-  youtube: "YouTube video",
-  netflix: "Netflix title",
-  web: "Web page",
-};
 
 const cards = (n: number) => `${n} ${n === 1 ? "card" : "cards"}`;
 

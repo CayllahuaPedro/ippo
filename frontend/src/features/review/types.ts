@@ -39,8 +39,12 @@ export type DeckSummary = DeckInfo & {
 
 export type DeckList = { decks: DeckSummary[] };
 
+export type DeckOptions = { newPerDay: number; showTimer: boolean };
+
 export type DeckClient = {
   decks: () => Promise<DeckList | "signed-out">;
+  options: (deckId: string) => Promise<DeckOptions | "signed-out" | "missing">;
+  saveOptions: (deckId: string, options: DeckOptions) => Promise<DeckOptions>;
 };
 
 export type DueCards = { cards: ReviewCard[]; nextDueAt: string | null; deck?: DeckInfo | null };

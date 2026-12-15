@@ -1,11 +1,13 @@
 import { zValidator } from "@hono/zod-validator";
-import { and, asc, eq, gt, isNull, lte, min } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
+import { newCardAllowance } from "../daily-limit";
 import { card, cardSchedule, sourceKind } from "../db/schema";
 import { deckIdOfCard, deckTitleOf } from "../deck";
 import { requireUser, type UserEnv } from "../session";
 import { cardState, newSchedule, previewSchedule } from "../srs";
+import { studyDayQuery, studyDayStart, timeZoneOr } from "../study-day";
 import type { RouteDeps } from "./deps";
 
 const ITEM_ID = /^jmdict:\d+$/;
@@ -50,34 +52,36 @@ export const cardRoutes = ({ auth, db, now }: RouteDeps) => {
   const scheduled = () =>
     db.select({ card, schedule: cardSchedule }).from(card).innerJoin(cardSchedule, eq(cardSchedule.cardId, card.id));
 
-  async function dueEverywhere(userId: string, at: Date) {
-    const rows = await scheduled()
-      .where(and(ownedBy(userId), lte(cardSchedule.due, at)))
-      .orderBy(asc(cardSchedule.due))
-      .limit(DUE_LIMIT);
-    const [next] = await db
-      .select({ due: min(cardSchedule.due) })
-      .from(card)
-      .innerJoin(cardSchedule, eq(cardSchedule.cardId, card.id))
-      .where(and(ownedBy(userId), gt(cardSchedule.due, at)));
-    return { rows, next: next?.due ?? null, deck: null };
-  }
+  const deckInfo = (id: string, cards: CardRow[]) => {
+    const latest = cards.reduce((a, b) => (b.createdAt > a.createdAt ? b : a));
+    return { id, title: deckTitleOf({ title: latest.sourceTitle, url: latest.sourceUrl }), kind: latest.sourceKind };
+  };
 
-  async function dueInDeck(userId: string, deckId: string, at: Date) {
+  async function dueCards(userId: string, deckId: string | undefined, at: Date, since: Date) {
     const all = await scheduled().where(ownedBy(userId)).orderBy(asc(cardSchedule.due));
-    const inDeck = all.filter(
-      (r) => deckIdOfCard({ kind: r.card.sourceKind, url: r.card.sourceUrl }) === deckId,
-    );
-    if (inDeck.length === 0) return null;
-    const latest = inDeck.reduce((a, b) => (b.card.createdAt > a.card.createdAt ? b : a)).card;
+    const withDeck = all.map((r) => ({
+      ...r,
+      deckId: deckIdOfCard({ kind: r.card.sourceKind, url: r.card.sourceUrl }),
+    }));
+    const scope = deckId ? withDeck.filter((r) => r.deckId === deckId) : withDeck;
+    if (deckId && scope.length === 0) return null;
+
+    const allowance = await newCardAllowance(db, userId, since);
+    const newLeft = new Map<string, number>();
+    const takesNew = (deck: string) => {
+      const left = newLeft.get(deck) ?? allowance(deck);
+      newLeft.set(deck, left - 1);
+      return left > 0;
+    };
+    const rows = scope
+      .filter((r) => r.schedule.due <= at)
+      .filter((r) => cardState(r.schedule) !== "new" || takesNew(r.deckId))
+      .slice(0, DUE_LIMIT);
+
     return {
-      rows: inDeck.filter((r) => r.schedule.due <= at).slice(0, DUE_LIMIT),
-      next: inDeck.find((r) => r.schedule.due > at)?.schedule.due ?? null,
-      deck: {
-        id: deckId,
-        title: deckTitleOf({ title: latest.sourceTitle, url: latest.sourceUrl }),
-        kind: latest.sourceKind,
-      },
+      rows,
+      next: scope.find((r) => r.schedule.due > at)?.schedule.due ?? null,
+      deck: deckId ? deckInfo(deckId, scope.map((r) => r.card)) : null,
     };
   }
 
@@ -92,10 +96,10 @@ export const cardRoutes = ({ auth, db, now }: RouteDeps) => {
         .orderBy(asc(card.createdAt));
       return c.json({ cards: rows.map(toCardView) }, 200);
     })
-    .get("/due", zValidator("query", z.object({ deck: z.string().max(64).optional() })), async (c) => {
+    .get("/due", zValidator("query", studyDayQuery.extend({ deck: z.string().max(64).optional() })), async (c) => {
       const at = now();
-      const { deck } = c.req.valid("query");
-      const due = deck ? await dueInDeck(c.var.userId, deck, at) : await dueEverywhere(c.var.userId, at);
+      const { deck, tz } = c.req.valid("query");
+      const due = await dueCards(c.var.userId, deck, at, studyDayStart(at, timeZoneOr(tz)));
       if (!due) return c.json({ error: "deck not found" }, 404);
       return c.json(
         {

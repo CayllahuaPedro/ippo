@@ -28,6 +28,8 @@ const client = (...answers: (List | "signed-out" | Error)[]): DeckClient => ({
     if (next instanceof Error) throw next;
     return next;
   }),
+  options: vi.fn(),
+  saveOptions: vi.fn(),
 });
 
 const rowOf = (title: string) => screen.getByRole("link", { name: title }).closest("tr")!;

@@ -181,3 +181,121 @@ describe("GET /cards/due?deck", () => {
     expect(body.deck).toBeNull();
   });
 });
+
+describe("the daily new-card limit", () => {
+  const MINUTE = 60_000;
+
+  async function limited() {
+    const env = await setup();
+    const setLimit = async (deckId: string, newPerDay: number) => {
+      const res = await env.app.request(`/decks/${deckId}/options`, {
+        method: "PUT",
+        headers: { ...authAs(env.alice), "content-type": "application/json" },
+        body: JSON.stringify({ newPerDay, showTimer: false }),
+      });
+      expect(res.status).toBe(200);
+    };
+    const due = async (query: string) => {
+      const res = await env.app.request(`/cards/due?${query}`, { headers: authAs(env.alice) });
+      expect(res.status).toBe(200);
+      return (await res.json()).cards as { id: string; word: string; state: string }[];
+    };
+    const decksIn = async (query: string) =>
+      (await (await env.app.request(`/decks?${query}`, { headers: authAs(env.alice) })).json()).decks as Deck[];
+    return { ...env, setLimit, due, decksIn };
+  }
+
+  it("serves at most the deck's new cards per day", async () => {
+    const { mine, decks, setLimit, due } = await limited();
+    await mine(video("jmdict:1", "猫"));
+    await mine(video("jmdict:2", "犬"));
+    await mine(video("jmdict:3", "鳥"));
+    const [deck] = await decks();
+    await setLimit(deck!.id, 2);
+
+    expect((await due(`deck=${deck!.id}`)).map((c) => c.word)).toEqual(["猫", "犬"]);
+  });
+
+  it("subtracts the new cards already introduced today, and still serves cards in learning", async () => {
+    const { mine, rate, decks, setLimit, due, tick } = await limited();
+    const first = await mine(video("jmdict:1", "猫"));
+    await mine(video("jmdict:2", "犬"));
+    await mine(video("jmdict:3", "鳥"));
+    const [deck] = await decks();
+    await setLimit(deck!.id, 2);
+    await rate(first.id, 1);
+    tick(10 * MINUTE);
+
+    const cards = await due(`deck=${deck!.id}`);
+
+    expect(cards.map((c) => [c.word, c.state])).toEqual([
+      ["犬", "new"],
+      ["猫", "learning"],
+    ]);
+  });
+
+  it("serves no new cards when the limit is zero", async () => {
+    const { mine, decks, setLimit, due } = await limited();
+    await mine(video("jmdict:1", "猫"));
+    const [deck] = await decks();
+    await setLimit(deck!.id, 0);
+
+    expect(await due(`deck=${deck!.id}`)).toEqual([]);
+  });
+
+  it("starts a new day at 04:00 in the learner's time zone", async () => {
+    const { mine, rate, decks, setLimit, due, clock } = await limited();
+    const first = await mine(video("jmdict:1", "猫"));
+    await mine(video("jmdict:2", "犬"));
+    const [deck] = await decks();
+    await setLimit(deck!.id, 1);
+    await rate(first.id, 4);
+    const newOnes = async (query: string) => (await due(query)).filter((c) => c.state === "new").map((c) => c.word);
+
+    clock.at = new Date("2026-12-15T08:00:00Z");
+    expect(await newOnes(`deck=${deck!.id}&tz=America/Lima`)).toEqual([]);
+    expect(await newOnes(`deck=${deck!.id}&tz=UTC`)).toEqual(["犬"]);
+
+    clock.at = new Date("2026-12-15T09:00:00Z");
+    expect(await newOnes(`deck=${deck!.id}&tz=America/Lima`)).toEqual(["犬"]);
+  });
+
+  it("falls back to UTC for a time zone it does not know", async () => {
+    const { mine, rate, decks, setLimit, due, clock } = await limited();
+    const first = await mine(video("jmdict:1", "猫"));
+    await mine(video("jmdict:2", "犬"));
+    const [deck] = await decks();
+    await setLimit(deck!.id, 1);
+    await rate(first.id, 4);
+
+    clock.at = new Date("2026-12-15T04:30:00Z");
+    expect((await due(`deck=${deck!.id}&tz=Mars/Olympus`)).map((c) => c.word)).toEqual(["犬"]);
+  });
+
+  it("applies each deck's own limit when studying every deck", async () => {
+    const { mine, decks, setLimit, due, tick } = await limited();
+    await mine(video("jmdict:1", "猫"));
+    await mine(video("jmdict:2", "犬"));
+    tick(1000);
+    await mine(book("jmdict:3", "吾輩"));
+    await mine(book("jmdict:4", "名前"));
+    const videoDeck = (await decks()).find((d) => d.kind === "youtube")!;
+    await setLimit(videoDeck.id, 1);
+
+    expect((await due("")).map((c) => c.word)).toEqual(["猫", "吾輩", "名前"]);
+  });
+
+  it("counts only the new cards today's limit lets through", async () => {
+    const { mine, rate, decks, setLimit, decksIn } = await limited();
+    const first = await mine(video("jmdict:1", "猫"));
+    await mine(video("jmdict:2", "犬"));
+    await mine(video("jmdict:3", "鳥"));
+    const [deck] = await decks();
+    await setLimit(deck!.id, 2);
+    await rate(first.id, 4);
+
+    const [limitedDeck] = await decksIn("tz=Asia/Tokyo");
+    expect(limitedDeck!.counts).toEqual({ new: 1, learning: 0, due: 0 });
+    expect(limitedDeck!.total).toBe(3);
+  });
+});

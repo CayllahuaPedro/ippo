@@ -22,7 +22,7 @@ function fakeClient(...answers: (DeckList | "signed-out" | Error)[]) {
     if (next instanceof Error) throw next;
     return next;
   });
-  return { decks } satisfies DeckClient;
+  return { decks, options: vi.fn(), saveOptions: vi.fn() } satisfies DeckClient;
 }
 
 describe("useDeckList", () => {

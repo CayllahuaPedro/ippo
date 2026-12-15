@@ -7,13 +7,14 @@ type ReviewCardProps = {
   revealed: boolean;
   progress: number;
   progressText: string;
+  aside?: React.ReactNode;
 };
 
-export function ReviewCard({ card, revealed, progress, progressText }: ReviewCardProps) {
+export function ReviewCard({ card, revealed, progress, progressText, aside }: ReviewCardProps) {
   const { before, match, after } = splitAround(card.sentence, card.word);
 
   return (
-    <article className="flex flex-col overflow-hidden rounded-[var(--radius-panel)] border border-hairline bg-ground">
+    <article className="relative flex flex-col overflow-hidden rounded-[var(--radius-panel)] border border-hairline bg-ground">
       <div
         role="progressbar"
         aria-label="Session progress"
@@ -25,6 +26,8 @@ export function ReviewCard({ card, revealed, progress, progressText }: ReviewCar
       >
         <div className="h-full bg-accent transition-[width] duration-300" style={{ width: `${progress * 100}%` }} />
       </div>
+
+      {aside ? <div className="absolute top-3 right-4 sm:right-5">{aside}</div> : null}
 
       <div className="flex flex-col items-center gap-7 px-5 pt-12 pb-10 text-center sm:px-10 sm:pt-16 sm:pb-12">
         <h2 lang="ja" className="font-jp text-[56px] leading-[1.1] font-medium tracking-[0.01em] sm:text-[72px]">

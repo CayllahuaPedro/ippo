@@ -68,7 +68,11 @@ export type Deck = {
 
 export const deckIdOfCard = (card: { kind: SourceKind; url: string }) => deckIdOf(deckKeyOf(card));
 
-export function decksOf(cards: readonly DeckCard[], at: Date): Deck[] {
+export function decksOf(
+  cards: readonly DeckCard[],
+  at: Date,
+  newAllowance: (deckId: string) => number = () => Infinity,
+): Deck[] {
   const groups = new Map<string, { deck: Deck; latest: DeckCard; next: number }>();
   for (const card of cards) {
     const id = deckIdOfCard(card);
@@ -87,6 +91,7 @@ export function decksOf(cards: readonly DeckCard[], at: Date): Deck[] {
   return [...groups.values()]
     .map(({ deck, latest, next }) => ({
       ...deck,
+      counts: { ...deck.counts, new: Math.min(deck.counts.new, newAllowance(deck.id)) },
       title: deckTitleOf(latest),
       kind: latest.kind,
       nextDueAt: Number.isFinite(next) ? new Date(next).toISOString() : null,
