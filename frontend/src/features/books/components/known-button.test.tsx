@@ -18,6 +18,14 @@ describe("KnownButton", () => {
     expect(screen.getByRole("button", { name: "Mark as unknown" })).toBeTruthy();
   });
 
+  it("draws a check to mark as known and an undo to take it back", () => {
+    const { rerender } = render(<KnownButton state="unknown" onToggle={() => {}} />);
+    const icon = (name: string) => screen.getByRole("button", { name }).querySelector("svg[aria-hidden='true']");
+    expect(icon("Mark as known")?.getAttribute("data-icon")).toBe("check");
+    rerender(<KnownButton state="known" onToggle={() => {}} />);
+    expect(icon("Mark as unknown")?.getAttribute("data-icon")).toBe("undo");
+  });
+
   it("stays out of the way of a word being learned", () => {
     const { container } = render(<KnownButton state="learning" onToggle={() => {}} />);
     expect(container.textContent).toBe("");
