@@ -22,3 +22,19 @@ export type LockedRecommendation = {
   japaneseTitle: string;
   expectedComprehension: number;
 };
+
+export type ResourceKind = "video" | "book" | "audio" | "article";
+
+export type StartHereResource = {
+  id: string;
+  kind: ResourceKind;
+  title: string;
+  japaneseTitle?: string;
+  url: string;
+  creator: string;
+  /** The level in the source's own words. */
+  level: string;
+  note: string;
+  downloadable?: "PDF" | "PDF + audio";
+  status?: "archived" | "partly paid";
+};
