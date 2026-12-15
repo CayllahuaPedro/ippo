@@ -18,7 +18,7 @@ nihon_ml/            # the importable package
 scripts/             # the pipeline, in order
 data/                # git-ignored: raw dumps + derived parquet/csv
 notebooks/           # exploration, error analysis
-tests/               # 25 tests
+tests/
 ```
 
 ## Dev
@@ -26,7 +26,7 @@ tests/               # 25 tests
 ```bash
 python -m venv .venv
 .venv/bin/pip install -e ".[dev]"
-.venv/bin/pytest          # 25 tests, no network, no GPU
+.venv/bin/pytest          # no network, no GPU
 ```
 
 ## Pipeline

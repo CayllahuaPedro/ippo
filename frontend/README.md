@@ -41,7 +41,7 @@ feature cannot then be imported by it without a cycle.
 
 ```bash
 bun run lint:arch   # dependency-cruiser
-bun run check       # typecheck + lint:arch + tests
+bun run check       # typecheck + lint + lint:arch + tests
 ```
 
 [`.dependency-cruiser.cjs`](.dependency-cruiser.cjs) fails the build on: cycles,
