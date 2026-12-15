@@ -21,7 +21,7 @@ export default defineConfig({
     key: EXTENSION_PUBLIC_KEY,
     externally_connectable: { matches: [`${webOrigin}/*`] },
     name: 'Ippo for Chrome',
-    description: 'Japanese furigana, pitch accent colouring and dictionary — fully offline',
+    description: 'Japanese furigana, pitch accent colouring and an offline dictionary; mined cards sync with your Ippo account',
     permissions: ['activeTab', 'storage'],
     host_permissions: ['*://www.youtube.com/*'],
     web_accessible_resources: [
