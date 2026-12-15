@@ -71,7 +71,7 @@ const assets = {
       senses: [{ pos: ['exp', 'prt'], gloss: ['in order to'] }],
     },
   ] as DictEntry[],
-  pitch: { '飼う|かう': 1, 飼う: 1, '食肉目|しょくにくもく': 4 },
+  pitch: { '飼う|かう': 1, 飼う: 1, '食肉目|しょくにくもく': 4, '目|め': 1 },
 };
 const loadAssets = async () => assets;
 const loadPosTags = async () => ({
@@ -215,8 +215,13 @@ describe('handleBackgroundMessage', () => {
     expect(res.accentPos).toBe(4);
     expect(res.entries.map((e) => e.id)).toContain('2');
     expect(res.parts).toEqual([
-      { word: '食肉', reading: 'しょくにく', entries: [expect.objectContaining({ id: '3' })] },
-      { word: '目', reading: 'め', entries: expect.any(Array) },
+      {
+        word: '食肉',
+        reading: 'しょくにく',
+        entries: [expect.objectContaining({ id: '3' })],
+        accentPos: null,
+      },
+      { word: '目', reading: 'め', entries: expect.any(Array), accentPos: 1 },
     ]);
   });
 

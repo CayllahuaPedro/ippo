@@ -42,8 +42,8 @@ describe("toDictionaryEntry", () => {
       id: "jmdict:1",
       lemma: "雪",
       kana: "ゆき",
-      pitchDrop: 1,
-      pitchLabel: "Pitch 2",
+      accent: 2,
+      pitchLabel: "Odaka [2]",
       glosses: ["snow", "snowfall, snow cover", "white hair"],
       state: "learning",
       frequencyRank: null,
@@ -54,9 +54,26 @@ describe("toDictionaryEntry", () => {
 
   it("labels flat and unknown pitch", () => {
     const flat = toDictionaryEntry({ entries: [entry("1")], accentPos: 0, posTags: {} }, word, "jmdict:1", "known");
-    expect(flat).toMatchObject({ pitchDrop: null, pitchLabel: "Heiban" });
+    expect(flat).toMatchObject({ accent: 0, pitchLabel: "Heiban [0]" });
     const unknown = toDictionaryEntry({ entries: [entry("1")], accentPos: null, posTags: {} }, word, "jmdict:1", "known");
-    expect(unknown).toMatchObject({ pitchDrop: null, pitchLabel: "Pitch unknown" });
+    expect(unknown).toMatchObject({ accent: null, pitchLabel: "Pitch unknown" });
+  });
+
+  it("names the pattern from the mora count of the reading", () => {
+    const head = toDictionaryEntry({ entries: [entry("1")], accentPos: 1, posTags: {} }, word, "jmdict:1", "known");
+    expect(head).toMatchObject({ accent: 1, pitchLabel: "Atamadaka [1]" });
+    const otosu = toDictionaryEntry(
+      { entries: [entry("1", { kanji: ["落とす"], kana: ["おとす"] })], accentPos: 2, posTags: {} },
+      { surface: "落とし", basicForm: "落とす", reading: "オトシ" },
+      "jmdict:1",
+      "known",
+    );
+    expect(otosu).toMatchObject({ accent: 2, pitchLabel: "Nakadaka [2]" });
+  });
+
+  it("treats an accent past the end of the word as unknown", () => {
+    const result = toDictionaryEntry({ entries: [entry("1")], accentPos: 5, posTags: {} }, word, "jmdict:1", "known");
+    expect(result).toMatchObject({ accent: null, pitchLabel: "Pitch unknown" });
   });
 
   it("uses the reading from the text when the entry has several", () => {
@@ -84,9 +101,9 @@ describe("toDictionaryEntry", () => {
       accentPos: null,
       posTags: {},
       parts: [
-        { word: "雨", reading: "あめ", entries: [ame] },
-        { word: "が", reading: "が", entries: [ga] },
-        { word: "降る", reading: "ふっ", entries: [furuOld, furuFall] },
+        { word: "雨", reading: "あめ", entries: [ame], accentPos: 1 },
+        { word: "が", reading: "が", entries: [ga], accentPos: null },
+        { word: "降る", reading: "ふっ", entries: [furuOld, furuFall], accentPos: 0 },
       ],
     };
     const expressionWord = { surface: "雨が降っ", basicForm: "雨が降る", reading: "アメガフッ" };
@@ -97,14 +114,30 @@ describe("toDictionaryEntry", () => {
         "jmdict:1184450",
       ]);
       expect(result?.parts).toEqual([
-        { id: "jmdict:1171900", lemma: "雨", kana: "あめ", gloss: "rain" },
-        { id: "jmdict:1184450", lemma: "降る", kana: "ふる", gloss: "to fall" },
+        { id: "jmdict:1171900", lemma: "雨", kana: "あめ", gloss: "rain", accent: 1, pitchLabel: "Atamadaka [1]" },
+        { id: "jmdict:1184450", lemma: "降る", kana: "ふる", gloss: "to fall", accent: 0, pitchLabel: "Heiban [0]" },
       ]);
+    });
+
+    it("gives an expression no pitch of its own", () => {
+      const result = toDictionaryEntry(lookup, expressionWord, "jmdict:2851949", "unknown");
+      expect(result).toMatchObject({ accent: null, pitchLabel: null });
+    });
+
+    it("keeps the pitch of a compound the pitch dictionary knows", () => {
+      const result = toDictionaryEntry({ ...lookup, accentPos: 2 }, expressionWord, "jmdict:2851949", "unknown");
+      expect(result).toMatchObject({ accent: 2, pitchLabel: "Nakadaka [2]" });
     });
 
     it("falls back to each part's first entry when no part was resolved", () => {
       const result = toDictionaryEntry(
-        { ...lookup, parts: [{ word: "雨", reading: "あめ", entries: [ame] }, { word: "x", entries: [] }] },
+        {
+          ...lookup,
+          parts: [
+            { word: "雨", reading: "あめ", entries: [ame], accentPos: null },
+            { word: "x", entries: [], accentPos: null },
+          ],
+        },
         expressionWord,
         "jmdict:2851949",
         "unknown",

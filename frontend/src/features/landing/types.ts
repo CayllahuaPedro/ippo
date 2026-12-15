@@ -53,11 +53,11 @@ export type LandingCopy = {
     };
     entry: {
       derivation: string;
+      senses: string;
       parts: string;
-      cardFront: string;
-      cardBack: string;
       frequencyRank: string;
       addToSrs: string;
+      addToSrsHint: string;
       inSrs: string;
       askTutor: string;
       states: { unknown: string; known: string; learning: string; selected: string };

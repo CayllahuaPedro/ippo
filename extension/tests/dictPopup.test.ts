@@ -31,9 +31,9 @@ describe('renderPopupHtml', () => {
     const html = renderPopupHtml({
       ...data,
       parts: [
-        { word: '食肉', reading: 'しょくにく', entries: [entry] },
-        { word: '目', reading: 'め', entries: [] },
-        { word: '<b>', entries: [] },
+        { word: '食肉', reading: 'しょくにく', entries: [entry], accentPos: null },
+        { word: '目', reading: 'め', entries: [], accentPos: null },
+        { word: '<b>', entries: [], accentPos: null },
       ],
     });
     for (const text of ['Partes', '食肉', 'しょくにく', 'meat', '目']) expect(html).toContain(text);

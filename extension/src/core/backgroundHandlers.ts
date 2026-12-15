@@ -105,6 +105,7 @@ export async function handleBackgroundMessage(
             word: part.basicForm,
             reading,
             entries: partEntries.toSorted((a, b) => matchesReading(a) - matchesReading(b)),
+            accentPos: await getAccent(db, part.basicForm, reading),
           };
         }),
       );

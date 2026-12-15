@@ -1,19 +1,20 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { IconClose } from "@/components/ui/icons";
+import { useEffect, useId, useRef } from "react";
+import { IconChat, IconCheck, IconClose, IconPlus } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
+import { pitchContour } from "../model/pitch";
 import { POPUP_WIDTH } from "../model/popup-position";
 import type { DictionaryEntry, WordState } from "../types";
 import { wordMark } from "./word-marks";
 
 export type WordEntryLabels = {
   derivation: string;
+  senses: string;
   parts: string;
-  cardFront: string;
-  cardBack: string;
   frequencyRank: string;
   addToSrs: string;
+  addToSrsHint: string;
   inSrs: string;
   askTutor: string;
   states: Record<WordState, string>;
@@ -21,11 +22,11 @@ export type WordEntryLabels = {
 
 export const wordEntryLabels: WordEntryLabels = {
   derivation: "From the form in the text to the dictionary form",
+  senses: "Meanings",
   parts: "Parts",
-  cardFront: "Card front",
-  cardBack: "back: gloss and this sentence",
   frequencyRank: "frequency rank",
   addToSrs: "Add to SRS",
+  addToSrsHint: "Saves this word with the sentence you are reading",
   inSrs: "In your SRS",
   askTutor: "Ask the tutor",
   states: { unknown: "unknown", known: "known", learning: "learning", selected: "selected" },
@@ -41,6 +42,11 @@ type WordEntryProps = {
   labels?: Partial<WordEntryLabels>;
 };
 
+const tag = "rounded-[4px] border border-hairline px-1.5 py-0.5 text-[13px] leading-[1.35]";
+
+const actionButton =
+  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-control)] border px-5 py-2.5 text-[15px] whitespace-nowrap transition-colors";
+
 /** The dictionary entry itself. It is placed by a popup beside the word on a
  *  desktop and by a sheet on a phone, but reads the same in both. */
 export function WordEntry({
@@ -52,52 +58,70 @@ export function WordEntry({
   labels,
 }: WordEntryProps) {
   const text = { ...wordEntryLabels, ...labels };
+  const hintId = useId();
 
   return (
     <>
-      <div className="pr-8">
+      <div className="flex flex-col gap-2 pr-8">
         <h2 lang="ja" className="font-jp text-[34px] leading-[1.15] font-medium">
           {entry.lemma}
         </h2>
-        <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2 text-[15px] text-muted">
-          <PitchReading kana={entry.kana} drop={entry.pitchDrop} />
-          <span aria-hidden>·</span>
-          <span>{entry.pitchLabel}</span>
-          <span aria-hidden>·</span>
-          <span className={cn("text-ink", wordMark[entry.state])}>{text.states[entry.state]}</span>
+        <PitchReading kana={entry.kana} accent={entry.accent} className="text-[17px] text-ink" />
+        <p className="m-0 flex flex-wrap items-center gap-1.5">
+          {entry.pitchLabel === null ? null : <span className={cn(tag, "text-muted")}>{entry.pitchLabel}</span>}
+          <span className={cn(tag, "text-ink")}>
+            <span className={wordMark[entry.state]}>{text.states[entry.state]}</span>
+          </span>
+          {entry.frequencyRank === null ? null : (
+            <span className="px-0.5 text-[13px] text-muted tabular-nums">
+              {text.frequencyRank} {entry.frequencyRank.toLocaleString()}
+            </span>
+          )}
         </p>
+        {entry.derivation.length > 1 ? (
+          <ol
+            lang="ja"
+            aria-label={text.derivation}
+            className="m-0 flex list-none flex-wrap items-center gap-x-2 gap-y-1 p-0 font-jp text-[15px] text-muted"
+          >
+            {entry.derivation.map((step, index) => {
+              const isLemma = index === entry.derivation.length - 1;
+              return (
+                <li key={step} className="flex items-center gap-2">
+                  <span className={cn(isLemma && "text-ink")}>{step}</span>
+                  {isLemma ? null : <span aria-hidden>→</span>}
+                </li>
+              );
+            })}
+          </ol>
+        ) : null}
       </div>
 
-      <p className="text-[17px] leading-[1.5]">{entry.glosses.join("; ")}</p>
-
-      {entry.derivation.length > 1 ? (
-        <ol
-          lang="ja"
-          aria-label={text.derivation}
-          className="m-0 flex list-none flex-wrap items-center gap-x-2 gap-y-1 p-0 font-jp text-[16px] text-muted"
-        >
-          {entry.derivation.map((step, index) => {
-            const isLemma = index === entry.derivation.length - 1;
-            return (
-              <li key={step} className="flex items-center gap-2">
-                <span className={cn(isLemma && "font-medium text-ink")}>{step}</span>
-                {isLemma ? null : <span aria-hidden>→</span>}
-              </li>
-            );
-          })}
-        </ol>
-      ) : null}
+      <ol
+        aria-label={text.senses}
+        className={cn(
+          "m-0 space-y-1 text-[16px] leading-[1.45]",
+          entry.glosses.length > 1 ? "list-decimal pl-5 marker:text-[14px] marker:text-muted" : "list-none p-0",
+        )}
+      >
+        {entry.glosses.map((gloss, index) => (
+          <li key={index} className="pl-1">
+            {gloss}
+          </li>
+        ))}
+      </ol>
 
       {entry.parts ? (
-        <ul aria-label={text.parts} className="m-0 flex list-none flex-col gap-1.5 border-t border-hairline p-0 pt-4">
+        <ul aria-label={text.parts} className="m-0 flex list-none flex-col gap-2 border-t border-hairline p-0 pt-4">
           {entry.parts.map((part) => (
             <li key={part.id} className="flex items-baseline gap-2 text-[15px]">
-              <span lang="ja" className="font-jp text-ink">
+              <span lang="ja" className="font-jp text-[16px] text-ink">
                 {part.lemma}
               </span>
-              <span lang="ja" className="font-jp text-[14px] text-muted">
-                {part.kana}
-              </span>
+              <PitchReading kana={part.kana} accent={part.accent ?? null} className="text-[14px] text-muted" />
+              {part.pitchLabel ? (
+                <span className="text-[12px] whitespace-nowrap text-muted">{part.pitchLabel}</span>
+              ) : null}
               <span className="min-w-0 truncate text-muted">{part.gloss}</span>
             </li>
           ))}
@@ -134,36 +158,32 @@ export function WordEntry({
         </div>
       ) : null}
 
-      <div className="flex flex-col gap-3 border-t border-hairline pt-4">
-        <p className="text-[14px] text-muted">
-          {text.cardFront}{" "}
-          <span lang="ja" className="font-jp text-ink">
-            {entry.lemma}
-          </span>{" "}
-          · {text.cardBack}
-          {entry.frequencyRank === null ? null : (
-            <>
-              {" "}· {text.frequencyRank}{" "}
-              <span className="tabular-nums">{entry.frequencyRank.toLocaleString()}</span>
-            </>
-          )}
-        </p>
-
+      <div className="border-t border-hairline pt-4">
         {actions ?? (
           <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
               onClick={() => onAddToSrs?.(entry)}
               disabled={added}
-              className="flex-1 cursor-pointer rounded-[var(--radius-control)] border border-accent bg-accent px-5 py-2.5 text-center text-[15px] whitespace-nowrap text-on-accent transition-colors hover:bg-accent-hover disabled:cursor-default disabled:border-hairline disabled:bg-wash disabled:text-muted"
+              aria-describedby={hintId}
+              title={text.addToSrsHint}
+              className={cn(
+                actionButton,
+                "flex-1 border-accent bg-accent text-on-accent hover:bg-accent-hover disabled:cursor-default disabled:border-hairline disabled:bg-wash disabled:text-muted",
+              )}
             >
+              {added ? <IconCheck className="h-[18px] w-[18px]" /> : <IconPlus className="h-[18px] w-[18px]" />}
               {added ? text.inSrs : text.addToSrs}
             </button>
+            <span id={hintId} className="sr-only">
+              {text.addToSrsHint}
+            </span>
             <button
               type="button"
               onClick={() => onAskTutor?.(entry)}
-              className="cursor-pointer rounded-[var(--radius-control)] border border-accent bg-ground px-5 py-2.5 text-[15px] whitespace-nowrap text-accent transition-colors hover:bg-tint"
+              className={cn(actionButton, "border-accent bg-ground text-accent hover:bg-tint")}
             >
+              <IconChat className="h-[18px] w-[18px]" />
               {text.askTutor}
             </button>
           </div>
@@ -217,18 +237,37 @@ export function WordPopup({ position, onClose, ...entryProps }: WordPopupProps) 
   );
 }
 
-/** Draws the pitch contour: mora stay high through the drop, then fall. */
-function PitchReading({ kana, drop }: { kana: string; drop: number | null }) {
-  const mora = Array.from(kana);
+/** Draws the pitch contour per mora: an overline over the high stretch and a tick where it drops. */
+function PitchReading({
+  kana,
+  accent,
+  className,
+}: {
+  kana: string;
+  accent: number | null;
+  className?: string;
+}) {
+  if (accent === null) {
+    return (
+      <span lang="ja" className={cn("font-jp", className)}>
+        {kana}
+      </span>
+    );
+  }
 
   return (
-    <span lang="ja" className="font-jp text-[16px] text-ink">
-      {mora.map((character, index) => (
+    <span lang="ja" className={cn("inline-flex font-jp", className)}>
+      {pitchContour(kana, accent).map(({ mora, high, drop }, index) => (
         <span
           key={index}
-          className={drop !== null && index === drop ? "border-t-2 border-ink pt-px" : undefined}
+          data-mora={drop ? "drop" : high ? "high" : "low"}
+          className={cn(
+            "relative border-t-[1.5px] pt-[2px]",
+            high ? "border-current" : "border-transparent",
+            drop && "after:absolute after:-top-[1.5px] after:right-0 after:h-[0.55em] after:w-[1.5px] after:bg-current after:content-['']",
+          )}
         >
-          {character}
+          {mora}
         </span>
       ))}
     </span>

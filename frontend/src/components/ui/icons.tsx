@@ -93,3 +93,28 @@ export function IconBookAdd({ className }: IconProps) {
     </svg>
   );
 }
+
+export function IconPlus({ className }: IconProps) {
+  return (
+    <svg aria-hidden data-icon="plus" viewBox="0 0 20 20" className={className} {...stroke}>
+      <path d="M10 4.5v11M4.5 10h11" />
+    </svg>
+  );
+}
+
+export function IconCheck({ className }: IconProps) {
+  return (
+    <svg aria-hidden data-icon="check" viewBox="0 0 20 20" className={className} {...stroke}>
+      <path d="M4.5 10.5l3.5 3.5 7.5-8" />
+    </svg>
+  );
+}
+
+export function IconUndo({ className }: IconProps) {
+  return (
+    <svg aria-hidden data-icon="undo" viewBox="0 0 20 20" className={className} {...stroke}>
+      <path d="M7.5 5 4 8.5 7.5 12" />
+      <path d="M4 8.5h7.5a4.25 4.25 0 0 1 0 8.5H9" />
+    </svg>
+  );
+}
