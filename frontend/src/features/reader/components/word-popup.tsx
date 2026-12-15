@@ -73,7 +73,7 @@ export function WordEntry({
             <span className={wordMark[entry.state]}>{text.states[entry.state]}</span>
           </span>
           {entry.frequencyRank === null ? null : (
-            <span className="ml-1 text-[13px] text-muted tabular-nums">
+            <span className="px-0.5 text-[13px] text-muted tabular-nums">
               {text.frequencyRank} {entry.frequencyRank.toLocaleString()}
             </span>
           )}
@@ -100,7 +100,7 @@ export function WordEntry({
       <ol
         aria-label={text.senses}
         className={cn(
-          "m-0 flex flex-col gap-1 text-[16px] leading-[1.45]",
+          "m-0 space-y-1 text-[16px] leading-[1.45]",
           entry.glosses.length > 1 ? "list-decimal pl-5 marker:text-[14px] marker:text-muted" : "list-none p-0",
         )}
       >

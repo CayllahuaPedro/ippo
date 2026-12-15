@@ -19,7 +19,7 @@ export function ChromeSnippet({ entry, copy }: ChromeSnippetProps) {
           ゆきが降る朝は、特に布団から出たくない。
         </p>
       </div>
-      <div className="rounded-[var(--radius-panel)] border border-hairline bg-ground px-4 py-3">
+      <div className="flex flex-col gap-4 rounded-[var(--radius-panel)] border border-hairline bg-ground px-4 py-3">
         <WordEntry
           entry={entry}
           labels={wordEntryLabelsFrom(copy)}
