@@ -1,23 +1,21 @@
 import type { LookupResult, PartResult } from "ippo-extension/core/messages";
 import { katakanaToHiragana } from "ippo-extension/core/kana";
 import type { DictEntry } from "ippo-extension/core/types";
-import type { DictionaryEntry, EntryPart, WordQuery, WordState } from "@/features/reader";
+import { pitchName, type DictionaryEntry, type EntryPart, type WordQuery, type WordState } from "@/features/reader";
 
 const GLOSS_SENSES = 3;
 const ITEM_PREFIX = "jmdict:";
 
-type Pitch = { pitchDrop: number | null; pitchLabel: string };
+type Pitch = { accent: number; pitchLabel: string };
 
-function knownPitch(accentPos: number | null): Pitch | null {
-  if (accentPos === null || accentPos < 0) return null;
-  if (accentPos === 0) return { pitchDrop: null, pitchLabel: "Heiban" };
-  return { pitchDrop: accentPos - 1, pitchLabel: `Pitch ${accentPos}` };
+function knownPitch(kana: string, accentPos: number | null): Pitch | null {
+  const name = accentPos === null ? null : pitchName(kana, accentPos);
+  return accentPos === null || name === null ? null : { accent: accentPos, pitchLabel: name };
 }
 
-const pitch = (accentPos: number | null): Pitch =>
-  knownPitch(accentPos) ?? { pitchDrop: null, pitchLabel: "Pitch unknown" };
+const UNKNOWN_PITCH = { accent: null, pitchLabel: "Pitch unknown" };
 
-const NO_PITCH = { pitchDrop: null, pitchLabel: null };
+const NO_PITCH = { accent: null, pitchLabel: null };
 
 function lemmaOf(entry: DictEntry, word: WordQuery): string {
   return entry.kanji.includes(word.basicForm) || entry.kana.includes(word.basicForm)
@@ -35,12 +33,13 @@ function partEntry(part: PartResult, partIds?: string[]): EntryPart | null {
     ? part.entries.find((e) => partIds.includes(`${ITEM_PREFIX}${e.id}`))
     : part.entries[0];
   if (!entry) return null;
+  const kana = entry.kana.find((k) => k === part.reading) ?? entry.kana[0] ?? "";
   return {
     id: `${ITEM_PREFIX}${entry.id}`,
     lemma: entry.kanji.includes(part.word) || entry.kana.includes(part.word) ? part.word : (entry.kanji[0] ?? entry.kana[0]),
-    kana: entry.kana.find((kana) => kana === part.reading) ?? entry.kana[0] ?? "",
+    kana,
     gloss: entry.senses[0]?.gloss[0] ?? "",
-    ...knownPitch(part.accentPos),
+    ...knownPitch(kana, part.accentPos),
   };
 }
 
@@ -61,11 +60,12 @@ export function toDictionaryEntry(
   if (!entry) return null;
   const lemma = lemmaOf(entry, word);
   const parts = partsOf(lookup, partIds);
+  const kana = kanaOf(entry, word);
   return {
     id: `${ITEM_PREFIX}${entry.id}`,
     lemma,
-    kana: kanaOf(entry, word),
-    ...(knownPitch(lookup.accentPos) ?? (parts.length > 0 ? NO_PITCH : pitch(lookup.accentPos))),
+    kana,
+    ...(knownPitch(kana, lookup.accentPos) ?? (parts.length > 0 ? NO_PITCH : UNKNOWN_PITCH)),
     glosses: entry.senses.slice(0, GLOSS_SENSES).map((sense) => sense.gloss.join(", ")),
     state,
     frequencyRank: null,

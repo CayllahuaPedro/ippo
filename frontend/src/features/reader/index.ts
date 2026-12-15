@@ -17,6 +17,7 @@ export {
 export { WordLegend } from "./components/word-legend";
 export { wordMark } from "./components/word-marks";
 export { type ReaderSettings, useReaderSettings } from "./hooks/use-reader-settings";
+export { pitchContour, pitchName, type MoraPitch } from "./model/pitch";
 export { POPUP_WIDTH, popupPosition } from "./model/popup-position";
 export { stepTextSize, TEXT_SIZES, textScale, textSizeStep } from "./model/text-size";
 export { parseTokens } from "./model/tokenize";

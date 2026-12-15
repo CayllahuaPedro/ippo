@@ -70,8 +70,8 @@ export type DictionaryEntry = {
   id: string;
   lemma: string;
   kana: string;
-  /** 0-indexed mora that carries the downstep, or null for heiban. */
-  pitchDrop: number | null;
+  /** Mora after which the pitch drops, 0 for heiban; null when unknown or for an expression. */
+  accent: number | null;
   /** Null for an expression: a phrase has no accent of its own, each part keeps its own. */
   pitchLabel: string | null;
   glosses: string[];
@@ -90,7 +90,7 @@ export type EntryPart = {
   kana: string;
   gloss: string;
   /** Present only when the pitch dictionary knows the part. */
-  pitchDrop?: number | null;
+  accent?: number;
   pitchLabel?: string;
 };
 

@@ -53,7 +53,6 @@ export const snippetFixtures: Record<Locale, SnippetFixture> = {
     },
     entry: {
       ...dictionary.yuki,
-      pitchLabel: "Acento 2",
       glosses: ["nieve"],
       kanji: {
         character: "雪",
