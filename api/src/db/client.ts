@@ -1,26 +1,30 @@
-import { SQL } from "bun";
-import { PGlite } from "@electric-sql/pglite";
+import { Pool as NeonPool } from "@neondatabase/serverless";
 import { sql } from "drizzle-orm";
-import {
-  drizzle as drizzleBunSql,
-  type BunSQLDatabase,
-} from "drizzle-orm/bun-sql";
-import {
-  drizzle as drizzlePglite,
-  type PgliteDatabase,
-} from "drizzle-orm/pglite";
-import { migrate } from "drizzle-orm/pglite/migrator";
+import { drizzle as drizzleNeon, type NeonDatabase } from "drizzle-orm/neon-serverless";
+import { drizzle as drizzleNodePg, type NodePgDatabase } from "drizzle-orm/node-postgres";
+import type { PgliteDatabase } from "drizzle-orm/pglite";
+import { Pool } from "pg";
 import * as schema from "./schema";
 
-const createServerDb = (url: string) => {
-  return drizzleBunSql({ client: new SQL(url), schema });
+export type DatabaseDriver = "neon" | "node-postgres";
+
+export const databaseDriverFor = (url: string): DatabaseDriver =>
+  new URL(url).hostname.endsWith(".neon.tech") ? "neon" : "node-postgres";
+
+const logIdleConnectionError = (error: Error) => {
+  console.error("[api] idle database connection failed", error);
 };
 
-async function createTestDb(): Promise<Database> {
-  const db = drizzlePglite({ client: new PGlite(), schema });
-  await migrate(db, { migrationsFolder: MIGRATIONS_FOLDER });
-  return db;
-}
+const createServerDb = (url: string) => {
+  if (databaseDriverFor(url) === "neon") {
+    const pool = new NeonPool({ connectionString: url });
+    pool.on("error", logIdleConnectionError);
+    return drizzleNeon({ client: pool, schema });
+  }
+  const pool = new Pool({ connectionString: url });
+  pool.on("error", logIdleConnectionError);
+  return drizzleNodePg({ client: pool, schema });
+};
 
 export async function isDatabaseReachable(db: Database): Promise<boolean> {
   try {
@@ -32,7 +36,9 @@ export async function isDatabaseReachable(db: Database): Promise<boolean> {
   }
 }
 
-export type Database = BunSQLDatabase<typeof schema> | PgliteDatabase<typeof schema>;
-export const MIGRATIONS_FOLDER = new URL("../../drizzle", import.meta.url).pathname;
+export type Database =
+  | NeonDatabase<typeof schema>
+  | NodePgDatabase<typeof schema>
+  | PgliteDatabase<typeof schema>;
 
-export { createServerDb, createTestDb };
+export { createServerDb };
