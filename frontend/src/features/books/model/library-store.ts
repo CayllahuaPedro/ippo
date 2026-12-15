@@ -1,4 +1,5 @@
 import type { Book, ParsedBook, ReadingPosition, StoredChapter, StoredCover } from "../types";
+import { done, request } from "./idb";
 
 const DB_NAME = "ippo-library";
 const DB_VERSION = 1;
@@ -23,21 +24,6 @@ type LibraryOptions = {
   newId?: () => string;
   now?: () => number;
 };
-
-function request<T>(req: IDBRequest<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-}
-
-function done(tx: IDBTransaction): Promise<void> {
-  return new Promise((resolve, reject) => {
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error ?? new Error("transaction aborted"));
-  });
-}
 
 function open(factory: IDBFactory, name: string): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {

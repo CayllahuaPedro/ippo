@@ -23,6 +23,11 @@ describe("plainParagraph", () => {
   });
 });
 
+const words = ({ known = [], deck = [] }: { known?: string[]; deck?: string[] } = {}) => ({
+  known: new Set(known),
+  deck: new Set(deck),
+});
+
 describe("analysedParagraph", () => {
   const tokens = [
     token("猫", { ruby: "ねこ", reading: "ねこ", item: { itemId: "jmdict:1467640", ambiguous: false } }),
@@ -31,12 +36,13 @@ describe("analysedParagraph", () => {
   ];
 
   it("turns tracked words into lookups with ruby and offsets", () => {
-    const paragraph = analysedParagraph(0, tokens, new Set());
+    const paragraph = analysedParagraph(0, tokens, words());
     expect(paragraph.id).toBe("p0");
     expect(paragraph.tokens[0]).toEqual({
       id: "t0",
       segments: [{ base: "猫", reading: "ねこ" }],
       entryId: "jmdict:1467640",
+      state: "unknown",
       word: { surface: "猫", basicForm: "猫", reading: "ネコ" },
       start: 0,
     });
@@ -48,13 +54,19 @@ describe("analysedParagraph", () => {
   });
 
   it("leaves untracked tokens as plain text", () => {
-    expect(analysedParagraph(0, tokens, new Set()).tokens[1]).toEqual({ id: "t1", segments: [{ base: "が" }], start: 1 });
+    expect(analysedParagraph(0, tokens, words()).tokens[1]).toEqual({ id: "t1", segments: [{ base: "が" }], start: 1 });
   });
 
-  it("marks words already in the deck as learning", () => {
-    const paragraph = analysedParagraph(0, tokens, new Set(["jmdict:1"]));
-    expect(paragraph.tokens[0].state).toBeUndefined();
+  it("marks words already in the deck as learning and the rest as unknown", () => {
+    const paragraph = analysedParagraph(0, tokens, words({ deck: ["jmdict:1"] }));
+    expect(paragraph.tokens[0].state).toBe("unknown");
     expect(paragraph.tokens[2].state).toBe("learning");
+  });
+
+  it("marks words the learner knows as known", () => {
+    const paragraph = analysedParagraph(0, tokens, words({ known: ["jmdict:1467640"] }));
+    expect(paragraph.tokens[0].state).toBe("known");
+    expect(paragraph.tokens[1].state).toBeUndefined();
   });
 
   it("keeps compound parts for the lookup", () => {
@@ -64,7 +76,7 @@ describe("analysedParagraph", () => {
       parts: [{ surface: "東京", basicForm: "東京", reading: "トウキョウ" }, { surface: "駅", basicForm: "駅", reading: "エキ" }],
       item: { itemId: "jmdict:2", ambiguous: false },
     });
-    expect(analysedParagraph(0, [compound], new Set()).tokens[0].word?.parts).toHaveLength(2);
+    expect(analysedParagraph(0, [compound], words()).tokens[0].word?.parts).toHaveLength(2);
   });
 });
 

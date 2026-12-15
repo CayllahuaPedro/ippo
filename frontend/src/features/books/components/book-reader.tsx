@@ -18,6 +18,7 @@ import { useBook } from "../hooks/use-book";
 import { useChapterAnalysis } from "../hooks/use-chapter-analysis";
 import { useDeck } from "../hooks/use-deck";
 import { useFlash } from "../hooks/use-flash";
+import { useKnownWords } from "../hooks/use-known-words";
 import { useReaderLoader } from "../hooks/use-reader-loader";
 import { useReadingPosition } from "../hooks/use-reading-position";
 import { useWordEntry } from "../hooks/use-word-entry";
@@ -49,6 +50,7 @@ export function BookReader({ bookId }: { bookId: string }) {
   const texts = useMemo(() => chapter?.paragraphs ?? null, [chapter]);
   const analysis = useChapterAnalysis(texts, startParagraph);
   const { deck, signedOut, add } = useDeck();
+  const { known } = useKnownWords();
 
   const awaitingAnalysis = analysis.status === "loading" || analysis.status === "analysing";
   const paragraphs = useMemo(
@@ -56,10 +58,10 @@ export function BookReader({ bookId }: { bookId: string }) {
       (texts ?? []).map((text, index) => {
         const tokens = analysis.tokens[index];
         return tokens
-          ? analysedParagraph(index, tokens, deck)
+          ? analysedParagraph(index, tokens, { known, deck })
           : plainParagraph(index, text, awaitingAnalysis);
       }),
-    [texts, analysis.tokens, deck, awaitingAnalysis],
+    [texts, analysis.tokens, known, deck, awaitingAnalysis],
   );
   const loader = useReaderLoader({
     analysis: analysis.status,
@@ -92,6 +94,7 @@ export function BookReader({ bookId }: { bookId: string }) {
     chapter: chapterIndex,
     paragraphs: texts ?? [],
     deck,
+    known,
     onMined: add,
   });
 

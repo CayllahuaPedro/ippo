@@ -2,6 +2,7 @@ import type { RenderToken } from "ippo-extension/core/annotate";
 import { hiraganaToKatakana } from "ippo-extension/core/kana";
 import type { Paragraph, Token, WordQuery } from "@/features/reader";
 import { rubySegments } from "./ruby";
+import { type WordSets, wordState } from "./word-state";
 
 export const paragraphId = (index: number) => `p${index}`;
 
@@ -22,7 +23,7 @@ function wordOf(token: RenderToken): WordQuery {
   };
 }
 
-export function analysedParagraph(index: number, tokens: RenderToken[], deck: ReadonlySet<string>): Paragraph {
+export function analysedParagraph(index: number, tokens: RenderToken[], { known, deck }: WordSets): Paragraph {
   let start = 0;
   return {
     id: paragraphId(index),
@@ -35,7 +36,7 @@ export function analysedParagraph(index: number, tokens: RenderToken[], deck: Re
         id: `t${i}`,
         segments: rubySegments(token.surface, token.ruby),
         entryId: itemId,
-        ...(deck.has(itemId) && { state: "learning" as const }),
+        state: wordState(itemId, known, deck),
         word: wordOf(token),
         start: at,
       };
