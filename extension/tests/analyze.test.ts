@@ -15,6 +15,7 @@ function makeDeps(overrides: Partial<AnalyzeDeps> = {}): AnalyzeDeps {
   return {
     tokenize: async () => compoundTokens,
     findCompounds: async () => ({ 食肉目: 'しょくにくもく' }),
+    findExpressions: async () => ({}),
     annotate: async () => ({ accents: [4, null] }),
     baseReadings: async (t) => (t.reading ? [t.reading] : []),
     resolveItems: async (queries) => queries.map(() => null),
@@ -77,6 +78,54 @@ describe('analyzeText', () => {
     expect(warn).toHaveBeenCalledWith('[ippo] compound lookup failed, annotating unmerged', error);
     expect(annotated[0].map((t) => t.surface)).toEqual(['食肉', '目', 'の']);
     expect(out.map((t) => t.surface)).toEqual(['食肉', '目', 'の']);
+  });
+
+  describe('expressions', () => {
+    const ima: JpToken = { surface: '今', basicForm: '今', reading: 'イマ', pos: '名詞', posDetail: '副詞可能' };
+    const shika: JpToken = { surface: 'しか', basicForm: 'しか', reading: 'シカ', pos: '助詞', posDetail: '係助詞' };
+    const nai: JpToken = { surface: 'ない', basicForm: 'ない', reading: 'ナイ', pos: '助動詞', posDetail: '*' };
+    const shikanaiRef: ItemRef = { itemId: 'jmdict:2026790', ambiguous: false };
+
+    it('merges an expression and resolves it as one item', async () => {
+      const findExpressions = vi.fn(async () => ({ しかない: 'しかない' }));
+      const queries: ItemQuery[][] = [];
+      const out = await analyzeText(
+        '今しかない',
+        makeDeps({
+          tokenize: async () => [ima, shika, nai],
+          findCompounds: async () => ({}),
+          findExpressions,
+          annotate: async () => ({ accents: [1, null] }),
+          resolveItems: async (q) => {
+            queries.push(q);
+            return q.map((query) => (query.basicForm === 'しかない' ? shikanaiRef : null));
+          },
+        }),
+      );
+      expect(findExpressions).toHaveBeenCalledWith(expect.arrayContaining(['しかない']));
+      expect(out.map((t) => t.surface)).toEqual(['今', 'しかない']);
+      expect(queries[0].map((q) => q.basicForm)).toEqual(['今', 'しかない']);
+      expect(out[1].item).toEqual(shikanaiRef);
+      expect(out[1].parts?.map((p) => p.surface)).toEqual(['しか', 'ない']);
+    });
+
+    it('annotates unmerged and warns when the expression lookup fails', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const error = new Error('boom');
+      const out = await analyzeText(
+        '今しかない',
+        makeDeps({
+          tokenize: async () => [ima, shika, nai],
+          findCompounds: async () => ({}),
+          findExpressions: async () => {
+            throw error;
+          },
+          annotate: async () => ({ accents: [1, null, null] }),
+        }),
+      );
+      expect(warn).toHaveBeenCalledWith('[ippo] expression lookup failed, annotating unmerged', error);
+      expect(out.map((t) => t.surface)).toEqual(['今', 'しか', 'ない']);
+    });
   });
 
   describe('item resolution', () => {

@@ -20,6 +20,7 @@ export type Msg =
 export interface AnnotateResult { accents: (number | null)[] }
 export interface ResolveItemsResult { items: (ItemRef | null)[] }
 export interface FindCompoundsResult { found: Record<string, string> }
+export type FindExpressionsResult = FindCompoundsResult;
 export interface PartResult {
   word: string;
   reading?: string;

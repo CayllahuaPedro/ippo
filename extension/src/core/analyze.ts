@@ -1,5 +1,6 @@
 import { buildRenderTokens, type RenderToken } from './annotate';
 import { compoundCandidates, mergeCompounds } from './compounds';
+import { expressionCandidates, mergeExpressions } from './expressions';
 import { isTrackable, type ItemQuery, type ItemRef } from './item';
 import type { AnnotateResult, TokenQuery } from './messages';
 import type { JpToken } from './tokenizer';
@@ -7,23 +8,35 @@ import type { JpToken } from './tokenizer';
 export interface AnalyzeDeps {
   tokenize(text: string): Promise<JpToken[]>;
   findCompounds(forms: string[]): Promise<Record<string, string>>;
+  findExpressions(forms: string[]): Promise<Record<string, string>>;
   annotate(tokens: TokenQuery[]): Promise<AnnotateResult>;
   baseReadings(token: JpToken): Promise<string[]>;
   resolveItems(queries: ItemQuery[]): Promise<(ItemRef | null)[]>;
 }
 
-async function findCompoundsSafely(
-  tokens: JpToken[],
-  deps: AnalyzeDeps,
+async function findSafely(
+  candidates: string[],
+  find: (forms: string[]) => Promise<Record<string, string>>,
+  kind: string,
 ): Promise<Record<string, string>> {
-  const candidates = compoundCandidates(tokens);
   if (candidates.length === 0) return {};
   try {
-    return await deps.findCompounds(candidates);
+    return await find(candidates);
   } catch (error) {
-    console.warn('[ippo] compound lookup failed, annotating unmerged', error);
+    console.warn(`[ippo] ${kind} lookup failed, annotating unmerged`, error);
     return {};
   }
+}
+
+async function mergeLookups(tokens: JpToken[], deps: AnalyzeDeps): Promise<JpToken[]> {
+  const compounds = mergeCompounds(
+    tokens,
+    await findSafely(compoundCandidates(tokens), deps.findCompounds, 'compound'),
+  );
+  return mergeExpressions(
+    compounds,
+    await findSafely(expressionCandidates(compounds), deps.findExpressions, 'expression'),
+  );
 }
 
 async function resolveTrackableItems(
@@ -57,7 +70,7 @@ export async function analyzeText(
   deps: AnalyzeDeps,
 ): Promise<RenderToken[]> {
   const tokens = await deps.tokenize(text);
-  const merged = mergeCompounds(tokens, await findCompoundsSafely(tokens, deps));
+  const merged = await mergeLookups(tokens, deps);
   const { accents } = await deps.annotate(
     merged.map((t) => ({
       basicForm: t.basicForm,
