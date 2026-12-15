@@ -8,12 +8,12 @@ export function createApiClient(
   options?: ClientRequestOptions,
   getToken?: TokenSource,
 ) {
-  if (!getToken) return hc<AppType>(baseUrl, options);
+  if (!getToken) return hc<AppType>(baseUrl, options).api;
   return hc<AppType>(baseUrl, {
     ...options,
     headers: async (): Promise<Record<string, string>> => {
       const token = await getToken();
       return token ? { Authorization: `Bearer ${token}` } : {};
     },
-  });
+  }).api;
 }

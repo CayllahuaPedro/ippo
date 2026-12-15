@@ -75,7 +75,7 @@ describe('mineCard', () => {
     await saveSessionToken('tok-1');
     const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const req = new Request(input, init);
-      expect(req.url).toBe('http://api.test/cards');
+      expect(req.url).toBe('http://api.test/api/cards');
       expect(req.method).toBe('POST');
       expect(req.headers.get('authorization')).toBe('Bearer tok-1');
       expect(await req.json()).toEqual(request);
@@ -118,7 +118,7 @@ describe('cardStatus', () => {
     await saveSessionToken('tok-1');
     const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = new URL(new Request(input, init).url);
-      expect(url.pathname).toBe('/cards');
+      expect(url.pathname).toBe('/api/cards');
       expect(url.searchParams.get('itemId')).toBe('jmdict:1467640');
       return Response.json({ cards: [card] });
     });

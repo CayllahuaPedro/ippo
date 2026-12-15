@@ -19,7 +19,7 @@ describe("createReviewClient", () => {
   it("loads due cards with the session cookie", async () => {
     const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const req = requestOf(input, init);
-      expect(req.url).toBe("http://api.test/cards/due");
+      expect(req.url).toBe("http://api.test/api/cards/due");
       expect(init?.credentials).toBe("include");
       return Response.json({ cards: [card], nextDueAt: null });
     });
@@ -41,7 +41,7 @@ describe("createReviewClient", () => {
   it("posts a rating for a card", async () => {
     const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const req = requestOf(input, init);
-      expect(req.url).toBe("http://api.test/reviews");
+      expect(req.url).toBe("http://api.test/api/reviews");
       expect(req.method).toBe("POST");
       expect(await req.json()).toEqual({ cardId: "c1", rating: 3 });
       return Response.json({ schedule: {} }, { status: 201 });

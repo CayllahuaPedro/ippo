@@ -18,7 +18,7 @@ const asRequest = (input: RequestInfo | URL, init?: RequestInit) => new Request(
 describe("createCardClient", () => {
   it("checks whether a word is already in the deck with the session cookie", async () => {
     const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      expect(asRequest(input, init).url).toBe("http://api.test/cards?itemId=jmdict%3A1");
+      expect(asRequest(input, init).url).toBe("http://api.test/api/cards?itemId=jmdict%3A1");
       expect(init?.credentials).toBe("include");
       return json({ cards: [{ id: "c1" }] });
     });
@@ -46,7 +46,7 @@ describe("createCardClient", () => {
     const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const req = asRequest(input, init);
       expect(req.method).toBe("POST");
-      expect(req.url).toBe("http://api.test/cards");
+      expect(req.url).toBe("http://api.test/api/cards");
       expect(await req.json()).toEqual(request);
       return json({ card: {} }, 201);
     });

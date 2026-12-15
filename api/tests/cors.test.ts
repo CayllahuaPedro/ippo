@@ -7,20 +7,20 @@ const EXTENSION = "chrome-extension://abcdefghijklmnop";
 describe("CORS", () => {
   it.each([WEB, EXTENSION])("lets %s read responses, with credentials", async (origin) => {
     const { app } = await createTestEnvironment();
-    const res = await app.request("/health", { headers: { origin } });
+    const res = await app.request("/api/health", { headers: { origin } });
     expect(res.headers.get("access-control-allow-origin")).toBe(origin);
     expect(res.headers.get("access-control-allow-credentials")).toBe("true");
   });
 
   it("does not let any other origin read responses", async () => {
     const { app } = await createTestEnvironment();
-    const res = await app.request("/health", { headers: { origin: "https://evil.com" } });
+    const res = await app.request("/api/health", { headers: { origin: "https://evil.com" } });
     expect(res.headers.get("access-control-allow-origin")).toBeNull();
   });
 
   it("allows the extension's bearer header on preflight", async () => {
     const { app } = await createTestEnvironment();
-    const res = await app.request("/me", {
+    const res = await app.request("/api/me", {
       method: "OPTIONS",
       headers: {
         origin: EXTENSION,
