@@ -118,3 +118,30 @@ export function IconUndo({ className }: IconProps) {
     </svg>
   );
 }
+
+export function IconBook({ className }: IconProps) {
+  return (
+    <svg aria-hidden data-icon="book" viewBox="0 0 20 20" className={className} {...stroke}>
+      <path d="M10 5.5C8.5 4.25 6.25 3.75 3.5 4v11c2.75-.25 5 .25 6.5 1.5 1.5-1.25 3.75-1.75 6.5-1.5V4c-2.75-.25-5 .25-6.5 1.5z" />
+      <path d="M10 5.5v11" />
+    </svg>
+  );
+}
+
+export function IconVideo({ className }: IconProps) {
+  return (
+    <svg aria-hidden data-icon="video" viewBox="0 0 20 20" className={className} {...stroke}>
+      <rect x="2.75" y="4.25" width="14.5" height="11.5" rx="2" />
+      <path d="M8.5 7.75v4.5L12.25 10z" />
+    </svg>
+  );
+}
+
+export function IconGlobe({ className }: IconProps) {
+  return (
+    <svg aria-hidden data-icon="globe" viewBox="0 0 20 20" className={className} {...stroke}>
+      <circle cx="10" cy="10" r="7" />
+      <path d="M3 10h14M10 3c-2 2.25-2.75 4.5-2.75 7s.75 4.75 2.75 7c2-2.25 2.75-4.5 2.75-7S12 5.25 10 3z" />
+    </svg>
+  );
+}
