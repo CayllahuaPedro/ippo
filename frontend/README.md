@@ -189,8 +189,9 @@ mounts `@ippo/api` under `/api`, against Neon Postgres.
 - **Environment** every variable in [`.env.example`](.env.example), with
   `NEXT_PUBLIC_API_URL`, `BETTER_AUTH_URL` and `WEB_ORIGIN` set to the site
   origin, and the Google OAuth redirect URI `https://<site>/api/auth/callback/google`.
-- **Migrations** run from a machine, not the build:
-  `cd api && DATABASE_URL=<neon direct url> bun run db:migrate`.
+- **Migrations** run in the production build (`vercel.json`), against
+  `DATABASE_URL_UNPOOLED` when Neon provides it. Preview builds skip them.
+  To run them by hand: `cd api && DATABASE_URL=<neon direct url> bun run db:migrate`.
 - **Reader assets** are not built on Vercel (the dictionary comes from
   git-ignored raw data); point `NEXT_PUBLIC_JP_ASSETS_URL` at wherever they are
   hosted.
