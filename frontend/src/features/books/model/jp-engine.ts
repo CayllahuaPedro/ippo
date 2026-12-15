@@ -8,6 +8,9 @@ import type {
 } from "ippo-extension/core/messages";
 import type { DictEntry, PitchMap, PosTagMap } from "ippo-extension/core/types";
 import type { WordQuery } from "@/features/reader";
+import { combineDownloads, type DownloadProgress, readWithProgress } from "./download";
+import { createChannel } from "./progress-channel";
+import type { EngineProgress } from "./reader-loader";
 
 export type JpEngine = {
   analyze(text: string): Promise<RenderToken[]>;
@@ -16,6 +19,10 @@ export type JpEngine = {
 
 const ASSETS = "/jp";
 const DICTIONARY_DB = "ippo-dictionary";
+const REPORT_EVERY_MS = 100;
+
+/** Where the first visit's dictionary install has got to, for the reader to show. */
+export const engineProgress = createChannel<EngineProgress>({ stage: "preparing" });
 
 async function fetchJson<T>(path: string): Promise<T> {
   const response = await fetch(`${ASSETS}${path}`);
@@ -23,36 +30,76 @@ async function fetchJson<T>(path: string): Promise<T> {
   return response.json() as Promise<T>;
 }
 
+async function downloadDictionary(): Promise<{ entries: DictEntry[]; pitch: PitchMap }> {
+  const paths = ["/dict/jmdict.min.json", "/dict/pitch.json"];
+  const parts: DownloadProgress[] = paths.map(() => ({ loaded: 0, total: null }));
+  let reportedAt = 0;
+  const report = () => {
+    if (Date.now() - reportedAt < REPORT_EVERY_MS) return;
+    reportedAt = Date.now();
+    engineProgress.set({ stage: "downloading", ...combineDownloads(parts) });
+  };
+  const responses = await Promise.all(paths.map((path) => fetch(`${ASSETS}${path}`)));
+  responses.forEach((response, i) => {
+    if (!response.ok) throw new Error(`${paths[i]} could not be loaded (${response.status})`);
+  });
+  report();
+  const [entries, pitch] = await Promise.all(
+    responses.map(async (response, i) =>
+      JSON.parse(
+        await readWithProgress(response, (loaded, total) => {
+          parts[i] = { loaded, total };
+          report();
+        }),
+      ),
+    ),
+  );
+  return { entries: entries as DictEntry[], pitch: pitch as PitchMap };
+}
+
 async function buildEngine(): Promise<JpEngine> {
-  const [tokenizer, { analyzeText }, { handleBackgroundMessage }, { openDb }] = await Promise.all([
-    import("ippo-extension/core/tokenizer"),
-    import("ippo-extension/core/analyze"),
-    import("ippo-extension/core/backgroundHandlers"),
-    import("ippo-extension/core/db"),
-  ]);
+  engineProgress.set({ stage: "preparing" });
+  const [tokenizer, { analyzeText }, { handleBackgroundMessage }, { openDb, isImported, importData }] =
+    await Promise.all([
+      import("ippo-extension/core/tokenizer"),
+      import("ippo-extension/core/analyze"),
+      import("ippo-extension/core/backgroundHandlers"),
+      import("ippo-extension/core/db"),
+    ]);
 
   const db = await openDb(DICTIONARY_DB);
   let posTags: Promise<PosTagMap> | null = null;
-  const loadAssets = async () => {
-    const [entries, pitch] = await Promise.all([
-      fetchJson<DictEntry[]>("/dict/jmdict.min.json"),
-      fetchJson<PitchMap>("/dict/pitch.json"),
-    ]);
-    return { entries, pitch };
-  };
   const send = (msg: Msg) =>
-    handleBackgroundMessage(db, msg, loadAssets, () => (posTags ??= fetchJson<PosTagMap>("/dict/pos-tags.json")));
+    handleBackgroundMessage(
+      db,
+      msg,
+      downloadDictionary,
+      () => (posTags ??= fetchJson<PosTagMap>("/dict/pos-tags.json")),
+    );
 
-  await Promise.all([tokenizer.initTokenizer(`${ASSETS}/kuromoji/`), send({ type: "ensure-imported" })]);
+  const installed = !(await isImported(db));
+  const install = async () => {
+    if (!installed) return;
+    const { entries, pitch } = await downloadDictionary();
+    engineProgress.set({ stage: "saving", done: 0, total: entries.length + Object.keys(pitch).length });
+    await importData(db, entries, pitch, (done, total) =>
+      engineProgress.set({ stage: "saving", done, total }),
+    );
+  };
+
+  await Promise.all([tokenizer.initTokenizer(`${ASSETS}/kuromoji/`), install()]);
+  engineProgress.set({ stage: "ready", installed });
 
   return {
     analyze: (text) =>
       analyzeText(text, {
         tokenize: tokenizer.tokenize,
         baseReadings: tokenizer.baseReadings,
-        findCompounds: async (forms) => ((await send({ type: "find-compounds", forms })) as FindCompoundsResult).found,
+        findCompounds: async (forms) =>
+          ((await send({ type: "find-compounds", forms })) as FindCompoundsResult).found,
         annotate: async (tokens) => (await send({ type: "annotate", tokens })) as AnnotateResult,
-        resolveItems: async (tokens) => ((await send({ type: "resolve-items", tokens })) as ResolveItemsResult).items,
+        resolveItems: async (tokens) =>
+          ((await send({ type: "resolve-items", tokens })) as ResolveItemsResult).items,
       }),
     lookup: async (word) => (await send({ type: "lookup", ...word })) as LookupResult,
   };

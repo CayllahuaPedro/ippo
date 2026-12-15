@@ -1,8 +1,9 @@
 import type { RenderToken } from "ippo-extension/core/annotate";
 import { useEffect, useRef, useState } from "react";
 import { type JpEngine, loadJpEngine } from "../model/jp-engine";
+import type { AnalysisStatus } from "../model/reader-loader";
 
-export type AnalysisStatus = "idle" | "loading" | "analysing" | "ready" | "failed";
+export type { AnalysisStatus };
 
 const BATCH = 6;
 
