@@ -18,6 +18,7 @@ import { useBook } from "../hooks/use-book";
 import { useChapterAnalysis } from "../hooks/use-chapter-analysis";
 import { useDeck } from "../hooks/use-deck";
 import { useFlash } from "../hooks/use-flash";
+import { useKeyShortcut } from "../hooks/use-key-shortcut";
 import { useKnownWords } from "../hooks/use-known-words";
 import { useReaderLoader } from "../hooks/use-reader-loader";
 import { useReadingPosition } from "../hooks/use-reading-position";
@@ -28,6 +29,7 @@ import { pendingMessage } from "../model/reader-loader";
 import { AnalysisNote } from "./analysis-note";
 import { ChapterNav } from "./chapter-nav";
 import { DisplayMenu } from "./display-menu";
+import { KnownButton } from "./known-button";
 import { LoaderPanel } from "./loader-panel";
 import { MineButton } from "./mine-button";
 import { PendingToast } from "./pending-toast";
@@ -50,7 +52,7 @@ export function BookReader({ bookId }: { bookId: string }) {
   const texts = useMemo(() => chapter?.paragraphs ?? null, [chapter]);
   const analysis = useChapterAnalysis(texts, startParagraph);
   const { deck, signedOut, add } = useDeck();
-  const { known } = useKnownWords();
+  const { known, markKnown, markUnknown } = useKnownWords();
 
   const awaitingAnalysis = analysis.status === "loading" || analysis.status === "analysing";
   const paragraphs = useMemo(
@@ -98,6 +100,15 @@ export function BookReader({ bookId }: { bookId: string }) {
     onMined: add,
   });
 
+  const pickedItem = pick?.token.entryId ?? null;
+  const shownState = word.entry?.state;
+  const canMarkKnown = Boolean(pickedItem) && (shownState === "known" || shownState === "unknown");
+  const toggleKnown = useCallback(() => {
+    if (!pickedItem || !canMarkKnown) return;
+    void (shownState === "known" ? markUnknown : markKnown)(pickedItem);
+  }, [pickedItem, canMarkKnown, shownState, markKnown, markUnknown]);
+  useKeyShortcut("k", toggleKnown, canMarkKnown);
+
   useLayoutEffect(() => {
     const pane = paneRef.current;
     if (!pick || !pane) return;
@@ -138,7 +149,15 @@ export function BookReader({ bookId }: { bookId: string }) {
   });
   const entry = word.entry;
   const entryProps = entry
-    ? { entry, actions: <MineButton state={word.mineState} onMine={() => void word.mine()} /> }
+    ? {
+        entry,
+        actions: (
+          <div className="flex flex-wrap items-center gap-2.5">
+            <MineButton state={word.mineState} onMine={() => void word.mine()} />
+            <KnownButton state={entry.state} onToggle={toggleKnown} />
+          </div>
+        ),
+      }
     : null;
   const chapterTitle = book.chapterTitles[chapterIndex];
   const textOpensWithTitle = texts?.[0] === chapterTitle;
