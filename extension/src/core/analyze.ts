@@ -1,6 +1,6 @@
 import { buildRenderTokens, type RenderToken } from './annotate';
 import { compoundCandidates, mergeCompounds } from './compounds';
-import { expressionCandidates, mergeExpressions } from './expressions';
+import { EXPRESSION_POS, expressionCandidates, mergeExpressions } from './expressions';
 import { isTrackable, type ItemQuery, type ItemRef } from './item';
 import type { AnnotateResult, TokenQuery } from './messages';
 import type { JpToken } from './tokenizer';
@@ -39,29 +39,40 @@ async function mergeLookups(tokens: JpToken[], deps: AnalyzeDeps): Promise<JpTok
   );
 }
 
-async function resolveTrackableItems(
-  tokens: JpToken[],
-  deps: AnalyzeDeps,
-): Promise<(ItemRef | null)[]> {
-  const trackable = tokens.flatMap((token, index) => (isTrackable(token) ? [{ token, index }] : []));
-  if (trackable.length === 0) return [];
+interface ResolvedItems {
+  items: (ItemRef | null)[];
+  partItems: ItemRef[][];
+}
+
+const trackableParts = (token: JpToken): JpToken[] =>
+  token.pos === EXPRESSION_POS ? (token.partTokens ?? []).filter(isTrackable) : [];
+
+async function resolveTrackableItems(tokens: JpToken[], deps: AnalyzeDeps): Promise<ResolvedItems> {
+  const targets = tokens.flatMap((token, index) => [
+    ...(isTrackable(token) ? [{ token, index, isPart: false }] : []),
+    ...trackableParts(token).map((part) => ({ token: part, index, isPart: true })),
+  ]);
+  const items: (ItemRef | null)[] = tokens.map(() => null);
+  const partItems: ItemRef[][] = tokens.map(() => []);
+  if (targets.length === 0) return { items, partItems };
   try {
     const queries = await Promise.all(
-      trackable.map(async ({ token }) => ({
+      targets.map(async ({ token }) => ({
         basicForm: token.basicForm,
         surface: token.surface,
         baseReadings: await deps.baseReadings(token),
       })),
     );
     const resolved = await deps.resolveItems(queries);
-    const items: (ItemRef | null)[] = tokens.map(() => null);
-    trackable.forEach(({ index }, i) => {
-      items[index] = resolved[i] ?? null;
+    targets.forEach(({ index, isPart }, i) => {
+      const ref = resolved[i] ?? null;
+      if (!isPart) items[index] = ref;
+      else if (ref) partItems[index].push(ref);
     });
-    return items;
+    return { items, partItems };
   } catch (error) {
     console.warn('[ippo] item resolution failed, annotating without ids', error);
-    return [];
+    return { items: [], partItems: [] };
   }
 }
 
@@ -78,5 +89,6 @@ export async function analyzeText(
       reading: t.reading,
     })),
   );
-  return buildRenderTokens(merged, accents, await resolveTrackableItems(merged, deps));
+  const { items, partItems } = await resolveTrackableItems(merged, deps);
+  return buildRenderTokens(merged, accents, items, partItems);
 }

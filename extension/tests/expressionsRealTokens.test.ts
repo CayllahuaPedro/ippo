@@ -16,6 +16,30 @@ const entries: DictEntry[] = [
     senses: [{ pos: ['exp', 'adj-i'], gloss: ['have no choice but'] }],
   },
   {
+    id: '2851949',
+    kanji: ['雨が降る'],
+    kana: ['あめがふる'],
+    forms: ['雨が降る', 'あめがふる'],
+    common: true,
+    senses: [{ pos: ['exp', 'v5r'], gloss: ['to rain'] }],
+  },
+  {
+    id: '1171900',
+    kanji: ['雨'],
+    kana: ['あめ'],
+    forms: ['雨', 'あめ'],
+    common: true,
+    senses: [{ pos: ['n'], gloss: ['rain'] }],
+  },
+  {
+    id: '1184450',
+    kanji: ['降る'],
+    kana: ['ふる'],
+    forms: ['降る', 'ふる'],
+    common: true,
+    senses: [{ pos: ['v5r', 'vi'], gloss: ['to fall', 'to rain'] }],
+  },
+  {
     id: '2215430',
     kanji: [],
     kana: ['には'],
@@ -62,6 +86,13 @@ describe('expressions on real kuromoji tokens', () => {
       ['た', 'た'],
     ]);
     expect(out[0].item?.itemId).toBe('jmdict:2026790');
+  });
+
+  it('merges 雨が降っ in 雨が降った and still resolves 雨 and 降る as its parts', async () => {
+    const out = await analyzeText('雨が降った', deps);
+    expect(out.map((t) => t.surface)).toEqual(['雨が降っ', 'た']);
+    expect(out[0].item?.itemId).toBe('jmdict:2851949');
+    expect(out[0].partItems?.map((p) => p.itemId)).toEqual(['jmdict:1171900', 'jmdict:1184450']);
   });
 
   it('keeps the particle には split', async () => {

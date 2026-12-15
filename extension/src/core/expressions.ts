@@ -49,6 +49,7 @@ function toExpression(window: JpToken[], dictReading: string): JpToken {
     pos: EXPRESSION_POS,
     posDetail: '*',
     parts: window.map((t) => ({ surface: t.surface, basicForm: t.basicForm, reading: t.reading })),
+    partTokens: window,
   };
 }
 

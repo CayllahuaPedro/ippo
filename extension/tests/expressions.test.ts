@@ -52,6 +52,7 @@ describe('mergeExpressions', () => {
         { surface: 'しか', basicForm: 'しか', reading: 'シカ' },
         { surface: 'ない', basicForm: 'ない', reading: 'ナイ' },
       ],
+      partTokens: [shika, nai],
     });
   });
 
