@@ -12,7 +12,7 @@ const sources = [
 
 for (const { from, to } of sources) {
   if (!existsSync(from)) {
-    console.warn(`[jp-assets] ${from} is missing; the book reader cannot analyse text until it exists`);
+    console.warn(`[jp-assets] ${from} is missing, skipping it; the book reader needs it here or at NEXT_PUBLIC_JP_ASSETS_URL`);
     continue;
   }
   mkdirSync(path.join(target, to), { recursive: true });
