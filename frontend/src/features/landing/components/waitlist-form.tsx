@@ -8,7 +8,7 @@ type Props = { locale: Locale; copy: LandingCopy["waitlist"] };
 
 export function WaitlistForm({ locale, copy }: Props) {
   const inputId = useId();
-  const { email, setEmail, status, submit } = useWaitlistForm(locale);
+  const { email, setEmail, company, setCompany, status, submit } = useWaitlistForm(locale);
   const message = {
     invalid: copy.invalid,
     done: copy.success,
@@ -25,6 +25,17 @@ export function WaitlistForm({ locale, copy }: Props) {
       }}
       className="flex flex-col gap-3"
     >
+      {/* Honeypot: off-screen and out of the accessibility tree, so only bots fill it. */}
+      <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+        <input
+          type="text"
+          name="company"
+          tabIndex={-1}
+          autoComplete="off"
+          value={company}
+          onChange={(event) => setCompany(event.target.value)}
+        />
+      </div>
       <div className="flex flex-col gap-2 sm:flex-row">
         <label htmlFor={inputId} className="sr-only">
           {copy.label}

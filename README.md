@@ -198,6 +198,7 @@ variable, naming each one that failed:
 | `BETTER_AUTH_URL` | The API's own public URL |
 | `WEB_ORIGIN` | The web app's origin; the only web origin CORS and Better Auth trust |
 | `EXTENSION_ORIGIN` | `chrome-extension://ibeglecogkkpkmmgjmaoomcmajkoedgd`, the extension's fixed id |
+| `WAITLIST_OPEN` | Optional. `true` makes `POST /api/waitlist` store sign-ups; anything else, or unset, keeps the waitlist closed |
 
 **Accounts.** [Better Auth](https://better-auth.com) runs inside the API with the Google provider
 and the `bearer` plugin. The web app keeps the session as a cookie; after sign-in it hands the

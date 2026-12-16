@@ -29,6 +29,20 @@
       "when": 1797371056976,
       "tag": "0003_deck_options",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797391121402,
+      "tag": "0004_waitlist",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797391546426,
+      "tag": "0005_rate_limit",
+      "breakpoints": true
     }
   ]
 }

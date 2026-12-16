@@ -21,6 +21,9 @@ export function createAppFromEnv(source: Record<string, string | undefined>) {
     checkDatabase: async () => isDatabaseReachable(db),
     auth,
     allowedOrigins: [env.WEB_ORIGIN, env.EXTENSION_ORIGIN],
+    waitlistOpen: env.WAITLIST_OPEN,
+    webOrigin: env.WEB_ORIGIN,
+    ipHashSecret: env.BETTER_AUTH_SECRET,
   });
   return { app, env };
 }

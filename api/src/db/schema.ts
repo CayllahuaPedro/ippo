@@ -146,3 +146,24 @@ export const deckOptions = pgTable(
     check("deck_options_new_per_day_range", sql`${t.newPerDay} between 0 and 50`),
   ],
 );
+
+export const waitlist = pgTable(
+  "waitlist",
+  {
+    email: text("email").primaryKey(),
+    locale: text("locale").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [check("waitlist_locale", sql`${t.locale} in ('en', 'es')`)],
+);
+
+/** Fixed-window counters for public endpoints. Keys never hold a raw IP. */
+export const rateLimit = pgTable(
+  "rate_limit",
+  {
+    key: text("key").primaryKey(),
+    windowStart: timestamp("window_start").notNull(),
+    count: integer("count").notNull(),
+  },
+  (t) => [index("rate_limit_window_start_idx").on(t.windowStart)],
+);

@@ -9,6 +9,11 @@ const envSchema = z.object({
   BETTER_AUTH_URL: z.url(),
   WEB_ORIGIN: z.url(),
   EXTENSION_ORIGIN: z.url().regex(/^chrome-extension:\/\/[a-p]{32}$/),
+  // Only the exact string "true" opens the waitlist; anything else keeps it closed.
+  WAITLIST_OPEN: z
+    .string()
+    .optional()
+    .transform((value) => value === "true"),
 });
 
 function parseEnv(source: Record<string, string | undefined>) {
