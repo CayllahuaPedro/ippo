@@ -6,7 +6,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { cn } from "@/lib/cn";
 import { learner } from "@/lib/fixtures";
-import { TutorPanel, TutorRail, useConversationStore, useTutorChat } from "@/features/tutor";
+import { TutorFurigana, TutorPanel, TutorRail, useConversationStore, useTutorChat } from "@/features/tutor";
 import {
   PassageText,
   popupPosition,
@@ -27,6 +27,7 @@ import { useReaderLoader } from "../hooks/use-reader-loader";
 import { useReadingPosition } from "../hooks/use-reading-position";
 import { useTutorDock } from "../hooks/use-tutor-dock";
 import { useWordEntry } from "../hooks/use-word-entry";
+import { annotateJapanese } from "../model/annotate-japanese";
 import { analysedParagraph, plainParagraph } from "../model/paragraphs";
 import { readingProgress } from "../model/progress";
 import { readerFontStack } from "../model/reader-fonts";
@@ -190,10 +191,9 @@ export function BookReader({ bookId }: { bookId: string }) {
   const textOpensWithTitle = texts?.[0] === chapterTitle;
 
   return (
-    <div className="flex min-w-0 flex-1">
+    <div data-furi={furigana} className="flex min-w-0 flex-1">
       <div
         ref={paneRef}
-        data-furi={furigana}
         style={readerStyle}
         className={cn(
           readerFontFaces,
@@ -304,13 +304,19 @@ export function BookReader({ bookId }: { bookId: string }) {
         {!isDesktop ? (
           <Sheet open={tutor.open} onClose={tutor.close} label="Tutor">
             <div className="flex min-h-0 flex-1 flex-col px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-              <TutorPanel chat={chat} store={conversations} />
+              <TutorFurigana value={annotateJapanese}>
+                <TutorPanel chat={chat} store={conversations} />
+              </TutorFurigana>
             </div>
           </Sheet>
         ) : null}
       </div>
 
-      {isDesktop && tutor.open ? <TutorRail chat={chat} store={conversations} onClose={tutor.close} /> : null}
+      {isDesktop && tutor.open ? (
+        <TutorFurigana value={annotateJapanese}>
+          <TutorRail chat={chat} store={conversations} onClose={tutor.close} />
+        </TutorFurigana>
+      ) : null}
     </div>
   );
 }
