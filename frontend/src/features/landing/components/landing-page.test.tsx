@@ -35,6 +35,12 @@ describe("LandingPage", () => {
     expect(link.getAttribute("href")).toBe(es.footer.repoUrl);
   });
 
+  it("links the footer to the localized privacy page", () => {
+    render(<LandingPage locale="es" />);
+    const link = screen.getByRole("link", { name: es.footer.privacy });
+    expect(link.getAttribute("href")).toBe("/es/privacy");
+  });
+
   it("marks the current language in the switcher", () => {
     render(<LandingPage locale="es" />);
     const current = screen.getAllByRole("link", { name: "ES" })[0];

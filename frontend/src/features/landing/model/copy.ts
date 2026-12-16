@@ -107,7 +107,7 @@ const en: LandingCopy = {
     preview: "Preview",
   },
   closing: { title: "Take the first step." },
-  footer: { openSource: "open source (AGPL)", repoUrl },
+  footer: { openSource: "open source (AGPL)", repoUrl, privacy: "Privacy" },
   switcher: { label: "Language", footerLabel: "Footer language" },
 };
 
@@ -216,7 +216,7 @@ const es: LandingCopy = {
     preview: "Versión preliminar",
   },
   closing: { title: "Da el primer paso." },
-  footer: { openSource: "código abierto (AGPL)", repoUrl },
+  footer: { openSource: "código abierto (AGPL)", repoUrl, privacy: "Privacidad" },
   switcher: { label: "Idioma", footerLabel: "Idioma del pie de página" },
 };
 
