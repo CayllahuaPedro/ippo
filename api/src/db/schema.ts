@@ -156,3 +156,14 @@ export const waitlist = pgTable(
   },
   (t) => [check("waitlist_locale", sql`${t.locale} in ('en', 'es')`)],
 );
+
+/** Fixed-window counters for public endpoints. Keys never hold a raw IP. */
+export const rateLimit = pgTable(
+  "rate_limit",
+  {
+    key: text("key").primaryKey(),
+    windowStart: timestamp("window_start").notNull(),
+    count: integer("count").notNull(),
+  },
+  (t) => [index("rate_limit_window_start_idx").on(t.windowStart)],
+);

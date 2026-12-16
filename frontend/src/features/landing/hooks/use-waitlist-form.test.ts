@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { WaitlistClosedError } from "../model/waitlist";
 import { useWaitlistForm } from "./use-waitlist-form";
 
-function setup(join: (email: string, locale: "en" | "es") => Promise<void>) {
+function setup(join: (email: string, locale: "en" | "es", options?: { company?: string }) => Promise<void>) {
   return renderHook(() => useWaitlistForm("es", join));
 }
 
@@ -25,6 +25,17 @@ describe("useWaitlistForm", () => {
     expect(join).toHaveBeenCalledTimes(1);
     expect(join).toHaveBeenCalledWith("ana@mail.com", "es");
     expect(result.current.status).toBe("done");
+  });
+
+  it("passes a filled honeypot along so the API can drop it", async () => {
+    const join = vi.fn().mockResolvedValue(undefined);
+    const { result } = setup(join);
+    act(() => {
+      result.current.setEmail("bot@spam.com");
+      result.current.setCompany("Spam Inc");
+    });
+    await act(() => result.current.submit());
+    expect(join).toHaveBeenCalledWith("bot@spam.com", "es", { company: "Spam Inc" });
   });
 
   it("reports closed when the waitlist is closed", async () => {

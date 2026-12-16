@@ -12,6 +12,10 @@ type AppDeps = Omit<RouteDeps, "now"> & {
   now?: () => Date;
   /** WAITLIST_OPEN: the waitlist only stores sign-ups when this is true. */
   waitlistOpen?: boolean;
+  /** The landing's origin: the only one allowed to post to the waitlist. */
+  webOrigin: string;
+  /** Keys the hashed IPs the waitlist rate limit stores. */
+  ipHashSecret: string;
 };
 
 const createApp = ({
@@ -21,6 +25,8 @@ const createApp = ({
   allowedOrigins,
   now = () => new Date(),
   waitlistOpen = false,
+  webOrigin,
+  ipHashSecret,
 }: AppDeps) => {
   const app = new Hono()
     .basePath("/api")
@@ -62,7 +68,13 @@ const createApp = ({
     .route("/cards", cardRoutes({ auth, db, now }))
     .route("/decks", deckRoutes({ auth, db, now }))
     .route("/reviews", reviewRoutes({ auth, db, now }))
-    .route("/waitlist", waitlistRoutes({ db, now, open: waitlistOpen }));
+    .route("/waitlist", waitlistRoutes({
+        db,
+        now,
+        open: waitlistOpen,
+        webOrigin,
+        ipHashSecret,
+      }));
   return app;
 };
 

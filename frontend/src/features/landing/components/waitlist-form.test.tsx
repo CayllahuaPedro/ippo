@@ -20,4 +20,13 @@ describe("WaitlistForm", () => {
     const ids = screen.getAllByRole("textbox").map((field) => field.id);
     expect(new Set(ids).size).toBe(2);
   });
+
+  it("hides the honeypot from people and assistive tech", () => {
+    const { container } = render(<WaitlistForm locale="en" copy={copy.en.waitlist} />);
+    const honeypot = container.querySelector<HTMLInputElement>('input[name="company"]');
+    expect(honeypot).not.toBeNull();
+    expect(honeypot?.tabIndex).toBe(-1);
+    expect(honeypot?.closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(screen.getAllByRole("textbox")).toHaveLength(1);
+  });
 });

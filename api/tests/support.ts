@@ -32,6 +32,8 @@ export async function createTestEnvironment({
       now,
       allowedOrigins: [WEB_ORIGIN, EXTENSION_ORIGIN],
       waitlistOpen,
+      webOrigin: WEB_ORIGIN,
+      ipHashSecret: "test-ip-hash-secret",
     }),
   };
 }
