@@ -6,18 +6,15 @@ import { IppoMark } from "@/components/ui/ippo-mark";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { AccountMenu } from "@/features/auth";
 import { cn } from "@/lib/cn";
-import { isTutorAvailable } from "@/lib/tutor-availability";
 
-const sections: { label: string; href: string | null }[] = [
+const nav: { label: string; href: string | null }[] = [
   { label: "Review", href: "/review" },
   { label: "Reader", href: "/reader" },
   { label: "Discover", href: "/discover" },
-  { label: "Tutor", href: "/tutor" },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const nav = isTutorAvailable() ? sections : sections.filter((item) => item.href !== "/tutor");
   const showContinueReading = !pathname.startsWith("/reader");
 
   return (
@@ -74,7 +71,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-type NavItem = (typeof sections)[number];
+type NavItem = (typeof nav)[number];
 
 function Soon() {
   return (

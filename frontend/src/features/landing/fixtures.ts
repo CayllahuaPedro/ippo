@@ -1,6 +1,6 @@
 import { comfortable, type Recommendation } from "@/features/discover";
 import { dictionary, parseTokens, type DictionaryEntry, type Paragraph } from "@/features/reader";
-import { settled, tutorThread, type TutorTurn } from "@/features/tutor";
+import { settled, type TutorTurn } from "@/features/tutor";
 import type { Locale } from "./types";
 
 const lines = [
@@ -32,6 +32,28 @@ export const demoGlossary: Record<string, DemoEntry> = {
   hirogaru: { lemma: "広がる", kana: "ひろがる", gloss: { en: "to spread, to extend", es: "extenderse, esparcirse" } },
 };
 
+const englishTutorTurn: TutorTurn = {
+  id: "seed-tutor-1",
+  role: "tutor",
+  blocks: [
+    settled(
+      {
+        kind: "prose",
+        text: "〜ていく adds direction: the change moves away from you, over time. The colour didn't just vanish — it kept fading as the train moved.",
+      },
+      0,
+    ),
+    settled({ kind: "example", japanese: "色が消えていった", gloss: "kept fading" }, 1),
+    settled(
+      {
+        kind: "prose",
+        text: "〜ていた would just report a state you observed. Swap it in and the snow stops moving.",
+      },
+      2,
+    ),
+  ],
+};
+
 type SnippetFixture = {
   shelfItem: Recommendation;
   entry: DictionaryEntry;
@@ -42,7 +64,7 @@ export const snippetFixtures: Record<Locale, SnippetFixture> = {
   en: {
     shelfItem: comfortable[0],
     entry: dictionary.yuki,
-    tutorTurn: tutorThread[1],
+    tutorTurn: englishTutorTurn,
   },
   es: {
     shelfItem: {

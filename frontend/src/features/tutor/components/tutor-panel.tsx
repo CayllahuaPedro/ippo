@@ -31,7 +31,6 @@ export function TutorPanel({ chat, className }: TutorPanelProps) {
       <TutorComposer
         onSend={chat.send}
         disabled={chat.thinking}
-        suggestions={[]}
         placeholder="Ask about this sentence…"
       />
     </div>
