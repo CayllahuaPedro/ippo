@@ -77,3 +77,40 @@ def test_system_prompt_names_the_focus_word_when_one_is_given():
 
 def test_system_prompt_omits_focus_wording_when_no_word_is_given():
     assert "focus" not in build_system_prompt(ASK).lower()
+
+
+def test_prompt_quotes_the_sentence():
+    prompt = build_system_prompt(TutorAsk(question="q", sentence="今しかない。", focus_word="しか"))
+
+    assert "「今しかない。」" in prompt
+    assert "「しか」" in prompt
+
+
+def test_prompt_names_the_explanation_language():
+    assert "Spanish" in build_system_prompt(ASK.model_copy(update={"explain_in": "es"}))
+
+    english = build_system_prompt(ASK.model_copy(update={"explain_in": "en"}))
+    assert "English" in english
+    assert "Spanish" not in english
+
+
+def test_default_language_is_spanish():
+    assert TutorAsk(question="q").explain_in == "es"
+
+
+@pytest.mark.asyncio
+async def test_history_becomes_alternating_messages():
+    client = FakeAnthropic([ONE_BLOCK])
+    ask = TutorAsk(
+        question="c",
+        history=[{"role": "learner", "text": "a"}, {"role": "tutor", "text": "b"}],
+    )
+
+    async for _ in stream_tutor_events(client, ask):
+        pass
+
+    assert client.messages.captured["messages"] == [
+        {"role": "user", "content": "a"},
+        {"role": "assistant", "content": "b"},
+        {"role": "user", "content": "c"},
+    ]
