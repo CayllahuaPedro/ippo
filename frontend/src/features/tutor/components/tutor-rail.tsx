@@ -2,11 +2,14 @@
 
 import { IconClose } from "@/components/ui/icons";
 import type { TutorChat } from "../hooks/use-tutor-chat";
+import type { ConversationStore } from "../model/conversation-store";
 import { TutorPanel } from "./tutor-panel";
 
 /** The desktop home for the tutor. On phones the same panel arrives in a
  *  sheet instead — see the book reader. */
-export function TutorRail({ chat, onClose }: { chat: TutorChat; onClose: () => void }) {
+type TutorRailProps = { chat: TutorChat; store: ConversationStore | null; onClose: () => void };
+
+export function TutorRail({ chat, store, onClose }: TutorRailProps) {
   return (
     <aside
       aria-label="Tutor"
@@ -24,7 +27,7 @@ export function TutorRail({ chat, onClose }: { chat: TutorChat; onClose: () => v
         </button>
       </div>
 
-      <TutorPanel chat={chat} />
+      <TutorPanel chat={chat} store={store} />
     </aside>
   );
 }

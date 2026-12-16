@@ -304,13 +304,13 @@ export function BookReader({ bookId }: { bookId: string }) {
         {!isDesktop ? (
           <Sheet open={tutor.open} onClose={tutor.close} label="Tutor">
             <div className="flex min-h-0 flex-1 flex-col px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-              <TutorPanel chat={chat} />
+              <TutorPanel chat={chat} store={conversations} />
             </div>
           </Sheet>
         ) : null}
       </div>
 
-      {isDesktop && tutor.open ? <TutorRail chat={chat} onClose={tutor.close} /> : null}
+      {isDesktop && tutor.open ? <TutorRail chat={chat} store={conversations} onClose={tutor.close} /> : null}
     </div>
   );
 }
