@@ -238,6 +238,25 @@ describe("useTutorChat", () => {
     expect(turnsAfterFailure).toBe(3);
   });
 
+  it("takes back an answer that broke off, so a retry shows only the new one", async () => {
+    streamTutor.mockImplementation(async function* () {
+      yield ANSWER[0];
+      yield ANSWER[2];
+      throw new Error("The tutor stopped answering.");
+    });
+    const { result } = setup();
+
+    act(() => result.current.explain(TOPIC));
+    await waitFor(() => expect(result.current.error).not.toBeNull());
+    expect(result.current.turns.filter((turn) => turn.role === "tutor")).toHaveLength(0);
+
+    streamTutor.mockImplementation(emitting(ANSWER));
+    act(() => result.current.retry());
+    await waitFor(() => expect(result.current.thinking).toBe(false));
+
+    expect(result.current.turns.filter((turn) => turn.role === "tutor")).toHaveLength(1);
+  });
+
   it("clears the thread and the error", async () => {
     streamTutor.mockImplementation(emitting(ANSWER));
     const { result } = setup();

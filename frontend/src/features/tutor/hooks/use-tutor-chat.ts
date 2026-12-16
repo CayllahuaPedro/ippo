@@ -98,6 +98,9 @@ export function useTutorChat(learner: Learner): TutorChat {
         }
       } catch (cause) {
         if (controller.signal.aborted) return;
+        // A half-written answer would sit above the retried one, and could be
+        // sent back as history as if it were finished.
+        setTurns((current) => current.filter((turn) => turn.id !== id));
         setError(cause instanceof Error ? cause.message : "The tutor didn't answer.");
       } finally {
         if (!controller.signal.aborted) {

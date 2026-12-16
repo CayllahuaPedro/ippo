@@ -34,7 +34,7 @@ async function* streamFromBackend(
   if (!response.ok || !response.body) {
     const detail = await response
       .json()
-      .then((payload: { detail?: string }) => payload.detail)
+      .then((payload: { detail?: unknown }) => (typeof payload.detail === "string" ? payload.detail : null))
       .catch(() => null);
     throw new Error(detail ?? `The tutor is unreachable (${response.status}).`);
   }

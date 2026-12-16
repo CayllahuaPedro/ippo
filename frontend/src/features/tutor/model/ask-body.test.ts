@@ -38,6 +38,7 @@ describe("askBody", () => {
     const body = askBody({
       ...ASK,
       history: [
+        { id: "l1", role: "learner", text: "hola" },
         {
           id: "t1",
           role: "tutor",
@@ -50,6 +51,7 @@ describe("askBody", () => {
     });
 
     expect(body.history).toEqual([
+      { role: "learner", text: "hola" },
       {
         role: "tutor",
         text: '{"kind":"prose","text":"Solo ahora."}\n{"kind":"example","japanese":"今しかない","gloss":"solo ahora"}',
@@ -70,6 +72,34 @@ describe("askBody", () => {
             { index: 1, kind: "prose", done: false, text: "aho" },
           ],
         },
+      ],
+    });
+
+    expect(body.history).toEqual([{ role: "learner", text: "hola" }]);
+  });
+
+  it("sends at most the last 20 messages, starting with the learner", () => {
+    const history = Array.from({ length: 15 }, (_, n) => [
+      { id: `l${n}`, role: "learner" as const, text: `q${n}` },
+      {
+        id: `t${n}`,
+        role: "tutor" as const,
+        blocks: [{ index: 0, kind: "prose" as const, done: true, text: `a${n}` }],
+      },
+    ]).flat();
+
+    const sent = askBody({ ...ASK, history }).history as { role: string; text: string }[];
+
+    expect(sent).toHaveLength(20);
+    expect(sent[0]).toEqual({ role: "learner", text: "q5" });
+  });
+
+  it("leaves out an answer too long for the backend to take back", () => {
+    const body = askBody({
+      ...ASK,
+      history: [
+        { id: "l1", role: "learner", text: "hola" },
+        { id: "t1", role: "tutor", blocks: [{ index: 0, kind: "prose", done: true, text: "x".repeat(8000) }] },
       ],
     });
 
