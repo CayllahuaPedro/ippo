@@ -1,0 +1,181 @@
+import type { Locale, PrivacyCopy } from "../types";
+
+/**
+ * Keep this in step with what the code actually does. Sources of truth:
+ * api/src/db/schema.ts (what the server stores), the books and known-words
+ * IndexedDB stores (what stays in the browser), extension/wxt.config.ts
+ * (permissions), backend/app/api/tutor.py (what the tutor receives) and
+ * features/landing/model/waitlist.ts (the waitlist).
+ */
+
+const en: PrivacyCopy = {
+  meta: {
+    title: "Privacy · Ippo",
+    description:
+      "What Ippo, Ippo for Chrome and the waitlist collect, what stays on your device, and how to delete your data.",
+  },
+  title: "Privacy",
+  updated: "Last updated: December 16, 2026",
+  intro:
+    "Ippo is an open-source project for reading Japanese. This page covers the web app, the Ippo for Chrome extension and the waitlist. The short version: we keep what you need to sign in, your cards and your reviews. Your books, your dictionaries and the words you mark as known stay on your device. No ads, no analytics, and we never sell data.",
+  sections: [
+    {
+      title: "Your account",
+      paragraphs: [
+        "You sign in with Google. From your Google account we receive and store your name, email address, profile picture and Google account ID, plus the tokens Google issues so you stay signed in.",
+        "Each sign-in creates a session. With it we store your IP address and your browser's user agent, and we set one cookie to keep you signed in. We use no tracking or advertising cookies.",
+      ],
+    },
+    {
+      title: "Cards and reviews",
+      paragraphs: [
+        "When you add a word to your SRS, from the reader or from Ippo for Chrome, we store the card on our server:",
+      ],
+      items: [
+        "The word, its reading and its meaning.",
+        "The sentence you found it in.",
+        "The title and address of the source, such as a YouTube video, and your position in it when you added the word.",
+        "Each review: the rating you gave and when, plus the schedule that decides when the card comes back.",
+        "Your deck settings, such as new cards per day and whether to show a timer.",
+      ],
+    },
+    {
+      title: "The tutor",
+      paragraphs: [
+        "When you ask the tutor something, we send your question, the word you are asking about, your level and the list of words you know to our server. Our server passes them to Anthropic's Claude API to write the answer. We don't save your conversations with the tutor. Anthropic processes these requests under its commercial terms.",
+      ],
+    },
+    {
+      title: "What stays on your device",
+      paragraphs: ["These never leave your browser:"],
+      items: [
+        "EPUB books you import, their text, and how far you've read in each one.",
+        "The words you mark as known or learning in the reader.",
+        "The dictionaries and the Japanese word splitter Ippo uses to look words up.",
+      ],
+    },
+    {
+      title: "Ippo for Chrome",
+      paragraphs: [
+        "The extension asks for two permissions: storage, to keep its dictionaries and settings on your device, and access to the active tab and to youtube.com, to show readings and meanings over subtitles. It reads subtitles on the page you're watching and processes them on your device.",
+        "It contacts Ippo only when you're signed in: to show your account, to check whether a word you look up is already one of your cards, and to save a card when you add one. We don't keep a record of the words you look up.",
+      ],
+    },
+    {
+      title: "The waitlist",
+      paragraphs: [
+        "The waitlist isn't open yet, so it stores nothing. When it opens, it will keep your email address and your language only to send you one email when Ippo opens.",
+      ],
+    },
+    {
+      title: "Who handles your data",
+      paragraphs: ["We use these services to run Ippo, and each one gets only what it needs:"],
+      items: [
+        "Vercel hosts the web app and the API.",
+        "Neon hosts the database where accounts, cards and reviews live.",
+        "Google handles sign-in.",
+        "Anthropic writes the tutor's answers.",
+      ],
+    },
+    {
+      title: "Deleting your data",
+      paragraphs: [
+        "To delete your account and everything stored with it, open an issue in the GitHub repository or contact the maintainer there, and we'll remove it. To clear what's on your device, remove your books in the reader, clear this site's data in your browser, or uninstall the extension.",
+      ],
+    },
+    {
+      title: "Changes",
+      paragraphs: [
+        "If what Ippo collects changes, we'll update this page and the date at the top before the change ships.",
+      ],
+    },
+  ],
+  back: "Back to Ippo",
+};
+
+const es: PrivacyCopy = {
+  meta: {
+    title: "Privacidad · Ippo",
+    description:
+      "Qué recogen Ippo, Ippo for Chrome y la lista de espera, qué se queda en tu dispositivo y cómo borrar tus datos.",
+  },
+  title: "Privacidad",
+  updated: "Última actualización: 16 de diciembre de 2026",
+  intro:
+    "Ippo es un proyecto de código abierto para leer japonés. Esta página cubre la app web, la extensión Ippo for Chrome y la lista de espera. En resumen: guardamos lo necesario para que inicies sesión, tus tarjetas y tus repasos. Tus libros, tus diccionarios y las palabras que marcas como conocidas se quedan en tu dispositivo. Sin anuncios, sin analíticas, y nunca vendemos datos.",
+  sections: [
+    {
+      title: "Tu cuenta",
+      paragraphs: [
+        "Inicias sesión con Google. De tu cuenta de Google recibimos y guardamos tu nombre, tu correo, tu foto de perfil y tu ID de cuenta de Google, además de los tokens que emite Google para mantener tu sesión abierta.",
+        "Cada inicio de sesión crea una sesión. Con ella guardamos tu dirección IP y el user agent de tu navegador, y ponemos una cookie para mantenerte conectado. No usamos cookies de seguimiento ni de publicidad.",
+      ],
+    },
+    {
+      title: "Tarjetas y repasos",
+      paragraphs: [
+        "Cuando añades una palabra a tu SRS, desde el lector o desde Ippo for Chrome, guardamos la tarjeta en nuestro servidor:",
+      ],
+      items: [
+        "La palabra, su lectura y su significado.",
+        "La oración en la que la encontraste.",
+        "El título y la dirección de la fuente, como un video de YouTube, y tu posición en ella cuando añadiste la palabra.",
+        "Cada repaso: la calificación que diste y cuándo, además del calendario que decide cuándo vuelve la tarjeta.",
+        "La configuración de tu mazo, como las tarjetas nuevas por día y si se muestra un temporizador.",
+      ],
+    },
+    {
+      title: "El tutor",
+      paragraphs: [
+        "Cuando le preguntas algo al tutor, enviamos a nuestro servidor tu pregunta, la palabra por la que preguntas, tu nivel y la lista de palabras que conoces. Nuestro servidor se lo pasa a la API de Claude, de Anthropic, para escribir la respuesta. No guardamos tus conversaciones con el tutor. Anthropic procesa estas solicitudes según sus condiciones comerciales.",
+      ],
+    },
+    {
+      title: "Lo que se queda en tu dispositivo",
+      paragraphs: ["Esto nunca sale de tu navegador:"],
+      items: [
+        "Los libros EPUB que importas, su texto y hasta dónde leíste cada uno.",
+        "Las palabras que marcas como conocidas o en aprendizaje en el lector.",
+        "Los diccionarios y el separador de palabras japonesas que usa Ippo para buscar palabras.",
+      ],
+    },
+    {
+      title: "Ippo for Chrome",
+      paragraphs: [
+        "La extensión pide dos permisos: almacenamiento, para guardar sus diccionarios y su configuración en tu dispositivo, y acceso a la pestaña activa y a youtube.com, para mostrar lecturas y significados sobre los subtítulos. Lee los subtítulos de la página que estás viendo y los procesa en tu dispositivo.",
+        "Solo se comunica con Ippo cuando tienes la sesión iniciada: para mostrar tu cuenta, para comprobar si una palabra que buscas ya es una de tus tarjetas y para guardar una tarjeta cuando la añades. No guardamos un registro de las palabras que buscas.",
+      ],
+    },
+    {
+      title: "La lista de espera",
+      paragraphs: [
+        "La lista de espera aún no está abierta, así que no guarda nada. Cuando abra, guardará tu correo y tu idioma solo para enviarte un correo cuando Ippo abra.",
+      ],
+    },
+    {
+      title: "Quién trata tus datos",
+      paragraphs: ["Usamos estos servicios para que Ippo funcione, y cada uno recibe solo lo que necesita:"],
+      items: [
+        "Vercel aloja la app web y la API.",
+        "Neon aloja la base de datos donde viven las cuentas, las tarjetas y los repasos.",
+        "Google se encarga del inicio de sesión.",
+        "Anthropic escribe las respuestas del tutor.",
+      ],
+    },
+    {
+      title: "Borrar tus datos",
+      paragraphs: [
+        "Para borrar tu cuenta y todo lo que está guardado con ella, abre un issue en el repositorio de GitHub o contacta allí con el responsable, y lo eliminaremos. Para borrar lo que hay en tu dispositivo, quita tus libros en el lector, borra los datos de este sitio en tu navegador o desinstala la extensión.",
+      ],
+    },
+    {
+      title: "Cambios",
+      paragraphs: [
+        "Si cambia lo que recoge Ippo, actualizaremos esta página y la fecha de arriba antes de que el cambio llegue.",
+      ],
+    },
+  ],
+  back: "Volver a Ippo",
+};
+
+export const privacyCopy: Record<Locale, PrivacyCopy> = { en, es };

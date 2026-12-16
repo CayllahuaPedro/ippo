@@ -73,8 +73,23 @@ export type LandingCopy = {
     preview: string;
   };
   closing: { title: string };
-  footer: { openSource: string; repoUrl: string };
+  footer: { openSource: string; repoUrl: string; privacy: string };
   switcher: { label: string; footerLabel: string };
+};
+
+export type PrivacySection = {
+  title: string;
+  paragraphs?: string[];
+  items?: string[];
+};
+
+export type PrivacyCopy = {
+  meta: { title: string; description: string };
+  title: string;
+  updated: string;
+  intro: string;
+  sections: PrivacySection[];
+  back: string;
 };
 
 export type LandingMetadata = {

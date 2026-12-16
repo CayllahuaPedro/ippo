@@ -1,6 +1,8 @@
 /** Public surface of the landing feature. */
 
 export { copy } from "./model/copy";
+export { privacyCopy } from "./model/privacy-copy";
 export { LandingPage } from "./components/landing-page";
-export { landingMetadata } from "./model/metadata";
-export type { LandingCopy, LandingMetadata, Locale } from "./types";
+export { PrivacyPage } from "./components/privacy-page";
+export { landingMetadata, privacyMetadata } from "./model/metadata";
+export type { LandingCopy, LandingMetadata, Locale, PrivacyCopy } from "./types";

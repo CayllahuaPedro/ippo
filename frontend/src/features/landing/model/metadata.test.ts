@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { copy } from "./copy";
-import { landingMetadata } from "./metadata";
+import { landingMetadata, privacyMetadata } from "./metadata";
 
 describe("landingMetadata", () => {
   it("points es alternates at /es with x-default on /", () => {
@@ -27,6 +27,16 @@ describe("landingMetadata", () => {
   it("sets the open graph locale", () => {
     expect(landingMetadata("en").openGraph?.locale).toBe("en_US");
     expect(landingMetadata("es").openGraph?.locale).toBe("es_ES");
+  });
+});
+
+describe("privacyMetadata", () => {
+  it("canonicalises each locale and points alternates at both privacy pages", () => {
+    expect(privacyMetadata("es").alternates).toEqual({
+      canonical: "/es/privacy",
+      languages: { en: "/privacy", es: "/es/privacy", "x-default": "/privacy" },
+    });
+    expect(privacyMetadata("en").alternates.canonical).toBe("/privacy");
   });
 });
 
