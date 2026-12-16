@@ -21,6 +21,8 @@ export type TutorChat = {
   explain: (topic: TutorTopic) => void;
   /** Shows a kept conversation and makes it the current one. */
   open: (conversation: Conversation) => void;
+  /** Lets go of a conversation deleted from the device, clearing it if it is the one shown. */
+  forget: (id: string) => void;
   /** A follow-up within the current conversation. */
   send: (question: string) => void;
   retry: () => void;
@@ -222,5 +224,12 @@ export function useTutorChat(learner: Learner, store: ConversationStore | null):
     setError(null);
   }, []);
 
-  return { turns, thinking, waiting, error, topic, explain, open, send, retry, clear };
+  const forget = useCallback(
+    (id: string) => {
+      if (current.current?.id === id) clear();
+    },
+    [clear],
+  );
+
+  return { turns, thinking, waiting, error, topic, explain, open, forget, send, retry, clear };
 }

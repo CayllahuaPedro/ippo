@@ -15,7 +15,11 @@ export type TutorHistoryState = {
 
 /** Past conversations, read again each time the history is shown so it
  *  includes whatever was asked since it was last open. */
-export function useTutorHistory(store: ConversationStore | null, active: boolean): TutorHistoryState {
+export function useTutorHistory(
+  store: ConversationStore | null,
+  active: boolean,
+  onRemoved?: (id: string) => void,
+): TutorHistoryState {
   const [all, setAll] = useState<Conversation[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [query, setQuery] = useState("");
@@ -41,8 +45,9 @@ export function useTutorHistory(store: ConversationStore | null, active: boolean
       if (!store) return;
       await store.remove(id);
       setAll((current) => current.filter((conversation) => conversation.id !== id));
+      onRemoved?.(id);
     },
-    [store],
+    [store, onRemoved],
   );
 
   const results = useMemo(() => searchConversations(all, query), [all, query]);

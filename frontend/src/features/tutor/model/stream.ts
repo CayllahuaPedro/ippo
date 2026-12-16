@@ -49,6 +49,7 @@ async function* streamFromBackend(
     }
     if (EVENT_TYPES.has(event)) yield JSON.parse(data) as TutorEvent;
   }
+  if (!signal?.aborted) throw new Error("The tutor stopped answering.");
 }
 
 export function streamTutor(

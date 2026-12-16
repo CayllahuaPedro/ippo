@@ -20,6 +20,17 @@ describe("streamTutor", () => {
 
     await expect(next).rejects.toThrow("The tutor is unreachable (422).");
   });
+
+  it("treats a stream that ends without done as an answer that broke off", async () => {
+    const body = 'event: start\ndata: {"type":"start","index":0,"kind":"prose"}\n\n';
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(body, { status: 200 })));
+
+    const read = async () => {
+      for await (const event of streamTutor(ASK)) void event;
+    };
+
+    await expect(read()).rejects.toThrow("The tutor stopped answering.");
+  });
 });
 
 describe("turnId", () => {

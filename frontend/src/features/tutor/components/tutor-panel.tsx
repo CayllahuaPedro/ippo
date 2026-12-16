@@ -21,11 +21,11 @@ type View = "thread" | "history";
 export function TutorPanel({ chat, store, className }: TutorPanelProps) {
   const [view, setView] = useState<View>("thread");
   const [shownTopic, setShownTopic] = useState(chat.topic);
-  const history = useTutorHistory(store, view === "history");
+  const history = useTutorHistory(store, view === "history", chat.forget);
 
   if (chat.topic !== shownTopic) {
     setShownTopic(chat.topic);
-    setView("thread");
+    if (chat.topic) setView("thread");
   }
 
   const open = (conversation: Conversation) => {

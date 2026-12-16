@@ -141,6 +141,19 @@ describe("TutorPanel history", () => {
     expect(screen.getByText("¿Qué significa?")).toBeTruthy();
   });
 
+  it("deleting the open conversation clears it so nothing writes it back", async () => {
+    render(<Panel store={store} />);
+    await userEvent.click(screen.getByRole("button", { name: "History" }));
+    await userEvent.click(await screen.findByText("今しかない。"));
+
+    await userEvent.click(screen.getByRole("button", { name: "History" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Delete conversation" }));
+    await userEvent.click(screen.getByRole("button", { name: "Back to conversation" }));
+
+    expect(screen.queryByText("¿Qué significa?")).toBeNull();
+    expect(await store.list()).toEqual([]);
+  });
+
   it("hides the history button without a store", () => {
     const { result } = renderHook(() => useTutorChat({ level: "N4", knownWords: 0, explainIn: "es" }, null));
     render(<TutorPanel chat={result.current} store={null} />);
