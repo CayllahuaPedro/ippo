@@ -6,14 +6,12 @@ import { IconArrowUp } from "@/components/ui/icons";
 type TutorComposerProps = {
   onSend: (question: string) => void;
   disabled: boolean;
-  suggestions: string[];
   placeholder: string;
 };
 
 export function TutorComposer({
   onSend,
   disabled,
-  suggestions,
   placeholder,
 }: TutorComposerProps) {
   const [draft, setDraft] = useState("");
@@ -27,22 +25,6 @@ export function TutorComposer({
 
   return (
     <div className="flex flex-none flex-col gap-2.5">
-      {suggestions.length > 0 ? (
-        <div className="flex flex-wrap gap-2">
-          {suggestions.map((suggestion) => (
-            <button
-              key={suggestion}
-              type="button"
-              disabled={disabled}
-              onClick={() => submit(suggestion)}
-              className="cursor-pointer rounded-[var(--radius-control)] border border-hairline bg-ground px-3.5 py-2 text-[14px] text-ink transition-colors hover:border-accent hover:text-accent disabled:cursor-default disabled:text-faint disabled:hover:border-hairline"
-            >
-              {suggestion}
-            </button>
-          ))}
-        </div>
-      ) : null}
-
       <form
         onSubmit={(event) => {
           event.preventDefault();

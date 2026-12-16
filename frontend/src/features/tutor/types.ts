@@ -1,5 +1,9 @@
 /** The tutor's own vocabulary. Shared app types live in `@/lib/types`. */
 
+import type { ExplainLanguage } from "@/lib/types";
+
+export type { ExplainLanguage };
+
 export type TutorBlock =
   | { kind: "prose"; text: string }
   | { kind: "example"; japanese: string; gloss: string };
@@ -33,11 +37,29 @@ export type TutorTurn =
   | { id: string; role: "learner"; text: string }
   | { id: string; role: "tutor"; blocks: StreamingBlock[] };
 
+/** A conversation about one sentence of one book, as kept on the device. */
+export type Conversation = {
+  id: string;
+  bookId: string;
+  bookTitle: string;
+  sentence: string;
+  focusWord?: string;
+  explainIn: ExplainLanguage;
+  turns: TutorTurn[];
+  createdAt: number;
+  updatedAt: number;
+};
+
 /** What the composer sends up and the tutor answers against. */
 export type TutorAsk = {
   question: string;
-  /** Word the reader has open, when the question came from the rail. */
+  /** Word the learner tapped in the reader. */
   focusWord?: string;
+  /** Sentence the conversation is about. */
+  sentence?: string;
   level: string;
   knownWords: number;
+  explainIn: ExplainLanguage;
+  /** Earlier turns of this conversation, oldest first. */
+  history: TutorTurn[];
 };

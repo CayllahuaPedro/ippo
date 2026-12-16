@@ -1,3 +1,4 @@
+import type { ExplainLanguage } from "@/lib/types";
 import type { FuriganaMode, ReaderFont, ReaderMode, TextSize } from "../types";
 import { DEFAULT_TEXT_SIZE, isTextSize } from "./text-size";
 
@@ -7,6 +8,7 @@ export type ReaderSettingsValues = {
   mode: ReaderMode;
   textSize: TextSize;
   font: ReaderFont;
+  explainIn: ExplainLanguage;
 };
 
 export const STORAGE_KEY = "nihon-ai.reader-settings";
@@ -16,11 +18,13 @@ export const defaultSettings: ReaderSettingsValues = {
   mode: "learn",
   textSize: DEFAULT_TEXT_SIZE,
   font: "gothic",
+  explainIn: "es",
 };
 
 const FURIGANA: FuriganaMode[] = ["hover", "always", "off"];
 const MODES: ReaderMode[] = ["learn", "book", "dense"];
 const FONTS: ReaderFont[] = ["gothic", "mincho", "rounded", "textbook"];
+const LANGUAGES: ExplainLanguage[] = ["es", "en"];
 
 function pick<T extends string>(allowed: T[], value: unknown, fallback: T): T {
   return allowed.includes(value as T) ? (value as T) : fallback;
@@ -49,6 +53,7 @@ export function parseSettings(raw: string | null): ReaderSettingsValues {
     mode: pick(MODES, values.mode, defaultSettings.mode),
     textSize: isTextSize(values.textSize) ? values.textSize : defaultSettings.textSize,
     font: pick(FONTS, values.font, defaultSettings.font),
+    explainIn: pick(LANGUAGES, values.explainIn, defaultSettings.explainIn),
   };
 }
 

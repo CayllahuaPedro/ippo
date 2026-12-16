@@ -5,7 +5,7 @@ import { toDictionaryEntry } from "../model/dictionary-entry";
 import { type JpEngine, loadJpEngine } from "../model/jp-engine";
 import { mineRequest } from "../model/mine-request";
 import { paragraphIndexOf } from "../model/paragraphs";
-import { sentenceAt } from "../model/sentence";
+import { sentenceOfPick } from "../model/sentence";
 import { wordState } from "../model/word-state";
 import type { MineState } from "../types";
 
@@ -65,13 +65,11 @@ export function useWordEntry(
   const mine = useCallback(async () => {
     if (!entry || !pick || (mineState !== "idle" && mineState !== "failed")) return;
     const paragraph = paragraphIndexOf(pick.key) ?? 0;
-    const text = paragraphs[paragraph] ?? "";
-    const surface = pick.token.word?.surface ?? entry.lemma;
     setMineState("saving");
     const state = await client.mine(
       mineRequest({
         entry,
-        sentence: sentenceAt(text, pick.token.start ?? Math.max(0, text.indexOf(surface)), surface.length),
+        sentence: sentenceOfPick(pick, paragraphs),
         book,
         position: { chapter, paragraph },
         origin: window.location.origin,

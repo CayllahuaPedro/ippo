@@ -133,3 +133,16 @@ def test_allows_the_frontend_origin():
     )
 
     assert response.headers["access-control-allow-origin"] == "http://localhost:3000"
+
+
+def test_rejects_an_unknown_language():
+    response = client_with(FakeAnthropic([PROSE])).post("/tutor", json={**ASK, "explain_in": "fr"})
+
+    assert response.status_code == 422
+
+
+def test_rejects_too_long_a_history():
+    history = [{"role": "learner", "text": "x"}] * 21
+    response = client_with(FakeAnthropic([PROSE])).post("/tutor", json={**ASK, "history": history})
+
+    assert response.status_code == 422

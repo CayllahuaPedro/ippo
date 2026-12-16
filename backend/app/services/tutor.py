@@ -41,8 +41,8 @@ Answer as JSON Lines: one JSON object per line, nothing else. No prose outside
 the objects, no markdown, no code fences.
 
 Two object shapes are allowed:
-{"kind": "prose", "text": "<one short paragraph of explanation, in English>"}
-{"kind": "example", "japanese": "<a Japanese sentence or phrase>", "gloss": "<a short English gloss>"}
+{"kind": "prose", "text": "<one short paragraph of explanation>"}
+{"kind": "example", "japanese": "<a Japanese sentence or phrase>", "gloss": "<a short gloss>"}
 
 Write "kind" first in every object. Alternate the two shapes: lead with a prose
 object that answers the question directly, then show the grammar working in an
@@ -80,6 +80,10 @@ class BlockDrop(BaseModel):
 TutorEvent = BlockStart | BlockDelta | BlockEnd | BlockDrop
 
 
+_LANGUAGE = {"es": "Spanish", "en": "English"}
+_ROLE = {"learner": "user", "tutor": "assistant"}
+
+
 def build_system_prompt(ask: TutorAsk) -> str:
     """The whole point of this app: an answer pitched at one specific learner."""
     parts = [
@@ -95,13 +99,24 @@ def build_system_prompt(ask: TutorAsk) -> str:
         ),
     ]
 
-    if ask.focus_word:
+    if ask.sentence:
+        centre = f", centred on 「{ask.focus_word}」" if ask.focus_word else ""
+        parts.append(
+            f"The learner is reading 「{ask.sentence}」 and is stuck on it. Explain "
+            f"what the sentence means and how its grammar works{centre}. Name "
+            "each structure plainly and show it working; do not just translate."
+        )
+    elif ask.focus_word:
         parts.append(
             f"The learner tapped 「{ask.focus_word}」 while reading and is asking "
             "about it. Answer about that word in the sentence it appeared in, "
             "not about the dictionary entry in isolation."
         )
 
+    parts.append(
+        f"Write every prose block and every example gloss in {_LANGUAGE[ask.explain_in]}. "
+        "Japanese stays Japanese."
+    )
     parts.append(_FORMAT_RULES)
     return "\n\n".join(parts)
 
@@ -172,7 +187,10 @@ async def stream_tutor_events(client: Any, ask: TutorAsk) -> AsyncIterator[Tutor
         model=settings.tutor_model,
         max_tokens=MAX_TOKENS,
         system=build_system_prompt(ask),
-        messages=[{"role": "user", "content": ask.question}],
+        messages=[
+            *({"role": _ROLE[turn.role], "content": turn.text} for turn in ask.history),
+            {"role": "user", "content": ask.question},
+        ],
     ) as stream:
         async for chunk in stream.text_stream:
             seen += chunk

@@ -17,3 +17,6 @@ export type Forecast = {
   low: number;
   high: number;
 };
+
+/** The language the tutor writes its explanations in. */
+export type ExplainLanguage = "es" | "en";

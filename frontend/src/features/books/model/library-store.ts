@@ -1,5 +1,5 @@
 import type { Book, ParsedBook, ReadingPosition, StoredChapter, StoredCover } from "../types";
-import { done, request } from "./idb";
+import { done, request } from "@/lib/idb";
 
 const DB_NAME = "ippo-library";
 const DB_VERSION = 1;

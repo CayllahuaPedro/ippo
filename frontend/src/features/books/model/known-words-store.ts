@@ -1,4 +1,4 @@
-import { done, request } from "./idb";
+import { done, request } from "@/lib/idb";
 
 const DB_NAME = "ippo-known-words";
 const DB_VERSION = 1;

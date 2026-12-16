@@ -45,6 +45,13 @@ def parse_block(payload: Any) -> ProseBlock | ExampleBlock:
     return _adapter.validate_python(payload)
 
 
+class TutorMessage(BaseModel):
+    """An earlier turn of the same conversation, sent back as history."""
+
+    role: Literal["learner", "tutor"]
+    text: str = Field(min_length=1, max_length=8000)
+
+
 class TutorAsk(BaseModel):
     """One question, plus what the learner model knows about who is asking."""
 
@@ -53,3 +60,7 @@ class TutorAsk(BaseModel):
     known_words: int = Field(default=0, ge=0)
     #  Word the learner tapped in the reader, when the question came from there.
     focus_word: str | None = None
+    #  The sentence that word sits in; the conversation is about it.
+    sentence: str | None = Field(default=None, max_length=1000)
+    explain_in: Literal["es", "en"] = "es"
+    history: list[TutorMessage] = Field(default_factory=list, max_length=20)
