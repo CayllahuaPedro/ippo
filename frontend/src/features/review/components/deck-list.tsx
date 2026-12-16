@@ -13,16 +13,18 @@ const count = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`;
 export function DeckList({ client }: { client?: DeckClient }) {
   const { status, decks, reload } = useDeckList(client);
   const ready = status === "ready" && decks.length > 0;
+  const due = ready && anythingDue(decks);
 
   return (
     <div className="mx-auto flex w-full max-w-[728px] flex-1 flex-col gap-6 px-4 pt-8 pb-[calc(var(--tabbar-h)+env(safe-area-inset-bottom)+24px)] sm:px-8 lg:pt-12 lg:pb-12">
       <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
         <h1 className="text-[28px] leading-tight font-medium tracking-[-0.01em] sm:text-[36px]">Review</h1>
-        {ready && anythingDue(decks) ? (
+        {due ? (
           <Link href={deckHref(ALL_DECKS)} className={primary}>
             Study all
           </Link>
         ) : null}
+        {ready && !due ? <p className="text-[15px] text-muted">All caught up for today</p> : null}
       </header>
 
       {status === "loading" ? (
@@ -80,9 +82,11 @@ export function DeckList({ client }: { client?: DeckClient }) {
       {ready ? (
         <>
           <DeckTable decks={decks} now={new Date()} />
-          <p className="text-[14px] text-muted tabular-nums">
-            {count(cardTotal(decks), "card")} in {count(decks.length, "deck")}
-          </p>
+          {decks.length > 1 ? (
+            <p className="text-[14px] text-muted tabular-nums">
+              {count(cardTotal(decks), "card")} in {count(decks.length, "deck")}
+            </p>
+          ) : null}
         </>
       ) : null}
     </div>
