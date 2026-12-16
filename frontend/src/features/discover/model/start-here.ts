@@ -199,6 +199,16 @@ export function resourceTags({
   return tags;
 }
 
+/** The source's level, unless its title already says it ("N5 articles", "Complete Beginners"). */
+export function levelLabel({
+  level,
+  title,
+  japaneseTitle,
+}: Pick<StartHereResource, "level" | "title" | "japaneseTitle">): string | null {
+  const said = `${title} ${japaneseTitle ?? ""}`.toLowerCase();
+  return said.includes(level.toLowerCase()) ? null : level;
+}
+
 export function resourceHost(url: string): string {
   return new URL(url).hostname.replace(/^www\d*\./, "");
 }

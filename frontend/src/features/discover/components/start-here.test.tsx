@@ -60,10 +60,9 @@ describe("StartHere", () => {
     expect(screen.getByText("Partly paid")).toBeTruthy();
   });
 
-  it("says that PDF books open outside Ippo", () => {
+  it("says once that the free books open outside Ippo as PDFs", () => {
     render(<StartHere />);
-    const books = all.filter((resource) => resource.kind === "book");
-    expect(screen.getAllByText(/Ippo's reader opens EPUB and TXT/)).toHaveLength(books.length);
+    expect(screen.getAllByText(/open there as PDFs, since Ippo's reader takes EPUB and TXT/)).toHaveLength(1);
   });
 
   it("renders no percentages", () => {
