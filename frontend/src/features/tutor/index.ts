@@ -8,6 +8,8 @@ export { useConversationStore } from "./hooks/use-conversation-store";
 export type { ConversationStore } from "./model/conversation-store";
 export { TutorTurn as TutorTurnView } from "./components/tutor-turn";
 export { tutorAvailable } from "./model/stream";
+export type { Annotate } from "./model/furigana";
+export { FuriganaContext as TutorFurigana } from "./model/furigana-context";
 export type {
   Conversation,
   ExplainLanguage,
