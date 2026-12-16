@@ -2,6 +2,7 @@ import { useCallback, useId, useRef, useState } from "react";
 import { Segmented } from "@/components/ui/segmented";
 import { useDismiss } from "@/hooks/use-dismiss";
 import { cn } from "@/lib/cn";
+import type { ExplainLanguage } from "@/lib/types";
 import type { FuriganaMode, ReaderFont, ReaderMode, TextSize } from "@/features/reader";
 import { FontPicker } from "./font-picker";
 import { TextSizeStepper } from "./text-size-stepper";
@@ -11,10 +12,12 @@ type DisplayMenuProps = {
   furigana: FuriganaMode;
   textSize: TextSize;
   font: ReaderFont;
+  explainIn: ExplainLanguage;
   onMode: (mode: ReaderMode) => void;
   onFurigana: (furigana: FuriganaMode) => void;
   onTextSize: (size: TextSize) => void;
   onFont: (font: ReaderFont) => void;
+  onExplainIn: (language: ExplainLanguage) => void;
 };
 
 const modeOptions: { value: ReaderMode; label: string }[] = [
@@ -29,15 +32,22 @@ const furiganaOptions: { value: FuriganaMode; label: string }[] = [
   { value: "off", label: "Off" },
 ];
 
+const explainOptions: { value: ExplainLanguage; label: string }[] = [
+  { value: "es", label: "Español" },
+  { value: "en", label: "English" },
+];
+
 export function DisplayMenu({
   mode,
   furigana,
   textSize,
   font,
+  explainIn,
   onMode,
   onFurigana,
   onTextSize,
   onFont,
+  onExplainIn,
 }: DisplayMenuProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -86,6 +96,15 @@ export function DisplayMenu({
               value={furigana}
               options={furiganaOptions}
               onChange={onFurigana}
+            />
+          </Field>
+          <Field label="Explanations" hint="Tutor language">
+            <Segmented
+              label="Explanations"
+              size="sm"
+              value={explainIn}
+              options={explainOptions}
+              onChange={onExplainIn}
             />
           </Field>
         </div>

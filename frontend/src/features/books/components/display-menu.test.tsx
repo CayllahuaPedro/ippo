@@ -5,8 +5,14 @@ import type { TextSize } from "@/features/reader";
 import { DisplayMenu } from "./display-menu";
 
 function renderMenu({ textSize = 23 }: { textSize?: TextSize } = {}) {
-  const handlers = { onMode: vi.fn(), onFurigana: vi.fn(), onTextSize: vi.fn(), onFont: vi.fn() };
-  render(<DisplayMenu mode="book" furigana="hover" textSize={textSize} font="gothic" {...handlers} />);
+  const handlers = {
+    onMode: vi.fn(),
+    onFurigana: vi.fn(),
+    onTextSize: vi.fn(),
+    onFont: vi.fn(),
+    onExplainIn: vi.fn(),
+  };
+  render(<DisplayMenu mode="book" furigana="hover" textSize={textSize} font="gothic" explainIn="es" {...handlers} />);
   return handlers;
 }
 
@@ -30,6 +36,15 @@ describe("DisplayMenu", () => {
     await userEvent.click(screen.getByRole("radio", { name: "Always" }));
     expect(onMode).toHaveBeenCalledWith("dense");
     expect(onFurigana).toHaveBeenCalledWith("always");
+  });
+
+  it("chooses the language the tutor explains in", async () => {
+    const { onExplainIn } = renderMenu();
+    await openMenu();
+    const group = screen.getByRole("radiogroup", { name: "Explanations" });
+    expect(within(group).getByRole("radio", { name: "Español" })).toBeTruthy();
+    await userEvent.click(within(group).getByRole("radio", { name: "English" }));
+    expect(onExplainIn).toHaveBeenCalledWith("en");
   });
 
   it("closes on Escape", async () => {

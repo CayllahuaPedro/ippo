@@ -44,7 +44,7 @@ const TOAST_MS = 2600;
 
 export function BookReader({ bookId }: { bookId: string }) {
   const settings = useReaderSettings();
-  const { furigana, mode, textSize, font } = settings;
+  const { furigana, mode, textSize, font, explainIn } = settings;
   const isDesktop = useMediaQuery(DESKTOP);
   const paneRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
@@ -192,10 +192,12 @@ export function BookReader({ bookId }: { bookId: string }) {
           furigana={furigana}
           textSize={textSize}
           font={font}
+          explainIn={explainIn}
           onMode={settings.setMode}
           onFurigana={settings.setFurigana}
           onTextSize={settings.setTextSize}
           onFont={settings.setFont}
+          onExplainIn={settings.setExplainIn}
         />
       </ReadingBar>
 

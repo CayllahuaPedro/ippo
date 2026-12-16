@@ -9,6 +9,14 @@ import {
 } from "./settings-storage";
 
 describe("parseSettings", () => {
+  it("explains in Spanish when the stored settings predate the choice", () => {
+    expect(parseSettings('{"furigana":"off"}').explainIn).toBe("es");
+  });
+
+  it("explains in Spanish when the stored language is not one it knows", () => {
+    expect(parseSettings('{"explainIn":"fr"}').explainIn).toBe("es");
+  });
+
   it("falls back when nothing is stored", () => {
     expect(parseSettings(null)).toEqual(defaultSettings);
   });
@@ -22,7 +30,7 @@ describe("parseSettings", () => {
   });
 
   it("reads a complete set of settings", () => {
-    const stored = { furigana: "off", mode: "dense", textSize: 26, font: "mincho" };
+    const stored = { furigana: "off", mode: "dense", textSize: 26, font: "mincho", explainIn: "en" };
 
     expect(parseSettings(JSON.stringify(stored))).toEqual(stored);
   });
@@ -34,7 +42,7 @@ describe("parseSettings", () => {
   it("upgrades settings saved before size and font existed", () => {
     const raw = JSON.stringify({ furigana: "off", mode: "book" });
 
-    expect(parseSettings(raw)).toEqual({ furigana: "off", mode: "book", textSize: 23, font: "gothic" });
+    expect(parseSettings(raw)).toEqual({ furigana: "off", mode: "book", textSize: 23, font: "gothic", explainIn: "es" });
   });
 
   it("rejects a size that is not one of the steps", () => {
@@ -75,7 +83,7 @@ describe("readSettings / writeSettings", () => {
   beforeEach(() => window.localStorage.clear());
 
   it("round-trips through storage", () => {
-    const values = { furigana: "always", mode: "book", textSize: 18, font: "textbook" } as const;
+    const values = { furigana: "always", mode: "book", textSize: 18, font: "textbook", explainIn: "en" } as const;
     writeSettings(values);
 
     expect(readSettings()).toEqual(values);
