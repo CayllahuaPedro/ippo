@@ -20,3 +20,11 @@ export function progressLabel(progress: number): string {
   const percent = progress >= 1 ? 100 : Math.min(99, Math.round(progress * 100));
   return `${percent}%`;
 }
+
+/** The chapter's own title, or null when it only restates its number, as the
+ *  "Chapter 3" a book without a table of contents is given on import. */
+export function chapterName(titles: string[], index: number): string | null {
+  const title = titles[index]?.trim();
+  if (!title || title.toLowerCase() === `chapter ${index + 1}`) return null;
+  return title;
+}

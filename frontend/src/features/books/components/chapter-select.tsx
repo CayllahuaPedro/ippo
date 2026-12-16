@@ -3,6 +3,7 @@
 import { useCallback, useId, useRef, useState } from "react";
 import { useDismiss } from "@/hooks/use-dismiss";
 import { cn } from "@/lib/cn";
+import { chapterName } from "../model/book-meta";
 
 type ChapterSelectProps = {
   titles: string[];
@@ -17,6 +18,7 @@ export function ChapterSelect({ titles, current, onGo }: ChapterSelectProps) {
   const close = useCallback(() => setOpen(false), []);
   useDismiss(ref, open, close);
 
+  const currentName = chapterName(titles, current);
   const go = (index: number) => {
     setOpen(false);
     if (index !== current) onGo(index);
@@ -28,7 +30,7 @@ export function ChapterSelect({ titles, current, onGo }: ChapterSelectProps) {
         type="button"
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
-        aria-label={`Chapter ${current + 1} of ${titles.length}: ${titles[current]}`}
+        aria-label={`Chapter ${current + 1} of ${titles.length}${currentName ? `: ${currentName}` : ""}`}
         onClick={() => setOpen(!open)}
         className={cn(
           "flex h-9 max-w-[16rem] cursor-pointer items-center gap-2 rounded-[var(--radius-control)] px-2.5 text-[14px] text-muted transition-colors hover:bg-wash hover:text-ink",
@@ -38,9 +40,11 @@ export function ChapterSelect({ titles, current, onGo }: ChapterSelectProps) {
         <span className="flex-none tabular-nums">
           {current + 1}/{titles.length}
         </span>
-        <span lang="ja" className="hidden min-w-0 truncate font-jp text-ink sm:inline">
-          {titles[current]}
-        </span>
+        {currentName ? (
+          <span lang="ja" className="hidden min-w-0 truncate font-jp text-ink sm:inline">
+            {currentName}
+          </span>
+        ) : null}
         <svg aria-hidden viewBox="0 0 20 20" className={cn("size-4 flex-none transition-transform", open && "rotate-180")}>
           <path d="M6 8l4 4 4-4" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" />
         </svg>
@@ -57,11 +61,12 @@ export function ChapterSelect({ titles, current, onGo }: ChapterSelectProps) {
           <ol className="m-0 list-none overflow-y-auto p-2">
             {titles.map((title, index) => {
               const isCurrent = index === current;
+              const name = chapterName(titles, index);
               return (
                 <li key={index}>
                   <button
                     type="button"
-                    aria-label={`${index + 1} ${title}`}
+                    aria-label={name ? `${index + 1} ${name}` : title}
                     aria-current={isCurrent || undefined}
                     onClick={() => go(index)}
                     className={cn(
@@ -70,10 +75,17 @@ export function ChapterSelect({ titles, current, onGo }: ChapterSelectProps) {
                     )}
                   >
                     <span className={cn("w-6 flex-none text-[13px] text-muted tabular-nums", isCurrent && "text-accent")}>
-                      {index + 1}
+                      {name ? index + 1 : null}
                     </span>
-                    <span lang="ja" className={cn("min-w-0 font-jp text-[15px] leading-snug", isCurrent && "text-accent")}>
-                      {title}
+                    <span
+                      lang={name ? "ja" : undefined}
+                      className={cn(
+                        "min-w-0 text-[15px] leading-snug",
+                        name ? "font-jp" : "text-muted",
+                        isCurrent && "text-accent",
+                      )}
+                    >
+                      {name ?? title}
                     </span>
                   </button>
                 </li>

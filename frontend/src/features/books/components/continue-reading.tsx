@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { lastOpenedLabel, progressLabel } from "../model/book-meta";
+import { chapterName, lastOpenedLabel, progressLabel } from "../model/book-meta";
 import type { Book } from "../types";
 import { BookCover } from "./book-cover";
 import { ProgressBar } from "./book-progress";
@@ -12,7 +12,7 @@ type ContinueReadingProps = {
 export function ContinueReading({ book, now }: ContinueReadingProps) {
   const href = `/reader/${book.id}`;
   const chapters = book.chapterTitles.length;
-  const chapterTitle = book.chapterTitles[book.position.chapter];
+  const chapterTitle = chapterName(book.chapterTitles, book.position.chapter);
 
   return (
     <section

@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { IconBack } from "@/components/ui/icons";
+import { cn } from "@/lib/cn";
 import { progressLabel } from "../model/book-meta";
 import { ChapterSelect } from "./chapter-select";
 
 type ReadingBarProps = {
   title: string;
+  /** Off while the page's own title is still in view, so it is not said twice. */
+  showTitle: boolean;
   chapterTitles: string[];
   chapter: number;
   progress: number;
@@ -12,7 +15,7 @@ type ReadingBarProps = {
   children?: React.ReactNode;
 };
 
-export function ReadingBar({ title, chapterTitles, chapter, progress, onGo, children }: ReadingBarProps) {
+export function ReadingBar({ title, showTitle, chapterTitles, chapter, progress, onGo, children }: ReadingBarProps) {
   return (
     <div className="sticky top-[var(--header-h)] z-20 -mx-4 -mt-6 border-b border-hairline bg-ground/95 backdrop-blur-sm sm:-mx-8 lg:-mx-12 lg:-mt-8">
       <div className="flex h-12 items-center gap-3 px-2 sm:gap-4 sm:px-6 lg:px-10">
@@ -24,7 +27,14 @@ export function ReadingBar({ title, chapterTitles, chapter, progress, onGo, chil
           <span className="hidden sm:inline">Library</span>
           <span className="sr-only sm:hidden">Back to the library</span>
         </Link>
-        <p lang="ja" className="m-0 min-w-0 flex-1 truncate font-jp text-[15px] font-medium">
+        <p
+          lang="ja"
+          aria-hidden={!showTitle}
+          className={cn(
+            "m-0 min-w-0 flex-1 truncate font-jp text-[15px] font-medium transition-opacity duration-200",
+            !showTitle && "opacity-0",
+          )}
+        >
           {title}
         </p>
         {chapterTitles.length > 1 ? (
