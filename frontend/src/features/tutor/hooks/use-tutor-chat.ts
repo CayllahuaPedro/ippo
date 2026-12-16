@@ -80,6 +80,8 @@ export function useTutorChat(
             focusWord: lastFocus.current,
             level: learner.level,
             knownWords: learner.knownWords,
+            explainIn: "es",
+            history: [],
           },
           controller.signal,
         )) {
