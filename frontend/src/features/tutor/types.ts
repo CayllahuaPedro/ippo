@@ -37,6 +37,19 @@ export type TutorTurn =
   | { id: string; role: "learner"; text: string }
   | { id: string; role: "tutor"; blocks: StreamingBlock[] };
 
+/** A conversation about one sentence of one book, as kept on the device. */
+export type Conversation = {
+  id: string;
+  bookId: string;
+  bookTitle: string;
+  sentence: string;
+  focusWord?: string;
+  explainIn: ExplainLanguage;
+  turns: TutorTurn[];
+  createdAt: number;
+  updatedAt: number;
+};
+
 /** What the composer sends up and the tutor answers against. */
 export type TutorAsk = {
   question: string;
