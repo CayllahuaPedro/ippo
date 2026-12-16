@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   laterResources,
+  levelLabel,
   resourceHost,
   resourceTags,
   startHereSteps,
@@ -82,6 +83,17 @@ describe("resourceTags", () => {
 
   it("returns nothing for a plain resource", () => {
     expect(resourceTags({})).toEqual([]);
+  });
+});
+
+describe("levelLabel", () => {
+  it("keeps a level the title does not state", () => {
+    expect(levelLabel({ title: "Which one?", japaneseTitle: "どっち？", level: "Level Start" })).toBe("Level Start");
+  });
+
+  it("drops a level the title already says", () => {
+    expect(levelLabel({ title: "Complete Beginners", level: "Complete beginners" })).toBeNull();
+    expect(levelLabel({ title: "N5 articles", japaneseTitle: "和タのＣ", level: "N5" })).toBeNull();
   });
 });
 

@@ -33,8 +33,9 @@ export function StartHere() {
           </h1>
           <p className="mt-3 max-w-[60ch] text-[16px] text-muted">
             Free videos, books and audio for learning Japanese from zero, in the order we would
-            try them. Each one lives on its own site, so Ippo links out to it. Once Ippo knows
-            your vocabulary, Discover will forecast how much of each text you will understand.
+            try them. Each one lives on its own site, so Ippo links out to it; the free books open
+            there as PDFs, since Ippo&apos;s reader takes EPUB and TXT. Once Ippo knows your
+            vocabulary, Discover will forecast how much of each text you will understand.
           </p>
         </div>
         <Segmented

@@ -1,11 +1,9 @@
 import { IconExternal } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
-import { resourceHost, resourceTags } from "../model/start-here";
+import { levelLabel, resourceHost, resourceTags } from "../model/start-here";
 import type { ResourceKind, StartHereResource } from "../types";
 import { resourceKinds } from "./resource-kinds";
 import { ResourceThumbnail } from "./resource-thumbnail";
-
-const pdfNote = "Opens as a PDF in your browser. Ippo's reader opens EPUB and TXT.";
 
 const cardFocus =
   "has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-accent";
@@ -66,6 +64,11 @@ function ResourceLink({
   );
 }
 
+function Level({ resource }: { resource: StartHereResource }) {
+  const level = levelLabel(resource);
+  return level ? <p className="text-[15px] text-muted">{level}</p> : null;
+}
+
 function OpensOn({ url }: { url: string }) {
   return (
     <span className="flex items-center gap-1.5 text-[15px] text-accent group-hover:text-accent-hover">
@@ -106,13 +109,10 @@ export function ResourceCard({ resource, step }: { resource: StartHereResource; 
         <p className="text-[15px] text-muted">{resource.creator}</p>
       </div>
 
-      <div className="flex flex-col gap-2 text-[15px]">
-        <p>{resource.note}</p>
-        {resource.kind === "book" && <p className="text-[14px] text-faint">{pdfNote}</p>}
-      </div>
+      <p className="text-[15px]">{resource.note}</p>
 
       <div className="mt-auto flex flex-col gap-3 border-t border-hairline pt-4">
-        <p className="text-[15px] text-muted">{resource.level}</p>
+        <Level resource={resource} />
         <OpensOn url={resource.url} />
       </div>
     </li>
@@ -140,10 +140,9 @@ export function ResourceRow({ resource }: { resource: StartHereResource }) {
         </h3>
         <p className="text-[15px] text-muted">{resource.creator}</p>
         <p className="text-[15px]">{resource.note}</p>
-        {resource.kind === "book" && <p className="text-[14px] text-faint">{pdfNote}</p>}
       </div>
       <div className="col-start-2 flex flex-col gap-2 md:col-start-auto md:items-end md:text-right">
-        <p className="text-[15px] text-muted">{resource.level}</p>
+        <Level resource={resource} />
         <Tags resource={resource} />
         <OpensOn url={resource.url} />
       </div>

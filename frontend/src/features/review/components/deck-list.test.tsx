@@ -70,7 +70,15 @@ describe("DeckList", () => {
 
     await screen.findByRole("table", { name: /decks/i });
     expect(screen.queryByRole("link", { name: /study all/i })).toBeNull();
+    expect(screen.getByText("All caught up for today")).toBeTruthy();
     expect(screen.getByText(/next due in/i)).toBeTruthy();
+  });
+
+  it("leaves the total out when one deck already states its own count", async () => {
+    render(<DeckList client={client({ decks: [video] })} />);
+
+    await screen.findByRole("table", { name: /decks/i });
+    expect(screen.queryByText(/cards? in 1 deck/)).toBeNull();
   });
 
   it("explains how to make a deck when there are none", async () => {

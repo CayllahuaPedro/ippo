@@ -25,9 +25,11 @@ import { useKeyShortcut } from "../hooks/use-key-shortcut";
 import { useKnownWords } from "../hooks/use-known-words";
 import { useReaderLoader } from "../hooks/use-reader-loader";
 import { useReadingPosition } from "../hooks/use-reading-position";
+import { useScrolledPast } from "../hooks/use-scrolled-past";
 import { useTutorDock } from "../hooks/use-tutor-dock";
 import { useWordEntry } from "../hooks/use-word-entry";
 import { annotateJapanese } from "../model/annotate-japanese";
+import { chapterName } from "../model/book-meta";
 import { analysedParagraph, plainParagraph } from "../model/paragraphs";
 import { readingProgress } from "../model/progress";
 import { readerFontStack } from "../model/reader-fonts";
@@ -46,6 +48,8 @@ import { ReaderMessage } from "./reader-message";
 import { ReadingBar } from "./reading-bar";
 
 const DESKTOP = "(min-width: 1024px)";
+/** The site header (72px on desktop) plus the 48px reading bar. */
+const STICKY_BARS_PX = 120;
 const TOAST_MS = 2600;
 
 export function BookReader({ bookId }: { bookId: string }) {
@@ -54,6 +58,7 @@ export function BookReader({ bookId }: { bookId: string }) {
   const isDesktop = useMediaQuery(DESKTOP);
   const paneRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
+  const [titleRef, titleScrolledPast] = useScrolledPast<HTMLHeadingElement>(STICKY_BARS_PX);
   const [pick, setPick] = useState<TokenPick | null>(null);
   const [position, setPosition] = useState({ left: 0, top: 0 });
   const [paragraphOnScreen, setParagraphOnScreen] = useState(0);
@@ -187,7 +192,7 @@ export function BookReader({ bookId }: { bookId: string }) {
     "--font-reader-jp": readerFontStack[font],
     "--reader-scale": textScale(textSize),
   } as React.CSSProperties;
-  const chapterTitle = book.chapterTitles[chapterIndex];
+  const chapterTitle = chapterName(book.chapterTitles, chapterIndex);
   const textOpensWithTitle = texts?.[0] === chapterTitle;
 
   return (
@@ -202,6 +207,7 @@ export function BookReader({ bookId }: { bookId: string }) {
       >
         <ReadingBar
           title={book.title}
+          showTitle={titleScrolledPast}
           chapterTitles={book.chapterTitles}
           chapter={chapterIndex}
           progress={progress}
@@ -223,6 +229,7 @@ export function BookReader({ bookId }: { bookId: string }) {
 
         <header className="flex flex-col items-center gap-2 pt-10 pb-10 text-center lg:pt-14 lg:pb-12">
           <h1
+            ref={titleRef}
             lang="ja"
             className="m-0 font-jp text-[32px] leading-[1.2] font-medium tracking-[0.01em] sm:text-[44px]"
           >
