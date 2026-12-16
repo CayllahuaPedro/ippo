@@ -9,7 +9,7 @@ import { isTutorAvailable } from "@/lib/tutor-availability";
 
 export default function TutorPage() {
   if (!isTutorAvailable()) notFound();
-  const chat = useTutorChat([], learner);
+  const chat = useTutorChat({ level: learner.level, knownWords: learner.knownWords, explainIn: "es" });
 
   return (
     <div className="mx-auto flex h-[calc(100svh-var(--header-h)-var(--tabbar-h))] w-full max-w-[760px] min-h-0 flex-col gap-6 px-4 pt-8 pb-5 sm:px-8 lg:pt-12 lg:pb-8">

@@ -10,9 +10,10 @@ vi.mock("@/features/tutor/model/stream", () => ({
 }));
 const turnId = { n: 0 };
 
-const { useTutorChat } = await import("./use-tutor-chat");
+const { explainQuestion, useTutorChat } = await import("./use-tutor-chat");
 
-const LEARNER = { level: "N4", knownWords: 1842 };
+const LEARNER = { level: "N4", knownWords: 1842, explainIn: "es" as const };
+const TOPIC = { sentence: "今しかない。", focusWord: "しか" };
 
 /** Yields events, pausing between them so a test can observe mid-flight state. */
 function emitting(events: TutorEvent[], gapMs = 0) {
@@ -30,7 +31,7 @@ const ANSWER: TutorEvent[] = [
   { type: "end", index: 0, block: { kind: "prose", text: "It adds direction." } },
 ];
 
-const setup = (seed = []) => renderHook(() => useTutorChat(seed, LEARNER));
+const setup = () => renderHook(() => useTutorChat(LEARNER));
 
 beforeEach(() => {
   turnId.n = 0;
@@ -153,13 +154,88 @@ describe("useTutorChat", () => {
     });
   });
 
-  it("carries a focus word supplied for one question only", async () => {
+  it("explains a sentence as a fresh conversation", async () => {
+    streamTutor.mockImplementation(emitting(ANSWER));
+    const { result } = setup();
+    act(() => result.current.send("earlier"));
+    await waitFor(() => expect(result.current.thinking).toBe(false));
+
+    act(() => result.current.explain(TOPIC));
+
+    expect(result.current.topic).toEqual(TOPIC);
+    expect(result.current.turns).toHaveLength(1);
+    expect(result.current.turns[0]).toMatchObject({ role: "learner", text: explainQuestion.es });
+    expect(streamTutor.mock.calls.at(-1)?.[0]).toMatchObject({
+      question: explainQuestion.es,
+      sentence: "今しかない。",
+      focusWord: "しか",
+      explainIn: "es",
+      history: [],
+    });
+  });
+
+  it("asks a follow-up about the same sentence with the conversation so far", async () => {
+    streamTutor.mockImplementation(emitting(ANSWER));
+    const { result } = setup();
+    act(() => result.current.explain(TOPIC));
+    await waitFor(() => expect(result.current.thinking).toBe(false));
+    const earlier = result.current.turns;
+
+    act(() => result.current.send("why しか?"));
+
+    expect(streamTutor.mock.calls.at(-1)?.[0]).toMatchObject({
+      question: "why しか?",
+      sentence: "今しかない。",
+      history: earlier,
+    });
+  });
+
+  it("drops the old answer when another sentence is explained mid-answer", async () => {
+    let firstSignal: AbortSignal | undefined;
+    streamTutor.mockImplementationOnce((_ask: unknown, signal: AbortSignal) => {
+      firstSignal = signal;
+      return emitting(
+        [
+          { type: "start", index: 0, kind: "prose" },
+          { type: "end", index: 0, block: { kind: "prose", text: "OLD" } },
+        ],
+        30,
+      )();
+    });
     streamTutor.mockImplementation(emitting(ANSWER));
     const { result } = setup();
 
-    act(() => result.current.send("Explain 消える", "消える"));
+    act(() => result.current.explain(TOPIC));
+    act(() => result.current.explain({ sentence: "雪が降った。" }));
+    await waitFor(() => expect(result.current.thinking).toBe(false));
+    await new Promise((r) => setTimeout(r, 120));
 
-    expect(streamTutor.mock.calls[0][0]).toMatchObject({ focusWord: "消える" });
+    expect(firstSignal?.aborted).toBe(true);
+    expect(JSON.stringify(result.current.turns)).not.toContain("OLD");
+    expect(result.current.topic).toEqual({ sentence: "雪が降った。" });
+  });
+
+  it("retries a failed follow-up with the same history and no extra turn", async () => {
+    streamTutor.mockImplementation(emitting(ANSWER));
+    const { result } = setup();
+    act(() => result.current.explain(TOPIC));
+    await waitFor(() => expect(result.current.thinking).toBe(false));
+    const earlier = result.current.turns;
+
+    streamTutor.mockImplementation(async function* () {
+      throw new Error("nope");
+    });
+    act(() => result.current.send("why しか?"));
+    await waitFor(() => expect(result.current.error).not.toBeNull());
+    const turnsAfterFailure = result.current.turns.length;
+
+    streamTutor.mockImplementation(emitting(ANSWER));
+    act(() => result.current.retry());
+    await waitFor(() => expect(result.current.thinking).toBe(false));
+
+    expect(streamTutor.mock.calls.at(-1)?.[0]).toMatchObject({ question: "why しか?", history: earlier });
+    expect(result.current.turns.filter((turn) => turn.role === "learner")).toHaveLength(2);
+    expect(turnsAfterFailure).toBe(3);
   });
 
   it("clears the thread and the error", async () => {

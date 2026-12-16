@@ -3,7 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { streamTutor, turnId } from "../model/stream";
 import { applyEvent } from "../model/apply-event";
-import type { TutorEvent, TutorTurn } from "../types";
+import type { ExplainLanguage, TutorEvent, TutorTurn } from "../types";
+
+/** What a conversation is about: one sentence, and the word that led to it. */
+export type TutorTopic = { sentence: string; focusWord?: string };
 
 export type TutorChat = {
   turns: TutorTurn[];
@@ -12,41 +15,50 @@ export type TutorChat = {
   /** True only before the first event of the current answer arrives. */
   waiting: boolean;
   error: string | null;
-  /** `focus` overrides the ambient focus word for this one question, so a word
-   *  handed over from the dictionary keeps its context even as that closes. */
-  send: (question: string, focus?: string) => void;
+  topic: TutorTopic | null;
+  /** Starts a new conversation about `topic`, dropping any earlier one. */
+  explain: (topic: TutorTopic) => void;
+  /** A follow-up within the current conversation. */
+  send: (question: string) => void;
   retry: () => void;
   clear: () => void;
 };
 
-type Learner = { level: string; knownWords: number };
+type Learner = { level: string; knownWords: number; explainIn: ExplainLanguage };
 
-export function useTutorChat(
-  seed: TutorTurn[],
-  learner: Learner,
-  focusWord?: string,
-): TutorChat {
-  const [turns, setTurns] = useState<TutorTurn[]>(seed);
+type Question = { text: string; history: TutorTurn[]; topic: TutorTopic | null };
+
+export const explainQuestion: Record<ExplainLanguage, string> = {
+  es: "¿Qué significa esta oración y cómo funciona su gramática?",
+  en: "What does this sentence mean, and how does its grammar work?",
+};
+
+export function useTutorChat(learner: Learner): TutorChat {
+  const [turns, setTurns] = useState<TutorTurn[]>([]);
+  const [topic, setTopic] = useState<TutorTopic | null>(null);
   const [thinking, setThinking] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const inFlight = useRef<AbortController | null>(null);
-  const lastQuestion = useRef<string | null>(null);
-  const lastFocus = useRef<string | undefined>(undefined);
+  const lastQuestion = useRef<Question | null>(null);
+  const shownTurns = useRef<TutorTurn[]>([]);
+  const { level, knownWords, explainIn } = learner;
+
+  useEffect(() => {
+    shownTurns.current = turns;
+  }, [turns]);
 
   useEffect(() => () => inFlight.current?.abort(), []);
 
   const ask = useCallback(
-    async (question: string, focus?: string) => {
+    async (question: Question) => {
       // Only the newest question may write into the thread; an answer the
       // learner has moved on from is cancelled rather than left to land.
       inFlight.current?.abort();
       const controller = new AbortController();
       inFlight.current = controller;
-
       lastQuestion.current = question;
-      lastFocus.current = focus ?? focusWord;
 
       setError(null);
       setThinking(true);
@@ -61,27 +73,22 @@ export function useTutorChat(
         setTurns((current) => {
           const last = current.at(-1);
           if (last?.id === id && last.role === "tutor") {
-            return [
-              ...current.slice(0, -1),
-              { ...last, blocks: applyEvent(last.blocks, event) },
-            ];
+            return [...current.slice(0, -1), { ...last, blocks: applyEvent(last.blocks, event) }];
           }
-          return [
-            ...current,
-            { id, role: "tutor", blocks: applyEvent([], event) },
-          ];
+          return [...current, { id, role: "tutor", blocks: applyEvent([], event) }];
         });
       };
 
       try {
         for await (const event of streamTutor(
           {
-            question,
-            focusWord: lastFocus.current,
-            level: learner.level,
-            knownWords: learner.knownWords,
-            explainIn: "es",
-            history: [],
+            question: question.text,
+            sentence: question.topic?.sentence,
+            focusWord: question.topic?.focusWord,
+            level,
+            knownWords,
+            explainIn,
+            history: question.history,
           },
           controller.signal,
         )) {
@@ -91,9 +98,7 @@ export function useTutorChat(
         }
       } catch (cause) {
         if (controller.signal.aborted) return;
-        setError(
-          cause instanceof Error ? cause.message : "The tutor didn't answer.",
-        );
+        setError(cause instanceof Error ? cause.message : "The tutor didn't answer.");
       } finally {
         if (!controller.signal.aborted) {
           setThinking(false);
@@ -101,38 +106,51 @@ export function useTutorChat(
         }
       }
     },
-    [focusWord, learner.level, learner.knownWords],
+    [level, knownWords, explainIn],
+  );
+
+  const explain = useCallback(
+    (next: TutorTopic) => {
+      const text = explainQuestion[explainIn];
+      const opening: TutorTurn[] = [{ id: turnId("learner"), role: "learner", text }];
+      shownTurns.current = opening;
+      setTopic(next);
+      setTurns(opening);
+      void ask({ text, history: [], topic: next });
+    },
+    [ask, explainIn],
   );
 
   const send = useCallback(
-    (question: string, focus?: string) => {
-      const trimmed = question.trim();
-      if (!trimmed || thinking) return;
+    (question: string) => {
+      const text = question.trim();
+      if (!text || thinking) return;
 
-      setTurns((current) => [
-        ...current,
-        { id: turnId("learner"), role: "learner", text: trimmed },
-      ]);
-      void ask(trimmed, focus);
+      const history = shownTurns.current;
+      const asked: TutorTurn[] = [...history, { id: turnId("learner"), role: "learner", text }];
+      shownTurns.current = asked;
+      setTurns(asked);
+      void ask({ text, history, topic });
     },
-    [ask, thinking],
+    [ask, thinking, topic],
   );
 
   const retry = useCallback(() => {
     const question = lastQuestion.current;
     if (!question || thinking) return;
-    void ask(question, lastFocus.current);
+    void ask(question);
   }, [ask, thinking]);
 
   const clear = useCallback(() => {
     inFlight.current?.abort();
     lastQuestion.current = null;
-    lastFocus.current = undefined;
+    shownTurns.current = [];
+    setTopic(null);
     setTurns([]);
     setThinking(false);
     setWaiting(false);
     setError(null);
   }, []);
 
-  return { turns, thinking, waiting, error, send, retry, clear };
+  return { turns, thinking, waiting, error, topic, explain, send, retry, clear };
 }
