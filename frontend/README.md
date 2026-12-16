@@ -1,7 +1,8 @@
 # Ippo — Frontend
 
-Next.js 15 (App Router) + TypeScript + Tailwind v4. Runs on its own; not deployed — there is no
-deploy configuration in the repo.
+Next.js 15 (App Router) + TypeScript + Tailwind v4. Deployed on Vercel at
+<https://ippo-blond.vercel.app>, serving the web app and the API on one domain; see
+[Deploying to Vercel](#deploying-to-vercel).
 
 ```bash
 bun install        # from the repo root: one workspace for frontend/ and extension/
