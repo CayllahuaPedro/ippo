@@ -13,7 +13,8 @@ export const authAs = (user: { token: string }) => ({
 export async function createTestEnvironment({
   checkDatabase = async () => true,
   now = () => new Date(),
-}: { checkDatabase?: () => Promise<boolean>; now?: () => Date } = {}) {
+  waitlistOpen = false,
+}: { checkDatabase?: () => Promise<boolean>; now?: () => Date; waitlistOpen?: boolean } = {}) {
   const db = await createTestDb();
   const auth = createAuth(db, {
     baseURL: "http://localhost:3001",
@@ -30,6 +31,7 @@ export async function createTestEnvironment({
       db,
       now,
       allowedOrigins: [WEB_ORIGIN, EXTENSION_ORIGIN],
+      waitlistOpen,
     }),
   };
 }

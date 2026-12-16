@@ -146,3 +146,13 @@ export const deckOptions = pgTable(
     check("deck_options_new_per_day_range", sql`${t.newPerDay} between 0 and 50`),
   ],
 );
+
+export const waitlist = pgTable(
+  "waitlist",
+  {
+    email: text("email").primaryKey(),
+    locale: text("locale").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [check("waitlist_locale", sql`${t.locale} in ('en', 'es')`)],
+);

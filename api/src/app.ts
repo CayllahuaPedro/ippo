@@ -3,15 +3,25 @@ import { cors } from "hono/cors";
 import { cardRoutes } from "./routes/cards";
 import { deckRoutes } from "./routes/decks";
 import { reviewRoutes } from "./routes/reviews";
+import { waitlistRoutes } from "./routes/waitlist";
 import type { RouteDeps } from "./routes/deps";
 
 type AppDeps = Omit<RouteDeps, "now"> & {
   checkDatabase: () => Promise<boolean>;
   allowedOrigins: string[];
   now?: () => Date;
+  /** WAITLIST_OPEN: the waitlist only stores sign-ups when this is true. */
+  waitlistOpen?: boolean;
 };
 
-const createApp = ({ checkDatabase, auth, db, allowedOrigins, now = () => new Date() }: AppDeps) => {
+const createApp = ({
+  checkDatabase,
+  auth,
+  db,
+  allowedOrigins,
+  now = () => new Date(),
+  waitlistOpen = false,
+}: AppDeps) => {
   const app = new Hono()
     .basePath("/api")
     .use(
@@ -51,7 +61,8 @@ const createApp = ({ checkDatabase, auth, db, allowedOrigins, now = () => new Da
     })
     .route("/cards", cardRoutes({ auth, db, now }))
     .route("/decks", deckRoutes({ auth, db, now }))
-    .route("/reviews", reviewRoutes({ auth, db, now }));
+    .route("/reviews", reviewRoutes({ auth, db, now }))
+    .route("/waitlist", waitlistRoutes({ db, now, open: waitlistOpen }));
   return app;
 };
 

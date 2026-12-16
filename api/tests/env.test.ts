@@ -20,6 +20,7 @@ describe("parseEnv", () => {
     ).toEqual({
       ...valid,
       PORT: 3001,
+      WAITLIST_OPEN: false,
     });
   });
 
@@ -55,5 +56,12 @@ describe("parseEnv", () => {
         EXTENSION_ORIGIN: "chrome-extension://" + "a".repeat(32),
       }),
     );
+  });
+
+  it("opens the waitlist only for the exact string true", () => {
+    expect(parseEnv({ ...valid, WAITLIST_OPEN: "true" }).WAITLIST_OPEN).toBe(true);
+    for (const value of [undefined, "", "false", "1", "TRUE", "yes"]) {
+      expect(parseEnv({ ...valid, WAITLIST_OPEN: value }).WAITLIST_OPEN).toBe(false);
+    }
   });
 });
