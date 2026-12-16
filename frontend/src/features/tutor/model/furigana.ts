@@ -1,11 +1,8 @@
-import { createContext } from "react";
 import type { Segment } from "@/features/reader";
 
 /** Turns a run of Japanese into ruby segments. The tutor does not own a
  *  tokenizer; whoever hosts it supplies one. */
 export type Annotate = (japanese: string) => Promise<Segment[]>;
-
-export const FuriganaContext = createContext<Annotate | null>(null);
 
 type Run = { text: string; japanese: boolean };
 

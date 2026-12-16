@@ -2,7 +2,8 @@
 
 import { useContext, useEffect, useState } from "react";
 import type { Segment } from "@/features/reader";
-import { FuriganaContext, rubyFor } from "../model/furigana";
+import { rubyFor } from "../model/furigana";
+import { FuriganaContext } from "../model/furigana-context";
 
 /** Plain text until the readings are ready, so nothing waits on the tokenizer.
  *  `settled` holds back text still streaming in, which would re-tokenize on every chunk. */
