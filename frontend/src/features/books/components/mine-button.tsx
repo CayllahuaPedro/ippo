@@ -15,7 +15,7 @@ const LABELS: Record<Exclude<MineState, "signed-out">, string> = {
 const HINT = "Saves this word with the sentence you are reading";
 
 const base =
-  "inline-flex flex-1 items-center justify-center gap-2 rounded-[var(--radius-control)] border px-5 py-2.5 text-center text-[15px] whitespace-nowrap transition-colors";
+  "inline-flex w-full items-center justify-center gap-2 rounded-[var(--radius-control)] border px-5 py-2.5 text-center text-[15px] whitespace-nowrap transition-colors";
 
 export function MineButton({ state, onMine }: { state: MineState; onMine: () => void }) {
   const hintId = useId();

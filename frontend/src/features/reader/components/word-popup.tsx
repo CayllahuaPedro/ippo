@@ -42,8 +42,6 @@ type WordEntryProps = {
   labels?: Partial<WordEntryLabels>;
 };
 
-const tag = "rounded-[4px] border border-hairline px-1.5 py-0.5 text-[13px] leading-[1.35]";
-
 const actionButton =
   "inline-flex cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-control)] border px-5 py-2.5 text-[15px] whitespace-nowrap transition-colors";
 
@@ -62,18 +60,20 @@ export function WordEntry({
 
   return (
     <>
-      <div className="flex flex-col gap-2 pr-8">
-        <h2 lang="ja" className="font-jp text-[34px] leading-[1.15] font-medium">
-          {entry.lemma}
-        </h2>
-        <PitchReading kana={entry.kana} accent={entry.accent} className="text-[17px] text-ink" />
-        <p className="m-0 flex flex-wrap items-center gap-1.5">
-          {entry.pitchLabel === null ? null : <span className={cn(tag, "text-muted")}>{entry.pitchLabel}</span>}
-          <span className={cn(tag, "text-ink")}>
+      <div className="flex flex-col gap-3 pr-8">
+        <div className="flex flex-col gap-2">
+          <h2 lang="ja" className="font-jp text-[34px] leading-[1.15] font-medium">
+            {entry.lemma}
+          </h2>
+          <PitchReading kana={entry.kana} accent={entry.accent} className="self-start text-[17px] text-ink" />
+        </div>
+        <p className="m-0 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[13px] text-muted">
+          {entry.pitchLabel === null ? null : <span>{entry.pitchLabel}</span>}
+          <span className="text-ink">
             <span className={wordMark[entry.state]}>{text.states[entry.state]}</span>
           </span>
           {entry.frequencyRank === null ? null : (
-            <span className="px-0.5 text-[13px] text-muted tabular-nums">
+            <span className="tabular-nums">
               {text.frequencyRank} {entry.frequencyRank.toLocaleString()}
             </span>
           )}
@@ -114,13 +114,13 @@ export function WordEntry({
       {entry.parts ? (
         <ul aria-label={text.parts} className="m-0 flex list-none flex-col gap-2 border-t border-hairline p-0 pt-4">
           {entry.parts.map((part) => (
-            <li key={part.id} className="flex items-baseline gap-2 text-[15px]">
+            <li key={part.id} className="flex min-w-0 items-baseline gap-2.5 text-[15px]">
               <span lang="ja" className="font-jp text-[16px] text-ink">
                 {part.lemma}
               </span>
               <PitchReading kana={part.kana} accent={part.accent ?? null} className="text-[14px] text-muted" />
               {part.pitchLabel ? (
-                <span className="text-[12px] whitespace-nowrap text-muted">{part.pitchLabel}</span>
+                <span className="sr-only">{part.pitchLabel}</span>
               ) : null}
               <span className="min-w-0 truncate text-muted">{part.gloss}</span>
             </li>
