@@ -5,6 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.api.tutor import get_anthropic_client
+from app.core.config import settings
 from app.main import app
 
 from .conftest import FakeAnthropic
@@ -146,3 +147,31 @@ def test_rejects_too_long_a_history():
     response = client_with(FakeAnthropic([PROSE])).post("/tutor", json={**ASK, "history": history})
 
     assert response.status_code == 422
+
+
+class TestSharedSecret:
+    @pytest.fixture(autouse=True)
+    def _secret(self, monkeypatch):
+        monkeypatch.setattr(settings, "tutor_secret", "s" * 32)
+
+    def test_rejects_a_request_without_the_secret(self):
+        response = client_with(FakeAnthropic([PROSE])).post("/tutor", json=ASK)
+        assert response.status_code == 401
+
+    def test_rejects_a_wrong_secret(self):
+        response = client_with(FakeAnthropic([PROSE])).post(
+            "/tutor", json=ASK, headers={"X-Tutor-Secret": "wrong"}
+        )
+        assert response.status_code == 401
+
+    def test_answers_with_the_secret(self):
+        response = client_with(FakeAnthropic([PROSE])).post(
+            "/tutor", json=ASK, headers={"X-Tutor-Secret": "s" * 32}
+        )
+        assert response.status_code == 200
+        assert ("done", {}) in events(response.text)
+
+
+def test_stays_open_when_no_secret_is_configured():
+    response = client_with(FakeAnthropic([PROSE])).post("/tutor", json=ASK)
+    assert response.status_code == 200

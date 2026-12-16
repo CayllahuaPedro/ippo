@@ -3,6 +3,7 @@ import { createAuth } from "../src/auth";
 import type { Database } from "../src/db/client";
 import { createTestDb } from "../src/db/test-db";
 import * as schema from "../src/db/schema";
+import type { TutorUpstream } from "../src/routes/tutor";
 const WEB_ORIGIN = "http://localhost:3000";
 const EXTENSION_ORIGIN = "chrome-extension://abcdefghijklmnop";
 
@@ -14,7 +15,13 @@ export async function createTestEnvironment({
   checkDatabase = async () => true,
   now = () => new Date(),
   waitlistOpen = false,
-}: { checkDatabase?: () => Promise<boolean>; now?: () => Date; waitlistOpen?: boolean } = {}) {
+  tutor,
+}: {
+  checkDatabase?: () => Promise<boolean>;
+  now?: () => Date;
+  waitlistOpen?: boolean;
+  tutor?: TutorUpstream;
+} = {}) {
   const db = await createTestDb();
   const auth = createAuth(db, {
     baseURL: "http://localhost:3001",
@@ -34,6 +41,7 @@ export async function createTestEnvironment({
       waitlistOpen,
       webOrigin: WEB_ORIGIN,
       ipHashSecret: "test-ip-hash-secret",
+      tutor,
     }),
   };
 }

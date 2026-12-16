@@ -7,13 +7,14 @@ A block announces itself (`start`), streams its prose as it is written
 never text to trust; the `end` is the authority.
 """
 
+import hmac
 import json
 import logging
 from collections.abc import AsyncIterator
 from typing import Annotated
 
 from anthropic import AsyncAnthropic
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, status
 from fastapi.responses import StreamingResponse
 
 from app.core.config import settings
@@ -32,6 +33,12 @@ def get_anthropic_client() -> AsyncAnthropic:
             detail="The tutor is not configured: ANTHROPIC_API_KEY is unset.",
         )
     return AsyncAnthropic(api_key=settings.anthropic_api_key)
+
+
+def require_secret(x_tutor_secret: Annotated[str, Header()] = "") -> None:
+    expected = settings.tutor_secret
+    if expected and not hmac.compare_digest(x_tutor_secret.encode(), expected.encode()):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unauthorized.")
 
 
 def _frame(event: str, data: dict) -> str:
@@ -53,7 +60,7 @@ async def _events(client: AsyncAnthropic, ask: TutorAsk) -> AsyncIterator[str]:
     yield _frame("done", {})
 
 
-@router.post("")
+@router.post("", dependencies=[Depends(require_secret)])
 async def ask_tutor(
     ask: TutorAsk,
     client: Annotated[AsyncAnthropic, Depends(get_anthropic_client)],
