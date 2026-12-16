@@ -1,5 +1,6 @@
 import { IconChat } from "@/components/ui/icons";
 import { tutorAvailable } from "@/features/tutor";
+import { secondaryAction, secondaryActionIcon } from "./secondary-action";
 
 export function ExplainButton({ onExplain }: { onExplain: () => void }) {
   if (!tutorAvailable) return null;
@@ -8,9 +9,9 @@ export function ExplainButton({ onExplain }: { onExplain: () => void }) {
     <button
       type="button"
       onClick={onExplain}
-      className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-control)] border border-accent bg-ground px-5 py-2.5 text-[15px] whitespace-nowrap text-accent transition-colors hover:bg-tint"
+      className={secondaryAction}
     >
-      <IconChat className="h-[18px] w-[18px] flex-none" />
+      <IconChat className={secondaryActionIcon} />
       Explain this sentence
     </button>
   );
