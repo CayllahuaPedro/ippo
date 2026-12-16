@@ -9,6 +9,9 @@ class Settings(BaseSettings):
     # Haiku handles short, level-pinned tutor answers well at the lowest cost;
     # Sonnet or Opus is a setting away when a harder explanation is worth it.
     tutor_model: str = "claude-haiku-5-5"
+    # When set, /tutor answers only callers that send it as X-Tutor-Secret: in
+    # production that is the public API, which checks the learner's session first.
+    tutor_secret: str = ""
     api_host: str = "0.0.0.0"
     api_port: int = 8000
     # Origins the browser app is served from. The LAN and Tailscale entries let

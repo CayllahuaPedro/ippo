@@ -21,6 +21,12 @@ describe("streamTutor", () => {
     await expect(next).rejects.toThrow("The tutor is unreachable (422).");
   });
 
+  it("asks a learner who is not signed in to sign in", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: "unauthorized" }, { status: 401 })));
+
+    await expect(streamTutor(ASK).next()).rejects.toThrow("Sign in to ask the tutor.");
+  });
+
   it("treats a stream that ends without done as an answer that broke off", async () => {
     const body = 'event: start\ndata: {"type":"start","index":0,"kind":"prose"}\n\n';
     vi.stubGlobal("fetch", vi.fn(async () => new Response(body, { status: 200 })));

@@ -10,6 +10,8 @@ const envSchema = z.object({
   WEB_ORIGIN: z.url(),
   EXTENSION_ORIGIN: z.url().regex(/^chrome-extension:\/\/[a-p]{32}$/),
   // Only the exact string "true" opens the waitlist; anything else keeps it closed.
+  TUTOR_URL: z.url().optional(),
+  TUTOR_SECRET: z.string().min(32).optional(),
   WAITLIST_OPEN: z
     .string()
     .optional()
