@@ -13,8 +13,8 @@ describe("jpAssetUrl", () => {
   });
 
   it("tolerates a trailing slash on the configured base", () => {
-    expect(jpAssetUrl("/kuromoji/", "https://assets.example.com/jp/")).toBe(
-      "https://assets.example.com/jp/kuromoji/",
+    expect(jpAssetUrl("/dict/pitch.json", "https://assets.example.com/jp/")).toBe(
+      "https://assets.example.com/jp/dict/pitch.json",
     );
   });
 });

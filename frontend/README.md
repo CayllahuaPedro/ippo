@@ -193,6 +193,7 @@ mounts `@ippo/api` under `/api`, against Neon Postgres.
 - **Migrations** run in the production build (`vercel.json`), against
   `DATABASE_URL_UNPOOLED` when Neon provides it. Preview builds skip them.
   To run them by hand: `cd api && DATABASE_URL=<neon direct url> bun run db:migrate`.
-- **Reader assets** are not built on Vercel (the dictionary comes from
-  git-ignored raw data); point `NEXT_PUBLIC_JP_ASSETS_URL` at wherever they are
-  hosted.
+- **Reader assets**: the dictionary is not built on Vercel (it comes from
+  git-ignored raw data); point `NEXT_PUBLIC_JP_ASSETS_URL` at wherever `dict/` is
+  hosted. kuromoji's files always come from this origin (`/jp/kuromoji/`), since
+  kuromoji cannot load from an absolute URL.
