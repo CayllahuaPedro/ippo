@@ -20,6 +20,9 @@ export type JpEngine = {
 };
 
 const DICTIONARY_DB = "ippo-dictionary";
+// kuromoji joins file names with path.join, which turns "https://" into "https:/",
+// so its dictionary must be served from this origin.
+const KUROMOJI_DICT = "/jp/kuromoji/";
 const REPORT_EVERY_MS = 100;
 
 /** Where the first visit's dictionary install has got to, for the reader to show. */
@@ -88,7 +91,7 @@ async function buildEngine(): Promise<JpEngine> {
     );
   };
 
-  await Promise.all([tokenizer.initTokenizer(jpAssetUrl("/kuromoji/")), install()]);
+  await Promise.all([tokenizer.initTokenizer(KUROMOJI_DICT), install()]);
   engineProgress.set({ stage: "ready", installed });
 
   return {
