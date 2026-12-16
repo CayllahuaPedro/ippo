@@ -64,7 +64,7 @@ const en: PrivacyCopy = {
     {
       title: "The waitlist",
       paragraphs: [
-        "If you join the waitlist, we keep your email address, your language and the date you joined, only to send you one email when Ippo opens. While the waitlist is closed, the form stores nothing.",
+        "If you join the waitlist, we keep your email address, your language and the date you joined, only to send you one email when Ippo opens. While the waitlist is closed, the form stores nothing. To stop spam, we count sign-up attempts per IP address. We store only a keyed hash of the address, never the address itself, and delete it within a day.",
       ],
     },
     {
@@ -149,7 +149,7 @@ const es: PrivacyCopy = {
     {
       title: "La lista de espera",
       paragraphs: [
-        "Si te unes a la lista de espera, guardamos tu correo, tu idioma y la fecha en que te uniste, solo para enviarte un correo cuando Ippo abra. Mientras la lista está cerrada, el formulario no guarda nada.",
+        "Si te unes a la lista de espera, guardamos tu correo, tu idioma y la fecha en que te uniste, solo para enviarte un correo cuando Ippo abra. Mientras la lista está cerrada, el formulario no guarda nada. Para frenar el spam, contamos los intentos de registro por dirección IP. Solo guardamos un hash con clave de la dirección, nunca la dirección en sí, y lo borramos en menos de un día.",
       ],
     },
     {
