@@ -2,7 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { useTutorDock } from "./use-tutor-dock";
 
-const TOPIC = { sentence: "今しかない。", focusWord: "しか" };
+const TOPIC = { bookId: "book-1", bookTitle: "こころ", sentence: "今しかない。", focusWord: "しか" };
 
 describe("useTutorDock", () => {
   it("starts closed", () => {

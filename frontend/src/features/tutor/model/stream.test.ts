@@ -21,3 +21,13 @@ describe("streamTutor", () => {
     await expect(next).rejects.toThrow("The tutor is unreachable (422).");
   });
 });
+
+describe("turnId", () => {
+  it("does not repeat ids after a reload, so stored turns never collide with new ones", async () => {
+    const before = (await import("./stream")).turnId("learner");
+    vi.resetModules();
+    const after = (await import("./stream")).turnId("learner");
+    expect(after).not.toBe(before);
+    expect(after.startsWith("learner-")).toBe(true);
+  });
+});

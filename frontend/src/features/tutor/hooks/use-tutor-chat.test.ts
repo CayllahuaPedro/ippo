@@ -1,6 +1,8 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { TutorEvent } from "../types";
+import { IDBFactory } from "fake-indexeddb";
+import type { Conversation, TutorEvent } from "../types";
+import { type ConversationStore, openConversations } from "../model/conversation-store";
 
 const streamTutor = vi.fn();
 
@@ -11,9 +13,11 @@ vi.mock("@/features/tutor/model/stream", () => ({
 const turnId = { n: 0 };
 
 const { explainQuestion, useTutorChat } = await import("./use-tutor-chat");
+const { useConversationStore } = await import("./use-conversation-store");
 
 const LEARNER = { level: "N4", knownWords: 1842, explainIn: "es" as const };
-const TOPIC = { sentence: "今しかない。", focusWord: "しか" };
+const BOOK = { bookId: "book-1", bookTitle: "こころ" };
+const TOPIC = { ...BOOK, sentence: "今しかない。", focusWord: "しか" };
 
 /** Yields events, pausing between them so a test can observe mid-flight state. */
 function emitting(events: TutorEvent[], gapMs = 0) {
@@ -31,7 +35,7 @@ const ANSWER: TutorEvent[] = [
   { type: "end", index: 0, block: { kind: "prose", text: "It adds direction." } },
 ];
 
-const setup = () => renderHook(() => useTutorChat(LEARNER));
+const setup = () => renderHook(() => useTutorChat(LEARNER, null));
 
 beforeEach(() => {
   turnId.n = 0;
@@ -206,13 +210,13 @@ describe("useTutorChat", () => {
     const { result } = setup();
 
     act(() => result.current.explain(TOPIC));
-    act(() => result.current.explain({ sentence: "雪が降った。" }));
+    act(() => result.current.explain({ ...BOOK, sentence: "雪が降った。" }));
     await waitFor(() => expect(result.current.thinking).toBe(false));
     await new Promise((r) => setTimeout(r, 120));
 
     expect(firstSignal?.aborted).toBe(true);
     expect(JSON.stringify(result.current.turns)).not.toContain("OLD");
-    expect(result.current.topic).toEqual({ sentence: "雪が降った。" });
+    expect(result.current.topic).toEqual({ ...BOOK, sentence: "雪が降った。" });
   });
 
   it("retries a failed follow-up with the same history and no extra turn", async () => {
@@ -279,5 +283,144 @@ describe("useTutorChat", () => {
     await new Promise((r) => setTimeout(r, 120));
 
     expect(result.current.turns).toEqual([]);
+  });
+});
+
+describe("useTutorChat with a conversation store", () => {
+  let store: ConversationStore;
+
+  const withStore = () => renderHook(() => useTutorChat(LEARNER, store));
+  const settle = async (result: { current: { thinking: boolean } }) =>
+    waitFor(() => expect(result.current.thinking).toBe(false));
+  const saved = () => store.find("book-1", "今しかない。");
+
+  const stored: Conversation = {
+    id: "stored-1",
+    ...BOOK,
+    sentence: "今しかない。",
+    focusWord: "しか",
+    explainIn: "es",
+    turns: [
+      { id: "l-old", role: "learner", text: "¿Qué significa?" },
+      { id: "t-old", role: "tutor", blocks: [{ index: 0, kind: "prose", done: true, text: "Antes." }] },
+    ],
+    createdAt: 10,
+    updatedAt: 10,
+  };
+
+  beforeEach(async () => {
+    store = await openConversations({ factory: new IDBFactory() });
+  });
+
+  it("saves the conversation once the answer completes", async () => {
+    streamTutor.mockImplementation(emitting(ANSWER));
+    const { result } = withStore();
+
+    act(() => result.current.explain(TOPIC));
+    await settle(result);
+
+    await waitFor(async () => expect((await saved())?.turns).toHaveLength(2));
+    const record = await saved();
+    expect(record).toMatchObject({ bookTitle: "こころ", focusWord: "しか", explainIn: "es" });
+    expect(record?.turns[1]).toMatchObject({ role: "tutor", blocks: [{ text: "It adds direction." }] });
+  });
+
+  it("appends follow-ups to the same record", async () => {
+    streamTutor.mockImplementation(emitting(ANSWER));
+    const { result } = withStore();
+    act(() => result.current.explain(TOPIC));
+    await settle(result);
+    await waitFor(async () => expect(await saved()).not.toBeNull());
+    const first = await saved();
+
+    await new Promise((r) => setTimeout(r, 5));
+    act(() => result.current.send("¿Y ないで?"));
+    await settle(result);
+
+    await waitFor(async () => expect((await saved())?.turns).toHaveLength(4));
+    const second = await saved();
+    expect(second?.id).toBe(first?.id);
+    expect(second?.createdAt).toBe(first?.createdAt);
+    expect(second!.updatedAt).toBeGreaterThan(first!.updatedAt);
+  });
+
+  it("reopens a sentence already asked about without asking again", async () => {
+    await store.save(stored);
+    const { result } = withStore();
+
+    await act(async () => result.current.explain(TOPIC));
+
+    await waitFor(() => expect(result.current.turns).toEqual(stored.turns));
+    expect(streamTutor).not.toHaveBeenCalled();
+  });
+
+  it("does not save an answer that breaks off", async () => {
+    streamTutor.mockImplementation(async function* () {
+      yield ANSWER[0];
+      yield ANSWER[1];
+      throw new Error("connection lost");
+    });
+    const { result } = withStore();
+
+    act(() => result.current.explain(TOPIC));
+    await settle(result);
+    await new Promise((r) => setTimeout(r, 20));
+
+    expect(await saved()).toBeNull();
+  });
+
+  it("keeps a stored record's earlier turns when a follow-up breaks off", async () => {
+    await store.save(stored);
+    streamTutor.mockImplementation(async function* () {
+      yield ANSWER[0];
+      throw new Error("connection lost");
+    });
+    const { result } = withStore();
+    await act(async () => result.current.explain(TOPIC));
+    await waitFor(() => expect(result.current.turns).toHaveLength(2));
+
+    act(() => result.current.send("¿Y ないで?"));
+    await settle(result);
+    await new Promise((r) => setTimeout(r, 20));
+
+    expect((await saved())?.turns).toEqual(stored.turns);
+  });
+
+  it("open shows a stored conversation and cancels the answer in flight", async () => {
+    streamTutor.mockImplementation(emitting(ANSWER, 20));
+    const { result } = withStore();
+    const other = { ...stored, sentence: "雪が降った。" };
+
+    act(() => result.current.explain(TOPIC));
+    act(() => result.current.open(other));
+    await new Promise((r) => setTimeout(r, 120));
+
+    expect(result.current.turns).toEqual(other.turns);
+    expect(result.current.topic?.sentence).toBe("雪が降った。");
+    expect(result.current.thinking).toBe(false);
+  });
+
+  it("works without a store", async () => {
+    streamTutor.mockImplementation(emitting(ANSWER));
+    const { result } = setup();
+
+    act(() => result.current.explain(TOPIC));
+    await settle(result);
+
+    expect(result.current.turns).toHaveLength(2);
+  });
+});
+
+describe("useConversationStore", () => {
+  it("returns null when opening fails", async () => {
+    const { result } = renderHook(() => useConversationStore(() => Promise.reject(new Error("blocked"))));
+    await new Promise((r) => setTimeout(r, 10));
+    expect(result.current).toBeNull();
+  });
+
+  it("returns the store once it opens", async () => {
+    const store = await openConversations({ factory: new IDBFactory() });
+    const { result } = renderHook(() => useConversationStore(() => Promise.resolve(store)));
+    await waitFor(() => expect(result.current).toBe(store));
   });
 });

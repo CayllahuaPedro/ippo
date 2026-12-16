@@ -58,9 +58,6 @@ export function streamTutor(
   return streamFromBackend(ask, signal);
 }
 
-let sequence = 0;
-
 export function turnId(role: "learner" | "tutor"): string {
-  sequence += 1;
-  return `${role}-${sequence}`;
+  return `${role}-${crypto.randomUUID()}`;
 }

@@ -6,7 +6,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { cn } from "@/lib/cn";
 import { learner } from "@/lib/fixtures";
-import { TutorPanel, TutorRail, useTutorChat } from "@/features/tutor";
+import { TutorPanel, TutorRail, useConversationStore, useTutorChat } from "@/features/tutor";
 import {
   PassageText,
   popupPosition,
@@ -62,7 +62,8 @@ export function BookReader({ bookId }: { bookId: string }) {
   const analysis = useChapterAnalysis(texts, startParagraph);
   const { deck, signedOut, add } = useDeck();
   const { known, markKnown, markUnknown } = useKnownWords();
-  const chat = useTutorChat({ level: learner.level, knownWords: learner.knownWords, explainIn });
+  const conversations = useConversationStore();
+  const chat = useTutorChat({ level: learner.level, knownWords: learner.knownWords, explainIn }, conversations);
   const clearPick = useCallback(() => setPick(null), []);
   const tutor = useTutorDock(chat, clearPick);
 
@@ -169,7 +170,12 @@ export function BookReader({ bookId }: { bookId: string }) {
             <KnownButton state={entry.state} onToggle={toggleKnown} />
             <ExplainButton
               onExplain={() => {
-                if (pick) tutor.explain({ sentence: sentenceOfPick(pick, texts ?? []), focusWord: entry.lemma });
+                if (pick) tutor.explain({
+                    bookId,
+                    bookTitle: book?.title ?? "",
+                    sentence: sentenceOfPick(pick, texts ?? []),
+                    focusWord: entry.lemma,
+                  });
               }}
             />
           </div>

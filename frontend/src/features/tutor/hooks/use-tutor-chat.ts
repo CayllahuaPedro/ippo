@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { streamTutor, turnId } from "../model/stream";
 import { applyEvent } from "../model/apply-event";
-import type { ExplainLanguage, TutorEvent, TutorTurn } from "../types";
+import type { ConversationStore } from "../model/conversation-store";
+import type { Conversation, ExplainLanguage, StreamingBlock, TutorEvent, TutorTurn } from "../types";
 
-/** What a conversation is about: one sentence, and the word that led to it. */
-export type TutorTopic = { sentence: string; focusWord?: string };
+/** What a conversation is about: one sentence of one book, and the word that led to it. */
+export type TutorTopic = { bookId: string; bookTitle: string; sentence: string; focusWord?: string };
 
 export type TutorChat = {
   turns: TutorTurn[];
@@ -16,8 +17,10 @@ export type TutorChat = {
   waiting: boolean;
   error: string | null;
   topic: TutorTopic | null;
-  /** Starts a new conversation about `topic`, dropping any earlier one. */
+  /** Shows the conversation already kept about `topic`, or starts a new one. */
   explain: (topic: TutorTopic) => void;
+  /** Shows a kept conversation and makes it the current one. */
+  open: (conversation: Conversation) => void;
   /** A follow-up within the current conversation. */
   send: (question: string) => void;
   retry: () => void;
@@ -26,14 +29,17 @@ export type TutorChat = {
 
 type Learner = { level: string; knownWords: number; explainIn: ExplainLanguage };
 
-type Question = { text: string; history: TutorTurn[]; topic: TutorTopic | null };
+/** `shown` is the thread as it stood when the question was sent, the question included. */
+type Question = { text: string; history: TutorTurn[]; shown: TutorTurn[]; topic: TutorTopic | null };
+
+type Current = { id: string; createdAt: number; explainIn: ExplainLanguage };
 
 export const explainQuestion: Record<ExplainLanguage, string> = {
   es: "¿Qué significa esta oración y cómo funciona su gramática?",
   en: "What does this sentence mean, and how does its grammar work?",
 };
 
-export function useTutorChat(learner: Learner): TutorChat {
+export function useTutorChat(learner: Learner, store: ConversationStore | null): TutorChat {
   const [turns, setTurns] = useState<TutorTurn[]>([]);
   const [topic, setTopic] = useState<TutorTopic | null>(null);
   const [thinking, setThinking] = useState(false);
@@ -43,6 +49,8 @@ export function useTutorChat(learner: Learner): TutorChat {
   const inFlight = useRef<AbortController | null>(null);
   const lastQuestion = useRef<Question | null>(null);
   const shownTurns = useRef<TutorTurn[]>([]);
+  const current = useRef<Current | null>(null);
+  const lookup = useRef(0);
   const { level, knownWords, explainIn } = learner;
 
   useEffect(() => {
@@ -50,6 +58,17 @@ export function useTutorChat(learner: Learner): TutorChat {
   }, [turns]);
 
   useEffect(() => () => inFlight.current?.abort(), []);
+
+  const keep = useCallback(
+    (about: TutorTopic, finished: TutorTurn[]) => {
+      const conversation = current.current;
+      if (!store || !conversation) return;
+      store
+        .save({ ...about, ...conversation, turns: finished, updatedAt: Date.now() })
+        .catch(() => {});
+    },
+    [store],
+  );
 
   const ask = useCallback(
     async (question: Question) => {
@@ -65,6 +84,7 @@ export function useTutorChat(learner: Learner): TutorChat {
       setWaiting(true);
 
       const id = turnId("tutor");
+      let blocks: StreamingBlock[] = [];
 
       // The updater decides from the state it is handed, never from a variable
       // captured out here: React runs it later, by which time such a variable
@@ -94,7 +114,11 @@ export function useTutorChat(learner: Learner): TutorChat {
         )) {
           if (controller.signal.aborted) return;
           setWaiting(false);
+          blocks = applyEvent(blocks, event);
           absorb(event);
+        }
+        if (!controller.signal.aborted && question.topic) {
+          keep(question.topic, [...question.shown, { id, role: "tutor", blocks }]);
         }
       } catch (cause) {
         if (controller.signal.aborted) return;
@@ -109,19 +133,60 @@ export function useTutorChat(learner: Learner): TutorChat {
         }
       }
     },
-    [level, knownWords, explainIn],
+    [level, knownWords, explainIn, keep],
   );
 
-  const explain = useCallback(
+  const start = useCallback(
     (next: TutorTopic) => {
+      current.current = { id: crypto.randomUUID(), createdAt: Date.now(), explainIn };
       const text = explainQuestion[explainIn];
       const opening: TutorTurn[] = [{ id: turnId("learner"), role: "learner", text }];
       shownTurns.current = opening;
       setTopic(next);
       setTurns(opening);
-      void ask({ text, history: [], topic: next });
+      void ask({ text, history: [], shown: opening, topic: next });
     },
     [ask, explainIn],
+  );
+
+  const show = useCallback((conversation: Conversation) => {
+    inFlight.current?.abort();
+    lastQuestion.current = null;
+    current.current = { id: conversation.id, createdAt: conversation.createdAt, explainIn: conversation.explainIn };
+    const { bookId, bookTitle, sentence, focusWord } = conversation;
+    shownTurns.current = conversation.turns;
+    setTopic({ bookId, bookTitle, sentence, focusWord });
+    setTurns(conversation.turns);
+    setThinking(false);
+    setWaiting(false);
+    setError(null);
+  }, []);
+
+  const open = useCallback(
+    (conversation: Conversation) => {
+      lookup.current += 1;
+      show(conversation);
+    },
+    [show],
+  );
+
+  const explain = useCallback(
+    (next: TutorTopic) => {
+      const ticket = ++lookup.current;
+      inFlight.current?.abort();
+      if (!store) return start(next);
+      store.find(next.bookId, next.sentence).then(
+        (found) => {
+          if (ticket !== lookup.current) return;
+          if (found) show(found);
+          else start(next);
+        },
+        () => {
+          if (ticket === lookup.current) start(next);
+        },
+      );
+    },
+    [store, start, show],
   );
 
   const send = useCallback(
@@ -133,7 +198,7 @@ export function useTutorChat(learner: Learner): TutorChat {
       const asked: TutorTurn[] = [...history, { id: turnId("learner"), role: "learner", text }];
       shownTurns.current = asked;
       setTurns(asked);
-      void ask({ text, history, topic });
+      void ask({ text, history, shown: asked, topic });
     },
     [ask, thinking, topic],
   );
@@ -145,6 +210,8 @@ export function useTutorChat(learner: Learner): TutorChat {
   }, [ask, thinking]);
 
   const clear = useCallback(() => {
+    lookup.current += 1;
+    current.current = null;
     inFlight.current?.abort();
     lastQuestion.current = null;
     shownTurns.current = [];
@@ -155,5 +222,5 @@ export function useTutorChat(learner: Learner): TutorChat {
     setError(null);
   }, []);
 
-  return { turns, thinking, waiting, error, topic, explain, send, retry, clear };
+  return { turns, thinking, waiting, error, topic, explain, open, send, retry, clear };
 }
