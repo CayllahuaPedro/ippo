@@ -9,8 +9,10 @@ _Ippo_ (一歩) means "one step": every text one step past what you already know
 > Ippo models the learner first, then uses that model to decide what you read, what is worth
 > mining, and how the AI tutor explains things to you.
 
+**Live demo:** [ippo-blond.vercel.app](https://ippo-blond.vercel.app)
+
 [![CI](https://github.com/CayllahuaPedro/ippo/actions/workflows/ci.yml/badge.svg)](https://github.com/CayllahuaPedro/ippo/actions/workflows/ci.yml)
-![status](https://img.shields.io/badge/status-active%20development%20%C2%B7%20phase%200-orange)
+![status](https://img.shields.io/badge/status-active%20development-orange)
 ![python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![next.js](https://img.shields.io/badge/Next.js-15-black)
 ![license](https://img.shields.io/badge/license-AGPL--3.0-green)
@@ -20,37 +22,57 @@ _Ippo_ (一歩) means "one step": every text one step past what you already know
 ## Status
 
 This README describes **what the code does today**, not what the project intends to become.
-That distinction is the whole point of the table below: the tutor and the difficulty estimator are
-implemented and tested; the retrieval layer, the learner-model store, and three of the four API
-routes are not.
+The learning loop works end to end — read a book, look up a word, ask the tutor, mine a card,
+review it — and it is deployed. Retrieval, the server-side learner model and three of the
+FastAPI routes are not built.
 
 | Area | State |
 | --- | --- |
-| Level-aware tutor — `POST /tutor`, streamed over SSE | **Working** (needs `ANTHROPIC_API_KEY`) |
-| Vocabulary-difficulty estimator — weak supervision + abstention | **Working** (Phase 0, CPU-only) |
-| Reader UI — tokenization, furigana modes, word states, popups | **Working** (fixture passage) |
-| Discover UI — shelves, comprehension dial | **Working** (fixture data) |
-| Ippo for Chrome — furigana, pitch-accent colouring, YouTube dual subtitles, JMdict item ids | **Working** (offline, see [extension/](extension/README.md)) |
-| `api/` service — Hono on Bun, Drizzle migrations, `GET /health`, typed RPC client in the web app and the extension | **Working** (skeleton, no product routes yet) |
-| Accounts — Google sign-in on the web, the same session in Ippo for Chrome (`api/`, Better Auth) | **Working** |
-| Cards, SRS and sync (behind `api/`, Postgres) | **Designed, not built** — see [the MVP architecture](docs/superpowers/specs/2026-11-28-mvp-architecture-design.md) |
-| `POST /classify` | **Stub** — returns `{"detail": "not implemented"}` |
-| `GET /mining/queue` | **Stub** |
-| `GET /progress` | **Stub** |
-| Retrieval / embeddings (ChromaDB) | **Not built** — no retrieval code |
-| Learner-model persistence | **Not built** — planned in Postgres behind `api/` |
-| Fine-tuned JLPT BERT | Roadmap — see [Roadmap](#roadmap) |
+| Deployment — web app and `api/` on Vercel with Neon Postgres, tutor as its own Vercel FastAPI project | **Working** ([live](https://ippo-blond.vercel.app)) |
+| Landing in English and Spanish, privacy page, waitlist behind `WAITLIST_OPEN` with spam protection | **Working** |
+| Accounts — Google sign-in on the web, the same session in Ippo for Chrome (Better Auth) | **Working** |
+| Book reader — import EPUB/TXT, kept on the device, tokenization, JMdict lookups, multi-word expressions, pitch accent, known/unknown words | **Working** |
+| Tutor in the reader — explains the sentence under a tapped word, in the learner's language, with furigana | **Working** (signed-in only, needs `ANTHROPIC_API_KEY`) |
+| Tutor history — one conversation per sentence, kept in IndexedDB, searchable across books | **Working** |
+| Mining and SRS — `POST /cards` from the reader and the extension, FSRS scheduling on the server | **Working** |
+| Review — deck list, deck overview, per-deck options, Anki-style queue counts and interval previews, study day starting 04:00 local time | **Working** |
+| Discover — a curated start-here sequence of free resources for absolute beginners | **Working** (static, not personalised yet) |
+| Vocabulary-difficulty estimator — weak supervision + abstention | **Working** (offline, CPU-only) |
+| Ippo for Chrome — furigana, pitch-accent colouring, YouTube dual subtitles, mining | **Working** (see [extension/](extension/README.md)) |
 | CI — GitHub Actions, per-unit jobs on pull requests and pushes to `main` | **Working** (see [`ci.yml`](.github/workflows/ci.yml)) |
-| Docker, deployment | **Not set up** |
-
-Tests pass across the four app units (`53` backend, `51` ML, `202` frontend, `24` api), and the
-Chrome extension adds `327` more.
+| Known words on the server | **Not built** — they stay on the device today |
+| `POST /classify`, `GET /mining/queue`, `GET /progress` (FastAPI) | **Stub** |
+| Retrieval / embeddings (ChromaDB) | **Not built** |
+| Fine-tuned JLPT BERT | Roadmap — see [Roadmap](#roadmap) |
 
 ---
 
 ## What works today
 
-### 1. Level-aware tutor
+### 1. The learning loop
+
+1. **Import a book.** EPUB and TXT are parsed in the browser and kept in IndexedDB; nothing is
+   uploaded. The library shows them as a shelf of covers with a contents menu per book.
+2. **Read it.** The web app shares the extension's Japanese pipeline: kuromoji tokenization
+   (its dictionary served from the app's own origin), JMdict lookups that merge multi-word
+   expressions such as `しかない`, and pitch accent named per part as heiban, atamadaka,
+   nakadaka or odaka. Unknown words get a faint underline; known words stay on the device.
+3. **Ask the tutor.** From the word popup, the tutor explains the sentence under the tapped word
+   in the language the learner picks, with furigana that follows the reader's setting.
+4. **Mine the word.** One click creates a card through `POST /cards`, from the reader or from
+   Ippo for Chrome.
+5. **Review it.** Cards are grouped into decks by their source. A deck opens on an overview with
+   today's counts; studying it feels like Anki — queue counts, a progress line, an answer bar with
+   interval previews, and an optional per-card timer. FSRS schedules every answer on the server,
+   new cards per day are limited per deck, and the study day starts at 04:00 in the learner's
+   time zone.
+
+`frontend/src/features/{books,reader,tutor,review,discover,landing,auth}/` are self-contained
+features with an explicit public surface (`index.ts`), and **`dependency-cruiser` enforces the
+boundaries** through `bun run check`, which CI runs on every pull request that touches
+`frontend/`.
+
+### 2. Streaming tutor
 
 `POST /tutor` streams an answer as server-sent events. The model is asked for JSON Lines — one
 object per line — so each block can announce itself and stream its prose while the rest of the
@@ -70,17 +92,22 @@ screen. Deltas are text to show; the `end` is the authority.
 Japanese is deliberately **not** streamed: a sentence reads as a unit, and watching
 `色が消えていった` assemble itself character by character helps nobody read it.
 
+The browser never talks to the model's service directly. It calls `POST /api/tutor`, which
+requires a signed-in session and forwards the request to the FastAPI service with a shared
+secret (`TUTOR_URL`, `TUTOR_SECRET`); the FastAPI service rejects any request without it. An
+answer that broke off, or a conversation deleted mid-stream, is never kept in history.
+
 - `backend/app/services/tutor.py` — the event stream
 - `backend/app/services/partial_json.py` — incremental string decoding
 - `backend/app/models/tutor.py` — the contract the model's output is held to
-- `backend/app/api/tutor.py` — SSE framing, plus `X-Accel-Buffering: no` so proxies don't buffer
-  the stream into one blob
+- `backend/app/api/tutor.py` — SSE framing and the shared-secret check
+- `api/src/routes/tutor.ts` — the signed-in gate in front of it
+- `frontend/src/features/tutor/model/conversation-store.ts` — history in IndexedDB
 
-The learner's level and known-word count are injected into the prompt
-(`backend/app/services/tutor.py:88`), which is what makes the answers level-pinned. This is
-**prompt-level constraint, not retrieval** — see [Status](#status).
+The learner's level and known-word count are injected into the prompt, which is what makes the
+answers level-pinned. This is **prompt-level constraint, not retrieval** — see [Status](#status).
 
-### 2. Vocabulary-difficulty estimator
+### 3. Vocabulary-difficulty estimator
 
 Weak supervision over public JLPT vocab/kanji lists. Three numbers are computed and **never
 fused**: an OOV rate that gates whether the sentence is inside the JLPT frame at all, a
@@ -103,58 +130,44 @@ refusals (high-OOV text vs. sentences too short to judge), so the criterion beca
 - `ml/nihon_ml/jlpt/spotcheck.py` — scorer for the hand-labelled spot-check set
 - `ml/scripts/` — fetch lists → build dataset → blind labelling → score
 
-### 3. Reader and Discover
-
-Both render from fixtures today; the UI logic underneath is real and tested.
-
-The reader tokenizes a passage into segments (ruby where a reading exists), colors each token
-against the learner model (`known` / `learning` / `selected`), and positions word popups against
-the viewport instead of the page. Display settings persist per learner.
-
-`frontend/src/features/{reader,tutor,discover}/` are self-contained features with an explicit
-public surface (`index.ts`) — and **`dependency-cruiser` enforces the boundaries** through
-`bun run check`, which CI runs on every pull request that touches `frontend/`. A feature cannot
-reach into another feature's internals and still pass.
-
-The tutor UI talks to the real backend when `NEXT_PUBLIC_TUTOR_API` is set. Without it, it serves
-canned answers — **and says so on screen** (`tutor-panel.tsx:44`) rather than failing silently,
-because a demo that quietly lies about being live is the worst possible failure mode.
-
 ---
 
 ## Architecture
 
-Five independently runnable units. Only the tutor crosses a process boundary today; the rest is
-either stubbed or fixture-driven, and the diagram says which. The Chrome extension is fully
-offline and does not talk to the backend yet.
+Five independently runnable units. In production the web app and `api/` ship as one Vercel
+project (Next.js serves the Hono app under `/api`); the tutor is a second Vercel project.
 
 ```
-frontend (Next.js 15)
-  Reader    ── fixture passage, real tokenization + popups
-  Discover  ── fixture data, real shelf math
-  Tutor     ── HTTP + SSE ──┐
-                            │
-backend (FastAPI)           ▼
-  /tutor      live      ──► Anthropic Claude API  (level-pinned prompt)
-  /classify   stub
-  /mining     stub
-  /progress   stub
+frontend (Next.js 15)                      ── Vercel
+  Landing (en/es) · Privacy · Sign-in
+  Library + Reader ── books in IndexedDB, kuromoji + JMdict + pitch in the browser
+  Tutor            ── history in IndexedDB
+  Review           ── decks, overview, study
+  Discover         ── curated start-here list
+        │
+        ▼  /api (same origin)
+api (Hono, served by Next on Vercel · Bun locally)
+  /api/auth/*        Better Auth, Google
+  /api/cards         mine · list · due
+  /api/decks         list · options
+  /api/reviews       FSRS scheduling
+  /api/waitlist      behind WAITLIST_OPEN
+  /api/tutor         signed-in gate ──┐
+        │                             │ x-tutor-secret
+        ▼                             ▼
+  Postgres (Neon)            backend (FastAPI)  ── Vercel
+                               /tutor     live  ──► Anthropic Claude API
+                               /classify, /mining, /progress  stub
+
+extension (Chrome MV3)
+  web text · YouTube dual subs ──► tokenize ──► JMdict ──► pitch ──► furigana
+  session from the web app ──► /api/cards  (Bearer)
 
 ml (offline, CPU-only)
   fetch JLPT lists ──► tokenize ──► weak-label (OOV gate + length gate + ABSTAIN)
-                                        │
-                                        └──► spot-check: blind label ──► score
-
-api (Hono on Bun)
-  /health     live      ──► Postgres 17  (Drizzle migrations)
-  AppType     ──► typed RPC client in frontend + extension (not called yet)
-
-extension (Chrome MV3, offline)
-  web text · YouTube dual subs ──► tokenize ──► JMdict lookup ──► pitch ──► furigana
 ```
 
-`backend/app/db/` and `CHROMA_PATH` exist as wiring for the learner model and retrieval; nothing
-reads them yet. They are listed under [Status](#status) rather than drawn as if they ran.
+`CHROMA_PATH` exists as wiring for retrieval; nothing reads it yet.
 
 ---
 
@@ -198,6 +211,7 @@ variable, naming each one that failed:
 | `BETTER_AUTH_URL` | The API's own public URL |
 | `WEB_ORIGIN` | The web app's origin; the only web origin CORS and Better Auth trust |
 | `EXTENSION_ORIGIN` | `chrome-extension://ibeglecogkkpkmmgjmaoomcmajkoedgd`, the extension's fixed id |
+| `TUTOR_URL`, `TUTOR_SECRET` | Optional. The FastAPI tutor's URL and the shared secret (32+ characters) it expects; without them `POST /api/tutor` answers 503 |
 | `WAITLIST_OPEN` | Optional. `true` makes `POST /api/waitlist` store sign-ups; anything else, or unset, keeps the waitlist closed |
 
 **Accounts.** [Better Auth](https://better-auth.com) runs inside the API with the Google provider
@@ -234,11 +248,15 @@ cd frontend
 bun run dev                   # http://localhost:3000
 ```
 
-To point the tutor at the backend, add `frontend/.env.local`:
+To turn the tutor on, run the API with `TUTOR_URL` (the FastAPI service, e.g.
+`http://localhost:8000`) and a shared `TUTOR_SECRET`, set the same secret in `backend/.env`, and
+point the web app at the API in `frontend/.env.local`:
 
 ```
-NEXT_PUBLIC_TUTOR_API=http://localhost:8000
+NEXT_PUBLIC_TUTOR_API=http://localhost:3001/api
 ```
+
+Without `NEXT_PUBLIC_TUTOR_API` the tutor is left out of the reader entirely.
 
 ### Chrome extension
 
@@ -267,8 +285,12 @@ cd extension && bun run typecheck && bun run test
   short to judge. `ml/nihon_ml/jlpt/labeling.py`
 - **`end` is the authority.** Streamed deltas are for the eye; only a schema-validated block is
   rendered as fact. `backend/app/services/tutor.py`
-- **Fail loudly, not silently.** Unset API key → 503 with a reason. Canned tutor answers → a
-  visible label. `backend/app/api/tutor.py`, `frontend/src/features/tutor/components/tutor-panel.tsx`
+- **Fail loudly, not silently.** Unset API key or tutor service → 503 with a reason; an
+  unreachable tutor → 502. `backend/app/api/tutor.py`, `api/src/routes/tutor.ts`
+- **The model sits behind the login.** Only the API holds the tutor's secret, so only a
+  signed-in learner's request reaches the model. `api/src/routes/tutor.ts`
+- **Your books stay on your device.** EPUB parsing, tokenization and lookups run in the
+  browser. `frontend/src/features/books/`
 - **Boundaries as executable rules.** Feature isolation is checked by `dependency-cruiser`, not by
   convention. `frontend/.dependency-cruiser.cjs`
 
@@ -280,12 +302,11 @@ Not built. Listed so the gap between this repo and the product is explicit.
 
 - **Retrieval for the tutor** — ChromaDB + `intfloat/multilingual-e5-base` embeddings over the
   passage, replacing today's direct prompt with grounded retrieval.
-- **Built-in SRS** — one deck shared by the web app and the extension, FSRS scheduling,
-  one-click mining from the popup. Designed in
-  `docs/superpowers/specs/2026-11-28-mvp-architecture-design.md`.
-- **Learner model persistence** — known-set, reading history and progress in Postgres.
+- **Learner model on the server** — known words, reading history and progress in Postgres,
+  shared by the web app and the extension.
+- **Personalised Discover** — rank texts by the learner × text difficulty instead of a fixed list.
 - **Auto-mining engine** — surface 1T sentences (exactly one unknown word), ranked by corpus
-  frequency, into the built-in SRS.
+  frequency, into the SRS.
 - **Fine-tuned JLPT classifier** — `cl-tohoku/bert-base-japanese-v3` trained on the weak-labelled
   dataset, to generalize past the lookup teacher.
 - **Grammar-point detector** — the second difficulty axis: which Genki/Bunpro points a sentence
