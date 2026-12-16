@@ -64,7 +64,7 @@ const en: PrivacyCopy = {
     {
       title: "The waitlist",
       paragraphs: [
-        "The waitlist isn't open yet, so it stores nothing. When it opens, it will keep your email address and your language only to send you one email when Ippo opens.",
+        "If you join the waitlist, we keep your email address, your language and the date you joined, only to send you one email when Ippo opens. While the waitlist is closed, the form stores nothing.",
       ],
     },
     {
@@ -149,7 +149,7 @@ const es: PrivacyCopy = {
     {
       title: "La lista de espera",
       paragraphs: [
-        "La lista de espera aún no está abierta, así que no guarda nada. Cuando abra, guardará tu correo y tu idioma solo para enviarte un correo cuando Ippo abra.",
+        "Si te unes a la lista de espera, guardamos tu correo, tu idioma y la fecha en que te uniste, solo para enviarte un correo cuando Ippo abra. Mientras la lista está cerrada, el formulario no guarda nada.",
       ],
     },
     {
