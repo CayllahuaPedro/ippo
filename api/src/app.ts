@@ -3,6 +3,7 @@ import { cors } from "hono/cors";
 import { cardRoutes } from "./routes/cards";
 import { deckRoutes } from "./routes/decks";
 import { reviewRoutes } from "./routes/reviews";
+import { type TutorUpstream, tutorRoutes } from "./routes/tutor";
 import { waitlistRoutes } from "./routes/waitlist";
 import type { RouteDeps } from "./routes/deps";
 
@@ -16,6 +17,8 @@ type AppDeps = Omit<RouteDeps, "now"> & {
   webOrigin: string;
   /** Keys the hashed IPs the waitlist rate limit stores. */
   ipHashSecret: string;
+  /** The private tutor service; without it /tutor answers 503. */
+  tutor?: TutorUpstream;
 };
 
 const createApp = ({
@@ -27,6 +30,7 @@ const createApp = ({
   waitlistOpen = false,
   webOrigin,
   ipHashSecret,
+  tutor,
 }: AppDeps) => {
   const app = new Hono()
     .basePath("/api")
@@ -68,6 +72,7 @@ const createApp = ({
     .route("/cards", cardRoutes({ auth, db, now }))
     .route("/decks", deckRoutes({ auth, db, now }))
     .route("/reviews", reviewRoutes({ auth, db, now }))
+    .route("/tutor", tutorRoutes({ auth, tutor }))
     .route("/waitlist", waitlistRoutes({
         db,
         now,

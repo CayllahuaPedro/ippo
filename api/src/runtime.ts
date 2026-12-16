@@ -2,6 +2,13 @@ import { createApp } from "./app";
 import { createAuth } from "./auth";
 import { createServerDb, isDatabaseReachable } from "./db/client";
 import { parseEnv } from "./env";
+import type { TutorUpstream } from "./routes/tutor";
+
+type Env = ReturnType<typeof parseEnv>;
+
+export function tutorFromEnv({ TUTOR_URL, TUTOR_SECRET }: Env): TutorUpstream | undefined {
+  return TUTOR_URL && TUTOR_SECRET ? { url: TUTOR_URL, secret: TUTOR_SECRET } : undefined;
+}
 
 export function createAppFromEnv(source: Record<string, string | undefined>) {
   const env = parseEnv(source);
@@ -24,6 +31,7 @@ export function createAppFromEnv(source: Record<string, string | undefined>) {
     waitlistOpen: env.WAITLIST_OPEN,
     webOrigin: env.WEB_ORIGIN,
     ipHashSecret: env.BETTER_AUTH_SECRET,
+    tutor: tutorFromEnv(env),
   });
   return { app, env };
 }

@@ -31,6 +31,8 @@ async function* streamFromBackend(
     throw new Error("Can't reach the tutor. Check that the API is running.");
   }
 
+  if (response.status === 401) throw new Error("Sign in to ask the tutor.");
+
   if (!response.ok || !response.body) {
     const detail = await response
       .json()
