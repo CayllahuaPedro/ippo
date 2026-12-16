@@ -1,3 +1,6 @@
+import type { TokenPick } from "@/features/reader";
+import { paragraphIndexOf } from "./paragraphs";
+
 const MAX_SENTENCE = 300;
 const TERMINATOR = /[。！？!?\n]/;
 const CLOSER = /[」』）)】〕"]/;
@@ -16,4 +19,11 @@ export function sentenceAt(text: string, offset: number, length: number): string
     end = start + MAX_SENTENCE;
   }
   return text.slice(start, end).trim();
+}
+
+/** The sentence a tapped token sits in, as mining and the tutor both see it. */
+export function sentenceOfPick(pick: TokenPick, paragraphs: string[]): string {
+  const text = paragraphs[paragraphIndexOf(pick.key) ?? 0] ?? "";
+  const surface = pick.token.word?.surface ?? pick.token.segments.map((segment) => segment.base).join("");
+  return sentenceAt(text, pick.token.start ?? Math.max(0, text.indexOf(surface)), surface.length);
 }

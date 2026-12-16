@@ -2,26 +2,20 @@
 
 import { cn } from "@/lib/cn";
 import type { TutorChat } from "../hooks/use-tutor-chat";
-import { tutorSuggestions } from "../fixtures";
 import { TutorComposer } from "./tutor-composer";
 import { TutorThread } from "./tutor-thread";
 
 type TutorPanelProps = {
   chat: TutorChat;
-  /** Word the reader currently has open, shown so the answer's scope is visible. */
-  focusWord?: string;
   className?: string;
 };
 
-export function TutorPanel({ chat, focusWord, className }: TutorPanelProps) {
+export function TutorPanel({ chat, className }: TutorPanelProps) {
   return (
     <div className={cn("flex min-h-0 flex-1 flex-col gap-5", className)}>
-      {focusWord ? (
-        <p className="flex-none border-b border-hairline pb-3 text-[15px] text-muted">
-          Answering about{" "}
-          <span lang="ja" className="font-jp text-[17px] text-ink">
-            {focusWord}
-          </span>
+      {chat.topic ? (
+        <p lang="ja" className="flex-none border-b border-hairline pb-3 font-jp text-[17px] leading-[1.6] text-ink">
+          {chat.topic.sentence}
         </p>
       ) : null}
 
@@ -31,13 +25,13 @@ export function TutorPanel({ chat, focusWord, className }: TutorPanelProps) {
         waiting={chat.waiting}
         error={chat.error}
         onRetry={chat.retry}
-        emptyHint="Nothing asked yet. A word tapped in the reader comes along as the subject of your question, so “why this form?” is enough."
+        emptyHint="Tap a word and choose “Explain this sentence”."
       />
 
       <TutorComposer
         onSend={chat.send}
         disabled={chat.thinking}
-        suggestions={chat.thinking ? [] : tutorSuggestions}
+        suggestions={[]}
         placeholder="Ask about this sentence…"
       />
     </div>
