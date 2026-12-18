@@ -24,6 +24,9 @@ const createAuth = (
     plugins: [bearer()],
     rateLimit: {
       enabled: true,
+      // Shared across serverless instances; memory would reset per instance and cold start.
+      storage: "database",
+      modelName: "authRateLimit",
       window: 60,
       max: 100,
       customRules: { "/sign-in/social": { window: 60, max: 10 } },
