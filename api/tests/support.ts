@@ -16,13 +16,15 @@ export async function createTestEnvironment({
   now = () => new Date(),
   waitlistOpen = false,
   tutor,
+  database,
 }: {
   checkDatabase?: () => Promise<boolean>;
   now?: () => Date;
   waitlistOpen?: boolean;
   tutor?: TutorUpstream;
+  database?: Database;
 } = {}) {
-  const db = await createTestDb();
+  const db = database ?? (await createTestDb());
   const auth = createAuth(db, {
     baseURL: "http://localhost:3001",
     secret: "a".repeat(32),
