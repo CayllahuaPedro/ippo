@@ -14,6 +14,12 @@ export type AccountClient = {
   signOut: () => Promise<unknown>;
 };
 
+export type DeleteAccountStatus = "idle" | "deleting" | "needs-fresh-sign-in" | "failed";
+
+export type DeleteAccountClient = {
+  deleteUser: () => Promise<{ error: { code?: string } | null }>;
+};
+
 export type SignInClient = {
   signIn: {
     social: (options: {

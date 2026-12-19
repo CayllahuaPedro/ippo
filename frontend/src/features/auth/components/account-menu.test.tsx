@@ -30,6 +30,13 @@ describe("AccountMenu", () => {
     expect(screen.getByRole("link", { name: "Sign in" }).getAttribute("href")).toBe("/sign-in");
   });
 
+  it("links to the account settings from the open menu", async () => {
+    account("signed-in");
+    render(<AccountMenu />);
+    await userEvent.click(screen.getByRole("button", { name: "Account: Ana Pérez" }));
+    expect(screen.getByRole("link", { name: "Account settings" }).getAttribute("href")).toBe("/sign-in");
+  });
+
   it("opens the account details and signs out from them", async () => {
     account("signed-in");
     render(<AccountMenu />);
