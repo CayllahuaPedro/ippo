@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeAll } from 'vitest';
-import { openDb, importData, isImported, lookupEntries, getAccent } from '../src/core/db';
+import { openDb, importData, importNames, isImported, isNamesImported, lookupEntries, lookupNames, getAccent } from '../src/core/db';
+import { unpackName } from '../src/core/names';
 import type { DictEntry } from '../src/core/types';
 
 const entries: DictEntry[] = [
@@ -33,6 +34,41 @@ describe('db schema upgrade', () => {
     const upgraded = await openDb('migaku-jp-upgrade');
     expect(await isImported(upgraded)).toBe(false);
     upgraded.close();
+  });
+
+  it('adds the names store to a version-2 database without dropping its dictionary', async () => {
+    const v2 = await new Promise<IDBDatabase>((resolve, reject) => {
+      const req = indexedDB.open('migaku-jp-v2', 2);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        db.createObjectStore('entries', { keyPath: 'id' }).createIndex('forms', 'forms', { multiEntry: true });
+        db.createObjectStore('pitch');
+        db.createObjectStore('meta').put(true, 'imported');
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    v2.close();
+
+    const upgraded = await openDb('migaku-jp-v2');
+    expect(await isImported(upgraded)).toBe(true);
+    expect(await isNamesImported(upgraded)).toBe(false);
+    expect(await lookupNames(upgraded, '乃木')).toEqual([]);
+    upgraded.close();
+  });
+});
+
+describe('names', () => {
+  it('imports names apart from the dictionary and looks them up by form', async () => {
+    const db = await openDb('migaku-jp-names');
+    const nogi = unpackName(['5585701', ['乃木'], ['のぎ'], ['place', 'surname'], ['Nogi']]);
+    await importNames(db, [nogi]);
+    expect(await isNamesImported(db)).toBe(true);
+    expect(await isImported(db)).toBe(false);
+    expect(await lookupNames(db, '乃木')).toEqual([nogi]);
+    expect(await lookupNames(db, 'のぎ')).toEqual([]);
+    expect(await lookupEntries(db, '乃木')).toEqual([]);
+    db.close();
   });
 });
 

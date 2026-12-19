@@ -12,6 +12,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "build:dict": "tsx scripts/build-dict.ts",
+    "build:names": "tsx scripts/build-names.ts",
     "e2e": "node scripts/e2e-smoke.mjs",
     "postinstall": "node scripts/copy-kuromoji.mjs && node scripts/copy-fonts.mjs && wxt prepare"
   },

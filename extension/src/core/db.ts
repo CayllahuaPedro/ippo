@@ -1,20 +1,26 @@
-import type { DictEntry, PitchMap } from './types';
+import type { DictEntry, NameEntry, PitchMap } from './types';
 
 const DB_NAME = 'migaku-jp';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
+const NAMES_IMPORTED = 'names-imported';
 const CHUNK = 2000;
 
 export function openDb(name = DB_NAME): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(name, DB_VERSION);
-    req.onupgradeneeded = () => {
+    req.onupgradeneeded = (event) => {
       const db = req.result;
-      if (db.objectStoreNames.contains('entries')) db.deleteObjectStore('entries');
-      const entries = db.createObjectStore('entries', { keyPath: 'id' });
-      entries.createIndex('forms', 'forms', { multiEntry: true });
-      if (!db.objectStoreNames.contains('pitch')) db.createObjectStore('pitch');
-      if (db.objectStoreNames.contains('meta')) req.transaction!.objectStore('meta').clear();
-      else db.createObjectStore('meta');
+      if (event.oldVersion < 2) {
+        if (db.objectStoreNames.contains('entries')) db.deleteObjectStore('entries');
+        const entries = db.createObjectStore('entries', { keyPath: 'id' });
+        entries.createIndex('forms', 'forms', { multiEntry: true });
+        if (!db.objectStoreNames.contains('pitch')) db.createObjectStore('pitch');
+        if (db.objectStoreNames.contains('meta')) req.transaction!.objectStore('meta').clear();
+        else db.createObjectStore('meta');
+      }
+      if (event.oldVersion < 3) {
+        db.createObjectStore('names', { keyPath: 'id' }).createIndex('forms', 'forms', { multiEntry: true });
+      }
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -67,6 +73,33 @@ export async function importData(
   const tx = db.transaction('meta', 'readwrite');
   tx.objectStore('meta').put(true, 'imported');
   await txDone(tx);
+}
+
+export async function isNamesImported(db: IDBDatabase): Promise<boolean> {
+  const tx = db.transaction('meta', 'readonly');
+  return (await reqResult(tx.objectStore('meta').get(NAMES_IMPORTED))) === true;
+}
+
+export async function importNames(
+  db: IDBDatabase,
+  names: NameEntry[],
+  onProgress?: (done: number, total: number) => void,
+): Promise<void> {
+  for (let i = 0; i < names.length; i += CHUNK) {
+    const tx = db.transaction('names', 'readwrite');
+    const store = tx.objectStore('names');
+    for (const name of names.slice(i, i + CHUNK)) store.put(name);
+    await txDone(tx);
+    onProgress?.(Math.min(i + CHUNK, names.length), names.length);
+  }
+  const tx = db.transaction('meta', 'readwrite');
+  tx.objectStore('meta').put(true, NAMES_IMPORTED);
+  await txDone(tx);
+}
+
+export async function lookupNames(db: IDBDatabase, form: string): Promise<NameEntry[]> {
+  const tx = db.transaction('names', 'readonly');
+  return reqResult(tx.objectStore('names').index('forms').getAll(form));
 }
 
 export async function lookupEntries(
