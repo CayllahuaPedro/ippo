@@ -31,6 +31,9 @@ export function analysedParagraph(index: number, tokens: RenderToken[], { known,
       const at = start;
       start += token.surface.length;
       const itemId = token.item?.itemId;
+      if (!itemId && token.name) {
+        return { id: `t${i}`, segments: rubySegments(token.surface, token.ruby), name: true, word: wordOf(token), start: at };
+      }
       if (!itemId) return { id: `t${i}`, segments: [{ base: token.surface }], start: at };
       return {
         id: `t${i}`,

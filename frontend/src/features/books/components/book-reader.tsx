@@ -172,8 +172,12 @@ export function BookReader({ bookId }: { bookId: string }) {
         entry,
         actions: (
           <div className="flex flex-col gap-1.5">
-            <MineButton state={word.mineState} onMine={() => void word.mine()} />
-            <KnownButton state={entry.state} onToggle={toggleKnown} />
+            {entry.name ? null : (
+              <>
+                <MineButton state={word.mineState} onMine={() => void word.mine()} />
+                <KnownButton state={entry.state} onToggle={toggleKnown} />
+              </>
+            )}
             <ExplainButton
               onExplain={() => {
                 if (pick) tutor.explain({

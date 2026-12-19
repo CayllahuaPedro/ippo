@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { DictionaryEntry, TokenPick } from "@/features/reader";
 import { type CardClient, createCardClient } from "../model/card-client";
-import { toDictionaryEntry } from "../model/dictionary-entry";
+import { toDictionaryEntry, toNameEntry } from "../model/dictionary-entry";
 import { type JpEngine, loadJpEngine } from "../model/jp-engine";
 import { mineRequest } from "../model/mine-request";
 import { paragraphIndexOf } from "../model/paragraphs";
@@ -36,20 +36,23 @@ export function useWordEntry(
   const word = pick?.token.word;
   const itemId = pick?.token.entryId;
   const partIds = pick?.token.partEntryIds;
+  const isName = pick?.token.name === true;
 
   useEffect(() => {
     setEntry(null);
-    if (!word || !itemId) return setLookup("idle");
+    if (!word || (!itemId && !isName)) return setLookup("idle");
     let live = true;
     setLookup("loading");
     setMineState("checking");
     (async () => {
       const result = await (await load()).lookup(word);
       if (!live) return;
-      const found = toDictionaryEntry(result, word, itemId, "unknown", partIds);
+      const found = itemId
+        ? toDictionaryEntry(result, word, itemId, "unknown", partIds)
+        : toNameEntry(result, word);
       setEntry(found);
       setLookup(found ? "ready" : "not-found");
-      if (found) {
+      if (found && itemId) {
         const state = await client.status(found.id);
         if (live) setMineState(state);
       }
@@ -60,10 +63,10 @@ export function useWordEntry(
     return () => {
       live = false;
     };
-  }, [word, itemId, partIds, client, load]);
+  }, [word, itemId, isName, partIds, client, load]);
 
   const mine = useCallback(async () => {
-    if (!entry || !pick || (mineState !== "idle" && mineState !== "failed")) return;
+    if (!entry || entry.name || !pick || (mineState !== "idle" && mineState !== "failed")) return;
     const paragraph = paragraphIndexOf(pick.key) ?? 0;
     setMineState("saving");
     const state = await client.mine(
@@ -79,7 +82,7 @@ export function useWordEntry(
     if (state === "mined") onMined(entry.id);
   }, [entry, pick, mineState, paragraphs, book, chapter, client, onMined]);
 
-  const state = mineState === "mined" ? "learning" : wordState(itemId ?? "", known, deck);
+  const state = isName ? "known" : mineState === "mined" ? "learning" : wordState(itemId ?? "", known, deck);
   const shown = entry ? { ...entry, state } : null;
 
   return { entry: shown, lookup, mineState, mine };

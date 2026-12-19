@@ -18,6 +18,6 @@ export function shelfLabelsFrom(copy: LandingCopy["snippets"]["shelf"]): ShelfLa
   };
 }
 
-export function wordEntryLabelsFrom(copy: LandingCopy["snippets"]["entry"]): WordEntryLabels {
+export function wordEntryLabelsFrom(copy: LandingCopy["snippets"]["entry"]): Partial<WordEntryLabels> {
   return { ...copy };
 }

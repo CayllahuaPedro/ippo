@@ -40,6 +40,8 @@ export type Token = {
   partEntryIds?: string[];
   /** Present for words analysed from real text rather than fixtures. */
   word?: WordQuery;
+  /** A proper name: clickable for its reading, but never an SRS item or an unknown word. */
+  name?: true;
   /** Character offset of the token in its paragraph. */
   start?: number;
 };
@@ -81,6 +83,8 @@ export type DictionaryEntry = {
   derivation: string[];
   kanji: KanjiBreakdown | null;
   parts?: EntryPart[];
+  /** Set for a proper name, with its kinds such as "surname" or "place". */
+  name?: { kinds: string[] };
 };
 
 /** A content word inside an expression or compound, listed under it. */
