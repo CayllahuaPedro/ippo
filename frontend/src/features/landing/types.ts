@@ -9,6 +9,7 @@ export type LandingCopy = {
     button: string;
     finePrint: string;
     invalid: string;
+    captcha: string;
     success: string;
     closed: string;
     error: string;

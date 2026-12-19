@@ -1,20 +1,24 @@
 "use client";
 
+import { Turnstile } from "@marsidev/react-turnstile";
 import { useId } from "react";
 import { useWaitlistForm } from "../hooks/use-waitlist-form";
+import { TURNSTILE_SITE_KEY } from "../model/captcha";
 import type { LandingCopy, Locale } from "../types";
 
 type Props = { locale: Locale; copy: LandingCopy["waitlist"] };
 
 export function WaitlistForm({ locale, copy }: Props) {
   const inputId = useId();
-  const { email, setEmail, company, setCompany, status, submit } = useWaitlistForm(locale);
+  const { email, setEmail, company, setCompany, setCaptchaToken, captchaRound, status, submit } =
+    useWaitlistForm(locale);
   const message = {
     invalid: copy.invalid,
+    captcha: copy.captcha,
     done: copy.success,
     closed: copy.closed,
     error: copy.error,
-  }[status as "invalid" | "done" | "closed" | "error"];
+  }[status as "invalid" | "captcha" | "done" | "closed" | "error"];
 
   return (
     <form
@@ -57,6 +61,14 @@ export function WaitlistForm({ locale, copy }: Props) {
           {copy.button}
         </button>
       </div>
+      <Turnstile
+        key={captchaRound}
+        siteKey={TURNSTILE_SITE_KEY}
+        onSuccess={setCaptchaToken}
+        onExpire={() => setCaptchaToken("")}
+        onError={() => setCaptchaToken("")}
+        options={{ language: locale, size: "flexible", theme: "auto" }}
+      />
       <p aria-live="polite" className="min-h-[1.5em] text-[14px] text-muted">
         {message}
       </p>

@@ -1,4 +1,5 @@
 import { createApp } from "./app";
+import { turnstileVerifier } from "./captcha";
 import { createAuth } from "./auth";
 import { createServerDb, isDatabaseReachable } from "./db/client";
 import { parseEnv } from "./env";
@@ -31,6 +32,7 @@ export function createAppFromEnv(source: Record<string, string | undefined>) {
     waitlistOpen: env.WAITLIST_OPEN,
     webOrigin: env.WEB_ORIGIN,
     ipHashSecret: env.BETTER_AUTH_SECRET,
+    ...(env.TURNSTILE_SECRET_KEY && { verifyCaptcha: turnstileVerifier(env.TURNSTILE_SECRET_KEY) }),
     tutor: tutorFromEnv(env),
   });
   return { app, env };

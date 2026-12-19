@@ -1,7 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import { rateLimit, waitlist } from "../src/db/schema";
 import { PER_IP } from "../src/routes/waitlist";
-import { createTestEnvironment } from "./support";
+import type { VerifyCaptcha } from "../src/captcha";
+import { createTestEnvironment, PASSING_CAPTCHA } from "./support";
 
 type App = Awaited<ReturnType<typeof createTestEnvironment>>["app"];
 
@@ -17,7 +18,7 @@ const join = (
       "x-forwarded-for": ip,
       ...(origin !== null && { origin }),
     },
-    body: typeof body === "string" ? body : JSON.stringify(body),
+    body: typeof body === "string" ? body : JSON.stringify({ captchaToken: PASSING_CAPTCHA, ...(body as object) }),
   });
 
 describe("POST /api/waitlist", () => {
@@ -131,11 +132,59 @@ describe("POST /api/waitlist abuse controls", () => {
     for (const key of keys) expect(key).not.toContain("203.0.113.7");
   });
 
-  it("rejects bodies over 1 KB", async () => {
+  it("rejects bodies over 4 KB", async () => {
     const { app, db } = await createTestEnvironment({ waitlistOpen: true });
-    const body = JSON.stringify({ email: "ana@mail.com", locale: "en", company: "x".repeat(2000) });
+    const body = JSON.stringify({ email: "ana@mail.com", locale: "en", company: "x".repeat(5000) });
     const response = await join(app, body);
     expect(response.status).toBe(413);
     expect(await db.select().from(waitlist)).toEqual([]);
+  });
+});
+
+describe("POST /api/waitlist captcha", () => {
+  it("refuses a sign-up without a captcha token", async () => {
+    const { app, db } = await createTestEnvironment({ waitlistOpen: true });
+    const response = await join(app, { email: "ana@mail.com", locale: "en", captchaToken: undefined });
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ error: "captcha" });
+    expect(await db.select().from(waitlist)).toEqual([]);
+  });
+
+  it("refuses a sign-up whose captcha fails", async () => {
+    const { app, db } = await createTestEnvironment({ waitlistOpen: true });
+    const response = await join(app, { email: "ana@mail.com", locale: "en", captchaToken: "forged" });
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ error: "captcha" });
+    expect(await db.select().from(waitlist)).toEqual([]);
+  });
+
+  it("verifies the token against the client's IP", async () => {
+    const calls: [string, string][] = [];
+    const verifyCaptcha: VerifyCaptcha = async (token, ip) => {
+      calls.push([token, ip]);
+      return true;
+    };
+    const { app } = await createTestEnvironment({ waitlistOpen: true, verifyCaptcha });
+    await join(app, { email: "ana@mail.com", locale: "en" }, { ip: "198.51.100.9" });
+    expect(calls).toEqual([[PASSING_CAPTCHA, "198.51.100.9"]]);
+  });
+
+  it("doesn't spend the global limit on failed captchas", async () => {
+    const { app, db } = await createTestEnvironment({ waitlistOpen: true });
+    await join(app, { email: "ana@mail.com", locale: "en", captchaToken: "forged" });
+    const keys = (await db.select().from(rateLimit)).map((row) => row.key);
+    expect(keys).not.toContain("waitlist:global");
+  });
+
+  it("skips the captcha check for a filled honeypot", async () => {
+    let checked = false;
+    const verifyCaptcha: VerifyCaptcha = async () => {
+      checked = true;
+      return true;
+    };
+    const { app } = await createTestEnvironment({ waitlistOpen: true, verifyCaptcha });
+    const response = await join(app, { email: "bot@spam.com", locale: "en", company: "Spam Inc" });
+    expect(response.status).toBe(200);
+    expect(checked).toBe(false);
   });
 });
