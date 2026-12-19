@@ -18,6 +18,7 @@ export interface WordRef {
   basicForm: string;
   reading?: string;
   parts?: TokenQuery[];
+  name?: true;
 }
 
 interface RenderedLine {
@@ -130,6 +131,7 @@ export class SubtitleOverlay {
             basicForm: token.dataset.mjpBasicForm ?? '',
             reading: token.dataset.mjpReading,
             ...(parts && { parts }),
+            ...(token.dataset.mjpName !== undefined && { name: true as const }),
           },
           token.getBoundingClientRect(),
           this.lineOf(token)?.text ?? '',

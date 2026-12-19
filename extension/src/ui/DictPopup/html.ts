@@ -1,4 +1,4 @@
-import type { DictEntry, PosTagMap } from '../../core/types';
+import type { DictEntry, NameEntry, PosTagMap } from '../../core/types';
 import type { PartResult } from '../../core/messages';
 import type { MineState } from '../../core/cards';
 import { classifyPitch, type PitchPattern } from '../../core/pitch';
@@ -12,7 +12,45 @@ export interface PopupData {
   posTags?: PosTagMap;
   parts?: PartResult[];
   mine?: MineState;
+  /** Names dictionary matches, for a word JMdict doesn't have. */
+  names?: NameEntry[];
+  /** The tokenizer tagged the word as a proper noun. */
+  name?: true;
 }
+
+const NAME_TYPES: Record<string, string> = {
+  surname: 'apellido',
+  given: 'nombre de pila',
+  fem: 'nombre femenino',
+  masc: 'nombre masculino',
+  person: 'persona',
+  place: 'lugar',
+  station: 'estación',
+  company: 'empresa',
+  organization: 'organización',
+  product: 'producto',
+  work: 'obra',
+  fict: 'ficción',
+  group: 'grupo',
+  char: 'personaje',
+  creat: 'criatura',
+  dei: 'deidad',
+  myth: 'mitología',
+  ship: 'barco',
+};
+
+const MAX_NAME_GLOSSES = 3;
+
+function renderName(data: PopupData): string {
+  const names = data.names ?? [];
+  const types = [...new Set(names.flatMap((n) => n.types))].flatMap((t) => NAME_TYPES[t] ?? []);
+  const glosses = [...new Set(names.flatMap((n) => n.gloss))].slice(0, MAX_NAME_GLOSSES);
+  return `
+    <p class="mjp-name">Nombre propio${types.length > 0 ? ` · ${escapeHtml(types.join(', '))}` : ''}</p>
+    ${glosses.length > 0 ? `<p class="mjp-gloss">${escapeHtml(glosses.join('; '))}</p>` : ''}`;
+}
+
+const isName = (data: PopupData) => data.entries.length === 0 && (data.names?.length || data.name);
 
 const MINE_LABELS: Record<MineState, string> = {
   checking: 'Añadir al mazo',
@@ -93,12 +131,14 @@ export function renderPopupHtml(data: PopupData): string {
           ${data.reading ? `<span class="mjp-reading">${escapeHtml(data.reading)}</span>` : ''}
           <span class="mjp-word">${escapeHtml(data.word)}</span>
         </div>
-        <span class="mjp-pill mjp-${pattern}"><span class="mjp-pill-label">${PITCH_LABELS[pattern]}</span>${accentPos}</span>
+        ${isName(data) && data.accentPos === null ? '' : `<span class="mjp-pill mjp-${pattern}"><span class="mjp-pill-label">${PITCH_LABELS[pattern]}</span>${accentPos}</span>`}
       </div>
       ${
-        data.entries.length === 0
-          ? '<p class="mjp-nodef">No está en el diccionario</p>'
-          : `<ol class="mjp-senses">${senses}</ol>${more}`
+        isName(data)
+          ? renderName(data)
+          : data.entries.length === 0
+            ? '<p class="mjp-nodef">No está en el diccionario</p>'
+            : `<ol class="mjp-senses">${senses}</ol>${more}`
       }
       ${renderParts(data.parts)}
       ${data.mine && data.entries.length > 0 ? `<div class="mjp-actions">${renderMineButton(data.mine)}</div>` : ''}
@@ -209,6 +249,7 @@ ${PITCH_COLOR_CSS}
 .mjp-part-reading { color: var(--mjp-muted); font-family: var(--mjp-font-jp); }
 .mjp-part-gloss { color: var(--mjp-ink); }
 .mjp-nodef { margin: 0; color: var(--mjp-muted); }
+.mjp-name { margin: 0 0 4px; color: var(--mjp-muted); font-size: 13px; }
 .mjp-actions { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--mjp-hairline); }
 .mjp-mine {
   width: 100%;

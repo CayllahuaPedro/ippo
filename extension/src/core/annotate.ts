@@ -4,6 +4,7 @@ import { furigana } from './furigana';
 import { katakanaToHiragana } from './kana';
 import type { ItemRef } from './item';
 import type { TokenQuery } from './messages';
+import { PROPER_NOUN } from './properNames';
 
 export interface RenderToken {
   surface: string;
@@ -14,6 +15,8 @@ export interface RenderToken {
   parts?: TokenQuery[];
   item?: ItemRef;
   partItems?: ItemRef[];
+  /** The tokenizer or the names dictionary says this is a proper name. */
+  name?: true;
 }
 
 export function buildRenderTokens(
@@ -34,6 +37,7 @@ export function buildRenderTokens(
       ...(t.parts && { parts: t.parts }),
       ...(items[i] && { item: items[i] }),
       ...(partItems[i]?.length ? { partItems: partItems[i] } : {}),
+      ...(t.posDetail === PROPER_NOUN && { name: true as const }),
     };
   });
 }

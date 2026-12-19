@@ -69,6 +69,8 @@ export class WordLookup {
           entries,
           posTags: res.posTags,
           parts: res.parts,
+          names: res.names,
+          name: word.name,
         },
         'above',
         entries[0] && this.deps.miner?.(word, entries[0], sentence),

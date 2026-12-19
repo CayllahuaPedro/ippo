@@ -4,12 +4,14 @@ import {
   type AnnotateResult,
   type FindCompoundsResult,
   type FindExpressionsResult,
+  type FindNamesResult,
   type ErrorResult,
   type LookupResult,
   type ResolveItemsResult,
   type TokenQuery,
 } from '../src/core/messages';
 import { analyzeText } from '../src/core/analyze';
+import type { NameCandidate } from '../src/core/properNames';
 import { mineRequest, popupMiner, type CardMsg, type MineState } from '../src/core/cards';
 import type { ItemQuery } from '../src/core/item';
 import { baseReadings, initTokenizer, tokenize } from '../src/core/tokenizer';
@@ -50,10 +52,12 @@ const findCompounds = async (forms: string[]) =>
   (await send<FindCompoundsResult>({ type: 'find-compounds', forms })).found;
 const findExpressions = async (forms: string[]) =>
   (await send<FindExpressionsResult>({ type: 'find-expressions', forms })).found;
+const findNames = async (candidates: NameCandidate[]) =>
+  (await send<FindNamesResult>({ type: 'find-names', candidates })).found;
 const resolveItems = async (tokens: ItemQuery[]) =>
   (await send<ResolveItemsResult>({ type: 'resolve-items', tokens })).items;
 const analyze = (text: string) =>
-  analyzeText(text, { tokenize, findCompounds, findExpressions, annotate, baseReadings, resolveItems });
+  analyzeText(text, { tokenize, findCompounds, findExpressions, findNames, annotate, baseReadings, resolveItems });
 const lookup = (word: WordRef) => send<LookupResult>({ type: 'lookup', ...word });
 const sendCard = (msg: CardMsg) => send<{ state: MineState }>(msg);
 

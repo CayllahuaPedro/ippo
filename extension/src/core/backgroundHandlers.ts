@@ -1,4 +1,4 @@
-import { isImported, importData, lookupEntries, getAccent } from './db';
+import { isImported, importData, importNames, isNamesImported, lookupEntries, lookupNames, getAccent } from './db';
 import { hasKanji, katakanaToHiragana } from './kana';
 import { isExpressionEntry } from './expressions';
 import { resolveItem } from './item';
@@ -11,10 +11,57 @@ import type {
   ResolveItemsResult,
   TokenQuery,
 } from './messages';
-import type { DictEntry, PitchMap, PosTagMap } from './types';
+import type { NameCandidate } from './properNames';
+import type { DictEntry, NameEntry, PitchMap, PosTagMap } from './types';
 
 type AssetLoader = () => Promise<{ entries: DictEntry[]; pitch: PitchMap }>;
 type PosTagLoader = () => Promise<PosTagMap>;
+type NameLoader = () => Promise<NameEntry[]>;
+
+const namesImports = new WeakMap<IDBDatabase, Promise<void>>();
+
+/**
+ * Starts importing the names dictionary once per database, without waiting for
+ * it: names are a large second file, and JMdict lookups must not wait on it.
+ */
+function startNamesImport(db: IDBDatabase, loadNames: NameLoader): void {
+  if (namesImports.has(db)) return;
+  const importing = (async () => {
+    if (!(await isNamesImported(db))) await importNames(db, await loadNames());
+  })().catch((error: unknown) => {
+    namesImports.delete(db);
+    console.warn('[ippo] names dictionary not imported; names stay split', error);
+  });
+  namesImports.set(db, importing);
+}
+
+const sameReading = (a: string, b: string) => katakanaToHiragana(a) === katakanaToHiragana(b);
+
+async function findNames(
+  db: IDBDatabase,
+  candidates: NameCandidate[],
+  loadNames?: NameLoader,
+): Promise<FindCompoundsResult> {
+  if (!(await isNamesImported(db))) {
+    if (loadNames) startNamesImport(db, loadNames);
+    return { found: {} };
+  }
+  const found: Record<string, string> = {};
+  for (const { form, reading } of candidates) {
+    if ((await lookupEntries(db, form)).length > 0) continue;
+    const names = (await lookupNames(db, form)).toSorted((a, b) => Number(a.id) - Number(b.id));
+    const kana = names.flatMap((n) => n.kana);
+    const chosen = (reading && kana.find((k) => sameReading(k, reading))) ?? kana[0];
+    if (chosen) found[form] = chosen;
+  }
+  return { found };
+}
+
+async function namesFor(db: IDBDatabase, query: TokenQuery): Promise<NameEntry[]> {
+  if (!(await isNamesImported(db))) return [];
+  const names = await lookupNames(db, query.surface);
+  return names.length > 0 || query.basicForm === query.surface ? names : lookupNames(db, query.basicForm);
+}
 
 async function findForms(
   db: IDBDatabase,
@@ -44,6 +91,7 @@ export async function handleBackgroundMessage(
   msg: Msg,
   loadAssets: AssetLoader,
   loadPosTags: PosTagLoader,
+  loadNames?: NameLoader,
 ):Promise<{ ok: true } | AnnotateResult | FindCompoundsResult | ResolveItemsResult | LookupResult | ErrorResult | undefined> {
   switch (msg.type) {
     case 'ensure-imported': {
@@ -81,6 +129,8 @@ export async function handleBackgroundMessage(
       return findForms(db, msg.forms, () => true);
     case 'find-expressions':
       return findForms(db, msg.forms, isExpressionEntry);
+    case 'find-names':
+      return findNames(db, msg.candidates, loadNames);
     case 'lookup': {
       const entries = await lookupByBasicFormOrSurface(db, msg);
       const accentPos = await getAccent(
@@ -95,6 +145,8 @@ export async function handleBackgroundMessage(
           .filter((code) => code in allPosTags)
           .map((code) => [code, allPosTags[code]]),
       );
+      const names = entries.length === 0 ? await namesFor(db, msg) : [];
+      if (names.length > 0) return { entries, accentPos, posTags, names };
       if (!msg.parts) return { entries, accentPos, posTags };
       const parts = await Promise.all(
         msg.parts.map(async (part) => {

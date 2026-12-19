@@ -1,6 +1,7 @@
 import { assetUrl } from '../src/core/assetUrl';
 import { parseParts } from '../src/core/compounds';
 import { analyzeText } from '../src/core/analyze';
+import type { NameCandidate } from '../src/core/properNames';
 import {
   mineRequest,
   popupMiner,
@@ -25,6 +26,7 @@ import {
   type ErrorResult,
   type FindCompoundsResult,
   type FindExpressionsResult,
+  type FindNamesResult,
   type LookupResult,
   type ResolveItemsResult,
   type TokenQuery,
@@ -60,6 +62,14 @@ export default defineContentScript({
       return res.found;
     };
 
+    const findNames = async (candidates: NameCandidate[]) => {
+      const res = (await browser.runtime.sendMessage({ type: 'find-names', candidates })) as
+        | FindNamesResult
+        | ErrorResult;
+      if (isErrorResult(res)) throw new Error(res.error);
+      return res.found;
+    };
+
     const resolveItems = async (tokens: ItemQuery[]) => {
       const res = (await browser.runtime.sendMessage({ type: 'resolve-items', tokens })) as
         | ResolveItemsResult
@@ -69,7 +79,7 @@ export default defineContentScript({
     };
 
     const analyze = (text: string) =>
-      analyzeText(text, { tokenize, findCompounds, findExpressions, annotate, baseReadings, resolveItems });
+      analyzeText(text, { tokenize, findCompounds, findExpressions, findNames, annotate, baseReadings, resolveItems });
 
     const sendCard = async (msg: CardMsg) => {
       const res = (await browser.runtime.sendMessage(msg)) as { state: MineState } | ErrorResult;
@@ -138,6 +148,8 @@ export default defineContentScript({
             entries,
             posTags: res.posTags,
             parts: res.parts,
+            names: res.names,
+            ...(el.dataset.mjpName !== undefined && { name: true as const }),
           },
           'below',
           miner,

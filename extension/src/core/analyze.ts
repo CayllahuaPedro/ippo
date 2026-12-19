@@ -3,12 +3,15 @@ import { compoundCandidates, mergeCompounds } from './compounds';
 import { EXPRESSION_POS, expressionCandidates, mergeExpressions } from './expressions';
 import { isTrackable, type ItemQuery, type ItemRef } from './item';
 import type { AnnotateResult, TokenQuery } from './messages';
+import { mergeNames, nameCandidates, type NameCandidate } from './properNames';
 import type { JpToken } from './tokenizer';
 
 export interface AnalyzeDeps {
   tokenize(text: string): Promise<JpToken[]>;
   findCompounds(forms: string[]): Promise<Record<string, string>>;
   findExpressions(forms: string[]): Promise<Record<string, string>>;
+  /** Absent where there is no names dictionary: names then stay as the tokenizer split them. */
+  findNames?(candidates: NameCandidate[]): Promise<Record<string, string>>;
   annotate(tokens: TokenQuery[]): Promise<AnnotateResult>;
   baseReadings(token: JpToken): Promise<string[]>;
   resolveItems(queries: ItemQuery[]): Promise<(ItemRef | null)[]>;
@@ -28,10 +31,22 @@ async function findSafely(
   }
 }
 
+async function mergeKnownNames(tokens: JpToken[], deps: AnalyzeDeps): Promise<JpToken[]> {
+  const candidates = nameCandidates(tokens);
+  if (!deps.findNames || candidates.length === 0) return tokens;
+  try {
+    return mergeNames(tokens, await deps.findNames(candidates));
+  } catch (error) {
+    console.warn('[ippo] name lookup failed, annotating unmerged', error);
+    return tokens;
+  }
+}
+
 async function mergeLookups(tokens: JpToken[], deps: AnalyzeDeps): Promise<JpToken[]> {
+  const named = await mergeKnownNames(tokens, deps);
   const compounds = mergeCompounds(
-    tokens,
-    await findSafely(compoundCandidates(tokens), deps.findCompounds, 'compound'),
+    named,
+    await findSafely(compoundCandidates(named), deps.findCompounds, 'compound'),
   );
   return mergeExpressions(
     compounds,
