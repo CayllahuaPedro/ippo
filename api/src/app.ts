@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
+import type { VerifyCaptcha } from "./captcha";
 import { cardRoutes } from "./routes/cards";
 import { deckRoutes } from "./routes/decks";
 import { reviewRoutes } from "./routes/reviews";
@@ -17,6 +18,8 @@ type AppDeps = Omit<RouteDeps, "now"> & {
   webOrigin: string;
   /** Keys the hashed IPs the waitlist rate limit stores. */
   ipHashSecret: string;
+  /** Checks the waitlist's Turnstile tokens; without it every sign-up fails the captcha. */
+  verifyCaptcha?: VerifyCaptcha;
   /** The private tutor service; without it /tutor answers 503. */
   tutor?: TutorUpstream;
 };
@@ -30,6 +33,7 @@ const createApp = ({
   waitlistOpen = false,
   webOrigin,
   ipHashSecret,
+  verifyCaptcha = async () => false,
   tutor,
 }: AppDeps) => {
   const app = new Hono()
@@ -79,6 +83,7 @@ const createApp = ({
         open: waitlistOpen,
         webOrigin,
         ipHashSecret,
+        verifyCaptcha,
       }));
   return app;
 };
