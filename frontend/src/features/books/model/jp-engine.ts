@@ -3,10 +3,12 @@ import type {
   AnnotateResult,
   FindCompoundsResult,
   FindExpressionsResult,
+  FindNamesResult,
   LookupResult,
   Msg,
   ResolveItemsResult,
 } from "ippo-extension/core/messages";
+import type { NameRow } from "ippo-extension/core/names";
 import type { DictEntry, PitchMap, PosTagMap } from "ippo-extension/core/types";
 import type { WordQuery } from "@/features/reader";
 import { jpAssetUrl } from "./jp-assets";
@@ -63,12 +65,13 @@ async function downloadDictionary(): Promise<{ entries: DictEntry[]; pitch: Pitc
 
 async function buildEngine(): Promise<JpEngine> {
   engineProgress.set({ stage: "preparing" });
-  const [tokenizer, { analyzeText }, { handleBackgroundMessage }, { openDb, isImported, importData }] =
+  const [tokenizer, { analyzeText }, { handleBackgroundMessage }, { openDb, isImported, importData }, { unpackName }] =
     await Promise.all([
       import("ippo-extension/core/tokenizer"),
       import("ippo-extension/core/analyze"),
       import("ippo-extension/core/backgroundHandlers"),
       import("ippo-extension/core/db"),
+      import("ippo-extension/core/names"),
     ]);
 
   const db = await openDb(DICTIONARY_DB);
@@ -79,6 +82,7 @@ async function buildEngine(): Promise<JpEngine> {
       msg,
       downloadDictionary,
       () => (posTags ??= fetchJson<PosTagMap>("/dict/pos-tags.json")),
+      async () => (await fetchJson<NameRow[]>("/dict/names.min.json")).map(unpackName),
     );
 
   const installed = !(await isImported(db));
@@ -103,6 +107,8 @@ async function buildEngine(): Promise<JpEngine> {
           ((await send({ type: "find-compounds", forms })) as FindCompoundsResult).found,
         findExpressions: async (forms) =>
           ((await send({ type: "find-expressions", forms })) as FindExpressionsResult).found,
+        findNames: async (candidates) =>
+          ((await send({ type: "find-names", candidates })) as FindNamesResult).found,
         annotate: async (tokens) => (await send({ type: "annotate", tokens })) as AnnotateResult,
         resolveItems: async (tokens) =>
           ((await send({ type: "resolve-items", tokens })) as ResolveItemsResult).items,

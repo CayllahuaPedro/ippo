@@ -1,4 +1,4 @@
-import type { DictEntry, PitchMap, PosTagMap } from '../core/types';
+import type { DictEntry, NameEntry, PitchMap, PosTagMap } from '../core/types';
 
 interface RawWord {
   id: string;
@@ -21,6 +21,34 @@ export function transformJmdict(words: RawWord[]): DictEntry[] {
         pos: s.partOfSpeech,
         gloss: s.gloss.map((g) => g.text),
       })),
+    };
+  });
+}
+
+interface RawName {
+  id: string;
+  kanji: { text: string }[];
+  kana: { text: string }[];
+  translation: { type: string[]; translation: { lang: string; text: string }[] }[];
+}
+
+/**
+ * Kana forms are left out of the index when a name has kanji: a kana-only
+ * form like あい would otherwise shadow ordinary words written in kana.
+ */
+export function transformJmnedict(words: RawName[]): NameEntry[] {
+  return words.map((w) => {
+    const kanji = w.kanji.map((k) => k.text);
+    const kana = w.kana.map((k) => k.text);
+    return {
+      id: w.id,
+      kanji,
+      kana,
+      forms: kanji.length > 0 ? kanji : kana,
+      types: [...new Set(w.translation.flatMap((t) => t.type))],
+      gloss: w.translation.flatMap((t) =>
+        t.translation.filter((g) => g.lang === 'eng').map((g) => g.text),
+      ),
     };
   });
 }

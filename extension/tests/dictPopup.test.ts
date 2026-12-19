@@ -218,3 +218,34 @@ describe('mining from the popup', () => {
     expect(button()).toBeNull();
   });
 });
+
+describe('renderPopupHtml for proper names', () => {
+  const name = {
+    word: '乃木',
+    reading: 'のぎ',
+    accentPos: null,
+    entries: [],
+    names: [{ id: '5585701', kanji: ['乃木'], kana: ['のぎ'], forms: ['乃木'], types: ['place', 'surname'], gloss: ['Nogi'] }],
+  };
+
+  it('shows a name with its reading, its kinds and its romanization, and no pitch pill or save button', () => {
+    const html = renderPopupHtml({ ...name, mine: 'idle' });
+    expect(html).toContain('のぎ');
+    expect(html).toContain('Nombre propio · lugar, apellido');
+    expect(html).toContain('Nogi');
+    expect(html).not.toContain('mjp-pill');
+    expect(html).not.toContain('mjp-mine');
+    expect(html).not.toContain('No está en el diccionario');
+  });
+
+  it('says a word the tokenizer tagged as a name is a name even when no dictionary has it', () => {
+    const html = renderPopupHtml({ word: '余接', reading: 'よせつ', accentPos: null, entries: [], name: true });
+    expect(html).toContain('Nombre propio');
+    expect(html).toContain('よせつ');
+    expect(html).not.toContain('No está en el diccionario');
+  });
+
+  it('prefers a dictionary word over the name tag', () => {
+    expect(renderPopupHtml({ ...data, name: true })).not.toContain('Nombre propio');
+  });
+});

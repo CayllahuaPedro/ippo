@@ -98,6 +98,19 @@ describe("analysedParagraph", () => {
   });
 });
 
+describe("analysedParagraph with proper names", () => {
+  it("gives a name ruby and a lookup but no item, state or unknown mark", () => {
+    const [name] = analysedParagraph(0, [token("乃木", { ruby: "のぎ", reading: "のぎ", name: true })], words()).tokens;
+    expect(name).toEqual({
+      id: "t0",
+      segments: [{ base: "乃木", reading: "のぎ" }],
+      name: true,
+      word: { surface: "乃木", basicForm: "乃木", reading: "ノギ" },
+      start: 0,
+    });
+  });
+});
+
 describe("paragraphIndexOf", () => {
   it("reads the paragraph index back from a token key", () => {
     expect(paragraphIndexOf("p12-t4")).toBe(12);

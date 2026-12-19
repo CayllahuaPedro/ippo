@@ -100,11 +100,11 @@ function TokenSpan({
     ),
   );
 
-  if (!token.entryId) {
+  if (!token.entryId && !token.name) {
     return <>{body}</>;
   }
 
-  const state: WordState = selected ? "selected" : (token.state ?? "known");
+  const state: WordState = selected ? "selected" : token.name ? "known" : (token.state ?? "known");
   const plain = token.segments.map((segment) => segment.base).join("");
 
   return (

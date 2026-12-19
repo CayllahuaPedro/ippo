@@ -132,13 +132,15 @@ bun install          # from the repo root: one workspace for frontend/ and exten
 ```
 
 The dictionary data is not committed: both `data/raw/` and `public/dict/` are gitignored, so a
-fresh clone has neither. Download the two raw sources into `extension/data/raw/`:
+fresh clone has neither. Download the raw sources into `extension/data/raw/`:
 
 - `jmdict-eng.json` — [jmdict-simplified](https://github.com/scriptin/jmdict-simplified)
   release `3.6.2+20260629154100`, the release recorded in `data/dict-manifest.json`. A newer
   release also works, as long as it removes no entry id the manifest knows (see below).
 - `accents.txt` — the pitch-accent dataset from
   [Kanjium](https://github.com/mifunetoshiro/kanjium) (`data/source_files/raw/accents.txt`).
+- `jmnedict-all.json` — the proper-name dictionary (JMnedict) from the same jmdict-simplified
+  project, release `3.6.2+20261215195728`.
 
 ```bash
 cd extension
@@ -149,6 +151,10 @@ unzip jmdict-eng-3.6.2+20260629154100.json.zip
 mv jmdict-eng-3.6.2.json jmdict-eng.json && rm jmdict-eng-3.6.2+20260629154100.json.zip
 curl -fL -o accents.txt \
   https://raw.githubusercontent.com/mifunetoshiro/kanjium/master/data/source_files/raw/accents.txt
+gh release download '3.6.2+20261215195728' -R scriptin/jmdict-simplified \
+  -p 'jmnedict-all-3.6.2+20261215195728.json.zip'
+unzip jmnedict-all-3.6.2+20261215195728.json.zip
+mv jmnedict-all-3.6.2.json jmnedict-all.json && rm jmnedict-all-3.6.2+20261215195728.json.zip
 cd ../..
 ```
 
@@ -156,6 +162,7 @@ Then build the packaged assets and the extension, in this order:
 
 ```bash
 bun run build:dict   # → public/dict/{jmdict.min.json,pitch.json,pos-tags.json}
+bun run build:names  # → public/dict/names.min.json
 bun run build        # → .output/
 ```
 
@@ -163,6 +170,10 @@ With the release above, `build:dict` reports 217,674 JMdict entries and 241,786 
 It also checks every entry id against the committed `data/dict-manifest.json` and refuses to
 build if an id disappeared; rerun with `--allow-removed-ids` only after deciding what happens to
 cards that point at the removed ids.
+
+`build:names` reports 743,704 names. Names are imported into IndexedDB in the background the
+first time a page needs them, after JMdict, so word lookups never wait on them. Until they are in,
+or without `names.min.json`, names the tokenizer splits (斧乃木 → 斧 + 乃木) stay split.
 
 Skipping `build:dict` still produces a build, but it ships without a dictionary: **Anotar página**
 fails with "No se pudo cargar el diccionario" and words in subtitles can't be looked up.

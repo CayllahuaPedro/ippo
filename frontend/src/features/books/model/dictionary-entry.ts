@@ -47,6 +47,28 @@ function partsOf(lookup: LookupResult, partIds?: string[]): EntryPart[] {
   return (lookup.parts ?? []).flatMap((part) => partEntry(part, partIds) ?? []);
 }
 
+const MAX_NAME_GLOSSES = 3;
+
+/** A proper name's card: JMnedict's readings when it knows the name, else the tokenizer's. */
+export function toNameEntry(lookup: LookupResult, word: WordQuery): DictionaryEntry | null {
+  const names = lookup.names ?? [];
+  const reading = word.reading ? katakanaToHiragana(word.reading) : null;
+  const kana = names.flatMap((n) => n.kana).find((k) => k === reading) ?? reading ?? names[0]?.kana[0];
+  if (!kana) return null;
+  return {
+    id: `name:${word.surface}`,
+    lemma: word.surface,
+    kana,
+    ...(knownPitch(kana, lookup.accentPos) ?? NO_PITCH),
+    glosses: [...new Set(names.flatMap((n) => n.gloss))].slice(0, MAX_NAME_GLOSSES),
+    state: "known",
+    frequencyRank: null,
+    derivation: [word.surface],
+    kanji: null,
+    name: { kinds: [...new Set(names.flatMap((n) => n.types))] },
+  };
+}
+
 export const glossOf = (glosses: string[]) => glosses.join("; ");
 
 export function toDictionaryEntry(

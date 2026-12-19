@@ -256,3 +256,49 @@ describe('analyzeText', () => {
     });
   });
 });
+
+describe('analyzeText with proper names', () => {
+  const nameTokens: JpToken[] = [
+    { surface: '斧', basicForm: '斧', reading: 'オノ', pos: '名詞', posDetail: '一般' },
+    { surface: '乃木', basicForm: '乃木', reading: 'ノギ', pos: '名詞', posDetail: '固有名詞' },
+    { surface: 'は', basicForm: 'は', reading: 'ハ', pos: '助詞', posDetail: '係助詞' },
+  ];
+
+  it('joins a known name before compounds, reads it from the names dictionary and flags it', async () => {
+    const compoundForms: string[][] = [];
+    const out = await analyzeText(
+      '斧乃木は',
+      makeDeps({
+        tokenize: async () => nameTokens,
+        findNames: async () => ({ 斧乃木: 'おののぎ' }),
+        findCompounds: async (forms) => {
+          compoundForms.push(forms);
+          return {};
+        },
+        annotate: async (tokens) => ({ accents: tokens.map(() => null) }),
+      }),
+    );
+    expect(out.map((t) => [t.surface, t.reading, t.name])).toEqual([
+      ['斧乃木', 'おののぎ', true],
+      ['は', 'は', undefined],
+    ]);
+    expect(compoundForms.flat()).not.toContain('斧乃木');
+  });
+
+  it('keeps the split tokens when the names lookup fails', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const out = await analyzeText(
+      '斧乃木は',
+      makeDeps({
+        tokenize: async () => nameTokens,
+        findNames: async () => {
+          throw new Error('names down');
+        },
+        findCompounds: async () => ({}),
+        annotate: async (tokens) => ({ accents: tokens.map(() => null) }),
+      }),
+    );
+    expect(out.map((t) => t.surface)).toEqual(['斧', '乃木', 'は']);
+    expect(out[1].name).toBe(true);
+  });
+});

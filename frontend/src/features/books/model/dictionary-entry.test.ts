@@ -1,6 +1,6 @@
 import type { DictEntry } from "ippo-extension/core/types";
 import { describe, expect, it } from "vitest";
-import { glossOf, toDictionaryEntry } from "./dictionary-entry";
+import { glossOf, toDictionaryEntry, toNameEntry } from "./dictionary-entry";
 
 const entry = (id: string, extra: Partial<DictEntry> = {}): DictEntry => ({
   id,
@@ -158,5 +158,29 @@ describe("toDictionaryEntry", () => {
 describe("glossOf", () => {
   it("joins the glosses the way the extension does for cards", () => {
     expect(glossOf(["snow", "snowfall, snow cover"])).toBe("snow; snowfall, snow cover");
+  });
+});
+
+describe("toNameEntry", () => {
+  const nogi = { id: "1", kanji: ["乃木"], kana: ["のぎ", "のき"], forms: ["乃木"], types: ["surname", "place"], gloss: ["Nogi", "Noki"] };
+  const lookup = { entries: [], accentPos: null, posTags: {}, names: [nogi] };
+
+  it("shows the name with the reading the text uses, its kinds and romanizations", () => {
+    expect(toNameEntry(lookup, { surface: "乃木", basicForm: "乃木", reading: "ノキ" })).toMatchObject({
+      lemma: "乃木",
+      kana: "のき",
+      glosses: ["Nogi", "Noki"],
+      state: "known",
+      name: { kinds: ["surname", "place"] },
+    });
+  });
+
+  it("falls back to the tokenizer's reading when no name dictionary entry matches", () => {
+    const entry = toNameEntry({ ...lookup, names: [] }, { surface: "余接", basicForm: "余接", reading: "ヨセツ" });
+    expect(entry).toMatchObject({ kana: "よせつ", glosses: [], name: { kinds: [] } });
+  });
+
+  it("has nothing to show without any reading", () => {
+    expect(toNameEntry({ ...lookup, names: [] }, { surface: "余接", basicForm: "余接" })).toBeNull();
   });
 });

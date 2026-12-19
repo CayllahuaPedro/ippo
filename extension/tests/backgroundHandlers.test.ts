@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeAll } from 'vitest';
-import { openDb } from '../src/core/db';
+import { importNames, isNamesImported, openDb } from '../src/core/db';
+import { unpackName } from '../src/core/names';
 import { handleBackgroundMessage } from '../src/core/backgroundHandlers';
 import type { DictEntry } from '../src/core/types';
 import type { LookupResult, ResolveItemsResult } from '../src/core/messages';
@@ -251,5 +252,78 @@ describe('handleBackgroundMessage', () => {
       loadPosTags,
     )) as LookupResult;
     expect('parts' in res).toBe(false);
+  });
+});
+
+describe('proper names', () => {
+  const names = [
+    unpackName(['2', ['羽川'], ['うかわ'], ['surname'], ['Ukawa']]),
+    unpackName(['1', ['羽川'], ['はねかわ'], ['surname'], ['Hanekawa']]),
+    unpackName(['3', ['斧乃木'], ['おののぎ'], ['surname', 'fict'], ['Ononoki']]),
+    unpackName(['4', ['食肉'], ['しょくにく'], ['surname'], ['Shokuniku']]),
+  ];
+
+  async function importedDb(name: string) {
+    const db = await openDb(name);
+    await handleBackgroundMessage(db, { type: 'ensure-imported' }, loadAssets, loadPosTags);
+    return db;
+  }
+
+  async function waitForNames(db: IDBDatabase) {
+    for (let i = 0; i < 50 && !(await isNamesImported(db)); i++) await new Promise((r) => setTimeout(r, 10));
+  }
+
+  it('answers find-names empty while the names import starts in the background', async () => {
+    const db = await importedDb('names-lazy');
+    let loads = 0;
+    const loadNames = async () => {
+      loads++;
+      return names;
+    };
+    const find = () =>
+      handleBackgroundMessage(db, { type: 'find-names', candidates: [{ form: '斧乃木' }] }, loadAssets, loadPosTags, loadNames);
+    expect(await find()).toEqual({ found: {} });
+    await find();
+    await waitForNames(db);
+    expect(loads).toBe(1);
+    expect(await find()).toEqual({ found: { 斧乃木: 'おののぎ' } });
+  });
+
+  it('picks the reading the tokenizer heard, else the oldest entry, and skips JMdict words', async () => {
+    const db = await importedDb('names-pick');
+    await importNames(db, names);
+    const res = await handleBackgroundMessage(
+      db,
+      {
+        type: 'find-names',
+        candidates: [{ form: '羽川', reading: 'ウカワ' }, { form: '斧乃木' }, { form: '食肉' }, { form: '謎' }],
+      },
+      loadAssets,
+      loadPosTags,
+    );
+    expect(res).toEqual({ found: { 羽川: 'うかわ', 斧乃木: 'おののぎ' } });
+    const oldest = await handleBackgroundMessage(db, { type: 'find-names', candidates: [{ form: '羽川' }] }, loadAssets, loadPosTags);
+    expect(oldest).toEqual({ found: { 羽川: 'はねかわ' } });
+  });
+
+  it('looks up a name only when JMdict has no entry', async () => {
+    const db = await importedDb('names-lookup');
+    await importNames(db, names);
+    const name = (await handleBackgroundMessage(
+      db,
+      { type: 'lookup', basicForm: '斧乃木', surface: '斧乃木', reading: 'オノノギ' },
+      loadAssets,
+      loadPosTags,
+    )) as LookupResult;
+    expect(name.entries).toEqual([]);
+    expect(name.names?.map((n) => n.id)).toEqual(['3']);
+    const word = (await handleBackgroundMessage(
+      db,
+      { type: 'lookup', basicForm: '食肉', surface: '食肉' },
+      loadAssets,
+      loadPosTags,
+    )) as LookupResult;
+    expect(word.entries).toHaveLength(1);
+    expect(word.names).toBeUndefined();
   });
 });

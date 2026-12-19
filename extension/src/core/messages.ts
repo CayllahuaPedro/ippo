@@ -1,5 +1,6 @@
 import type { ItemQuery, ItemRef } from './item';
-import type { DictEntry, PosTagMap } from './types';
+import type { NameCandidate } from './properNames';
+import type { DictEntry, NameEntry, PosTagMap } from './types';
 
 export interface TokenQuery {
   basicForm: string;
@@ -12,6 +13,7 @@ export type Msg =
   | { type: 'annotate'; tokens: TokenQuery[] }
   | { type: 'find-compounds'; forms: string[] }
   | { type: 'find-expressions'; forms: string[] }
+  | { type: 'find-names'; candidates: NameCandidate[] }
   | { type: 'resolve-items'; tokens: ItemQuery[] }
   | ({ type: 'lookup' } & TokenQuery & { parts?: TokenQuery[] })
   | { type: 'parse-page' }
@@ -21,6 +23,8 @@ export interface AnnotateResult { accents: (number | null)[] }
 export interface ResolveItemsResult { items: (ItemRef | null)[] }
 export interface FindCompoundsResult { found: Record<string, string> }
 export type FindExpressionsResult = FindCompoundsResult;
+/** Each known name's form → its reading in hiragana. */
+export type FindNamesResult = FindCompoundsResult;
 export interface PartResult {
   word: string;
   reading?: string;
@@ -32,6 +36,8 @@ export interface LookupResult {
   accentPos: number | null;
   posTags: PosTagMap;
   parts?: PartResult[];
+  /** Proper names for a word JMdict doesn't have. */
+  names?: NameEntry[];
 }
 export interface ErrorResult { error: string }
 

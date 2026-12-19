@@ -5,6 +5,7 @@ import { handleCardMessage, type CardMsg } from '../src/core/cards';
 import { handleExternalMessage } from '../src/core/session';
 import type { Msg } from '../src/core/messages';
 import type { DictEntry, PitchMap, PosTagMap } from '../src/core/types';
+import { type NameRow, unpackName } from '../src/core/names';
 import { assetUrl } from '../src/core/assetUrl';
 
 export default defineBackground(() => {
@@ -26,6 +27,12 @@ export default defineBackground(() => {
     };
   };
 
+  const loadNames = async () => {
+    const res = await fetch(assetUrl('/dict/names.min.json'));
+    if (!res.ok) throw new Error(`names.min.json could not be loaded (${res.status})`);
+    return ((await res.json()) as NameRow[]).map(unpackName);
+  };
+
   let posTagsPromise: Promise<PosTagMap> | null = null;
   const loadPosTags = () =>
     (posTagsPromise ??= fetch(assetUrl('/dict/pos-tags.json'))
@@ -41,7 +48,7 @@ export default defineBackground(() => {
       return true;
     }
     getDb()
-      .then((db) => handleBackgroundMessage(db, msg, loadAssets, loadPosTags))
+      .then((db) => handleBackgroundMessage(db, msg, loadAssets, loadPosTags, loadNames))
       .then(sendResponse)
       .catch((err) => {
         console.error('[ippo] background error', err);

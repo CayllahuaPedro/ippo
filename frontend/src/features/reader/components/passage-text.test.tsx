@@ -80,3 +80,17 @@ describe("PassageText word state", () => {
     expect(stateOf("Look up 駅")).toBe("selected");
   });
 });
+
+describe("PassageText proper names", () => {
+  it("lets a name be looked up without marking it unknown", () => {
+    render(
+      <PassageText
+        paragraphs={[{ id: "p", tokens: [{ id: "t0", segments: [{ base: "乃木", reading: "のぎ" }], name: true }] }]}
+        mode="learn"
+        selectedTokenId={null}
+        onSelect={() => {}}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Look up 乃木" }).getAttribute("data-state")).toBe("known");
+  });
+});

@@ -18,6 +18,8 @@ export type WordEntryLabels = {
   inSrs: string;
   askTutor: string;
   states: Record<WordState, string>;
+  properName: string;
+  nameKinds: Record<string, string>;
 };
 
 export const wordEntryLabels: WordEntryLabels = {
@@ -30,6 +32,27 @@ export const wordEntryLabels: WordEntryLabels = {
   inSrs: "In your SRS",
   askTutor: "Ask the tutor",
   states: { unknown: "unknown", known: "known", learning: "learning", selected: "selected" },
+  properName: "Proper name",
+  nameKinds: {
+    surname: "surname",
+    given: "given name",
+    fem: "female name",
+    masc: "male name",
+    person: "person",
+    place: "place",
+    station: "station",
+    company: "company",
+    organization: "organization",
+    product: "product",
+    work: "work",
+    fict: "fiction",
+    group: "group",
+    char: "character",
+    creat: "creature",
+    dei: "deity",
+    myth: "mythology",
+    ship: "ship",
+  },
 };
 
 type WordEntryProps = {
@@ -69,9 +92,15 @@ export function WordEntry({
         </div>
         <p className="m-0 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[13px] text-muted">
           {entry.pitchLabel === null ? null : <span>{entry.pitchLabel}</span>}
-          <span className="text-ink">
-            <span className={wordMark[entry.state]}>{text.states[entry.state]}</span>
-          </span>
+          {entry.name ? (
+            <span className="text-ink">
+              {[text.properName, ...entry.name.kinds.flatMap((kind) => text.nameKinds[kind] ?? [])].join(" · ")}
+            </span>
+          ) : (
+            <span className="text-ink">
+              <span className={wordMark[entry.state]}>{text.states[entry.state]}</span>
+            </span>
+          )}
           {entry.frequencyRank === null ? null : (
             <span className="tabular-nums">
               {text.frequencyRank} {entry.frequencyRank.toLocaleString()}
