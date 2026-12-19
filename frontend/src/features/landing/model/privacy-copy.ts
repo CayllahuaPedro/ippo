@@ -15,7 +15,7 @@ const en: PrivacyCopy = {
       "What Ippo, Ippo for Chrome and the waitlist collect, what stays on your device, and how to delete your data.",
   },
   title: "Privacy",
-  updated: "Last updated: December 18, 2026",
+  updated: "Last updated: December 19, 2026",
   intro:
     "Ippo is an open-source project for reading Japanese. This page covers the web app, the Ippo for Chrome extension and the waitlist. The short version: we keep what you need to sign in, your cards and your reviews. Your books, your dictionaries and the words you mark as known stay on your device. No ads, no analytics, and we never sell data.",
   sections: [
@@ -81,7 +81,9 @@ const en: PrivacyCopy = {
     {
       title: "Deleting your data",
       paragraphs: [
-        "To delete your account and everything stored with it, open an issue in the GitHub repository or contact the maintainer there, and we'll remove it. To clear what's on your device, remove your books in the reader, clear this site's data in your browser, or uninstall the extension.",
+        "To delete your account and everything stored with it, open the account menu, choose Account settings, then Delete account. It erases your account, sessions, cards and review history from our server right away, and signs Ippo for Chrome out. It can't be undone.",
+        "If you can't sign in, email ipposupport2@gmail.com from the address on your account and we'll delete it for you.",
+        "To clear what's on your device, remove your books in the reader, clear this site's data in your browser, or uninstall the extension.",
       ],
     },
     {
@@ -101,7 +103,7 @@ const es: PrivacyCopy = {
       "Qué recogen Ippo, Ippo for Chrome y la lista de espera, qué se queda en tu dispositivo y cómo borrar tus datos.",
   },
   title: "Privacidad",
-  updated: "Última actualización: 18 de diciembre de 2026",
+  updated: "Última actualización: 19 de diciembre de 2026",
   intro:
     "Ippo es un proyecto de código abierto para leer japonés. Esta página cubre la app web, la extensión Ippo for Chrome y la lista de espera. En resumen: guardamos lo necesario para que inicies sesión, tus tarjetas y tus repasos. Tus libros, tus diccionarios y las palabras que marcas como conocidas se quedan en tu dispositivo. Sin anuncios, sin analíticas, y nunca vendemos datos.",
   sections: [
@@ -167,7 +169,9 @@ const es: PrivacyCopy = {
     {
       title: "Borrar tus datos",
       paragraphs: [
-        "Para borrar tu cuenta y todo lo que está guardado con ella, abre un issue en el repositorio de GitHub o contacta allí con el responsable, y lo eliminaremos. Para borrar lo que hay en tu dispositivo, quita tus libros en el lector, borra los datos de este sitio en tu navegador o desinstala la extensión.",
+        "Para borrar tu cuenta y todo lo que está guardado con ella, abre el menú de tu cuenta, elige Account settings y luego Delete account. Se borran al instante de nuestro servidor tu cuenta, tus sesiones, tus tarjetas y tu historial de repasos, y se cierra la sesión en Ippo for Chrome. No se puede deshacer.",
+        "Si no puedes iniciar sesión, escribe a ipposupport2@gmail.com desde el correo de tu cuenta y la borraremos por ti.",
+        "Para borrar lo que hay en tu dispositivo, quita tus libros en el lector, borra los datos de este sitio en tu navegador o desinstala la extensión.",
       ],
     },
     {
