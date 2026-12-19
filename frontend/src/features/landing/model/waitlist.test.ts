@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { WaitlistClosedError, joinWaitlist } from "./waitlist";
+import { WaitlistCaptchaError, WaitlistClosedError, joinWaitlist } from "./waitlist";
 
 const BASE = "http://api.test";
 
@@ -30,6 +30,22 @@ describe("joinWaitlist", () => {
       locale: "en",
       company: "Spam Inc",
     });
+  });
+
+  it("sends the captcha token", async () => {
+    const fetch = respond(200, { status: "joined" });
+    await joinWaitlist("ana@mail.com", "en", { captchaToken: "token", baseUrl: BASE, fetch });
+    expect(JSON.parse(String(fetch.mock.calls[0][1]?.body))).toEqual({
+      email: "ana@mail.com",
+      locale: "en",
+      captchaToken: "token",
+    });
+  });
+
+  it("rejects with WaitlistCaptchaError when the captcha fails", async () => {
+    await expect(
+      joinWaitlist("ana@mail.com", "en", { baseUrl: BASE, fetch: respond(403, { error: "captcha" }) }),
+    ).rejects.toBeInstanceOf(WaitlistCaptchaError);
   });
 
   it("rejects with WaitlistClosedError while the waitlist is closed", async () => {

@@ -98,7 +98,12 @@ sign-out menu, when signed in. Everything lives in
 # frontend/.env.local (optional; these are the defaults)
 NEXT_PUBLIC_API_URL=http://localhost:3001
 NEXT_PUBLIC_EXTENSION_ID=ibeglecogkkpkmmgjmaoomcmajkoedgd
+NEXT_PUBLIC_TURNSTILE_SITE_KEY=1x00000000000000000000AA
 ```
+
+`NEXT_PUBLIC_TURNSTILE_SITE_KEY` is the waitlist form's Cloudflare Turnstile
+site key. The default is Cloudflare's always-passing test key, which pairs with
+the API's test secret; production needs a real widget for the site's domain.
 
 After sign-in the web app hands the session token to Ippo for Chrome with
 `chrome.runtime.sendMessage(NEXT_PUBLIC_EXTENSION_ID, …)`, and tells it to

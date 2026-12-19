@@ -213,6 +213,7 @@ variable, naming each one that failed:
 | `EXTENSION_ORIGIN` | `chrome-extension://ibeglecogkkpkmmgjmaoomcmajkoedgd`, the extension's fixed id |
 | `TUTOR_URL`, `TUTOR_SECRET` | Optional. The FastAPI tutor's URL and the shared secret (32+ characters) it expects; without them `POST /api/tutor` answers 503 |
 | `WAITLIST_OPEN` | Optional. `true` makes `POST /api/waitlist` store sign-ups; anything else, or unset, keeps the waitlist closed |
+| `TURNSTILE_SECRET_KEY` | Required while `WAITLIST_OPEN=true`. The secret of the [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) widget the landing's form renders; the API checks each sign-up's token with it before storing anything. Locally, use the test secret `1x0000000000000000000000000000000AA`, which accepts every token |
 
 **Accounts.** [Better Auth](https://better-auth.com) runs inside the API with the Google provider
 and the `bearer` plugin. The web app keeps the session as a cookie; after sign-in it hands the

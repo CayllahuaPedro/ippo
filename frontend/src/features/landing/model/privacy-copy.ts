@@ -15,7 +15,7 @@ const en: PrivacyCopy = {
       "What Ippo, Ippo for Chrome and the waitlist collect, what stays on your device, and how to delete your data.",
   },
   title: "Privacy",
-  updated: "Last updated: December 16, 2026",
+  updated: "Last updated: December 18, 2026",
   intro:
     "Ippo is an open-source project for reading Japanese. This page covers the web app, the Ippo for Chrome extension and the waitlist. The short version: we keep what you need to sign in, your cards and your reviews. Your books, your dictionaries and the words you mark as known stay on your device. No ads, no analytics, and we never sell data.",
   sections: [
@@ -64,7 +64,7 @@ const en: PrivacyCopy = {
     {
       title: "The waitlist",
       paragraphs: [
-        "If you join the waitlist, we keep your email address, your language and the date you joined, only to send you one email when Ippo opens. While the waitlist is closed, the form stores nothing. To stop spam, we count sign-up attempts per IP address. We store only a keyed hash of the address, never the address itself, and delete it within a day.",
+        "If you join the waitlist, we keep your email address, your language and the date you joined, only to send you one email when Ippo opens. While the waitlist is closed, the form stores nothing. To stop spam, we count sign-up attempts per IP address. We store only a keyed hash of the address, never the address itself, and delete it within a day. The form also runs Cloudflare Turnstile, which checks that a person is signing up: it sees your IP address and some signals from your browser, and it sets no tracking cookies.",
       ],
     },
     {
@@ -75,6 +75,7 @@ const en: PrivacyCopy = {
         "Neon hosts the database where accounts, cards and reviews live.",
         "Google handles sign-in.",
         "Anthropic writes the tutor's answers.",
+        "Cloudflare checks that waitlist sign-ups come from people.",
       ],
     },
     {
@@ -100,7 +101,7 @@ const es: PrivacyCopy = {
       "Qué recogen Ippo, Ippo for Chrome y la lista de espera, qué se queda en tu dispositivo y cómo borrar tus datos.",
   },
   title: "Privacidad",
-  updated: "Última actualización: 16 de diciembre de 2026",
+  updated: "Última actualización: 18 de diciembre de 2026",
   intro:
     "Ippo es un proyecto de código abierto para leer japonés. Esta página cubre la app web, la extensión Ippo for Chrome y la lista de espera. En resumen: guardamos lo necesario para que inicies sesión, tus tarjetas y tus repasos. Tus libros, tus diccionarios y las palabras que marcas como conocidas se quedan en tu dispositivo. Sin anuncios, sin analíticas, y nunca vendemos datos.",
   sections: [
@@ -149,7 +150,7 @@ const es: PrivacyCopy = {
     {
       title: "La lista de espera",
       paragraphs: [
-        "Si te unes a la lista de espera, guardamos tu correo, tu idioma y la fecha en que te uniste, solo para enviarte un correo cuando Ippo abra. Mientras la lista está cerrada, el formulario no guarda nada. Para frenar el spam, contamos los intentos de registro por dirección IP. Solo guardamos un hash con clave de la dirección, nunca la dirección en sí, y lo borramos en menos de un día.",
+        "Si te unes a la lista de espera, guardamos tu correo, tu idioma y la fecha en que te uniste, solo para enviarte un correo cuando Ippo abra. Mientras la lista está cerrada, el formulario no guarda nada. Para frenar el spam, contamos los intentos de registro por dirección IP. Solo guardamos un hash con clave de la dirección, nunca la dirección en sí, y lo borramos en menos de un día. El formulario también usa Cloudflare Turnstile, que comprueba que quien se registra es una persona: ve tu dirección IP y algunas señales de tu navegador, y no pone cookies de seguimiento.",
       ],
     },
     {
@@ -160,6 +161,7 @@ const es: PrivacyCopy = {
         "Neon aloja la base de datos donde viven las cuentas, las tarjetas y los repasos.",
         "Google se encarga del inicio de sesión.",
         "Anthropic escribe las respuestas del tutor.",
+        "Cloudflare comprueba que los registros en la lista de espera vienen de personas.",
       ],
     },
     {

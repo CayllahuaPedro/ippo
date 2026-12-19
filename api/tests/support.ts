@@ -4,8 +4,10 @@ import type { Database } from "../src/db/client";
 import { createTestDb } from "../src/db/test-db";
 import * as schema from "../src/db/schema";
 import type { TutorUpstream } from "../src/routes/tutor";
+import type { VerifyCaptcha } from "../src/captcha";
 const WEB_ORIGIN = "http://localhost:3000";
 const EXTENSION_ORIGIN = "chrome-extension://abcdefghijklmnop";
+export const PASSING_CAPTCHA = "passing-captcha-token";
 
 export const authAs = (user: { token: string }) => ({
   authorization: `Bearer ${user.token}`,
@@ -15,12 +17,14 @@ export async function createTestEnvironment({
   checkDatabase = async () => true,
   now = () => new Date(),
   waitlistOpen = false,
+  verifyCaptcha = async (token) => token === PASSING_CAPTCHA,
   tutor,
   database,
 }: {
   checkDatabase?: () => Promise<boolean>;
   now?: () => Date;
   waitlistOpen?: boolean;
+  verifyCaptcha?: VerifyCaptcha;
   tutor?: TutorUpstream;
   database?: Database;
 } = {}) {
@@ -43,6 +47,7 @@ export async function createTestEnvironment({
       waitlistOpen,
       webOrigin: WEB_ORIGIN,
       ipHashSecret: "test-ip-hash-secret",
+      verifyCaptcha,
       tutor,
     }),
   };

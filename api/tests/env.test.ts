@@ -59,9 +59,14 @@ describe("parseEnv", () => {
   });
 
   it("opens the waitlist only for the exact string true", () => {
-    expect(parseEnv({ ...valid, WAITLIST_OPEN: "true" }).WAITLIST_OPEN).toBe(true);
+    const captcha = { TURNSTILE_SECRET_KEY: "turnstile-secret" };
+    expect(parseEnv({ ...valid, ...captcha, WAITLIST_OPEN: "true" }).WAITLIST_OPEN).toBe(true);
     for (const value of [undefined, "", "false", "1", "TRUE", "yes"]) {
       expect(parseEnv({ ...valid, WAITLIST_OPEN: value }).WAITLIST_OPEN).toBe(false);
     }
+  });
+
+  it("refuses to open the waitlist without a Turnstile secret", () => {
+    expect(() => parseEnv({ ...valid, WAITLIST_OPEN: "true" })).toThrow(/TURNSTILE_SECRET_KEY/);
   });
 });
