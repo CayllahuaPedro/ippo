@@ -65,6 +65,14 @@ export function AccountMenu() {
           </div>
         </div>
         <div className="border-t border-hairline p-2">
+          <Link
+            href="/sign-in"
+            onClick={() => setOpen(false)}
+            className="flex w-full items-center gap-3 rounded-[var(--radius-control)] px-3 py-2 text-[15px] text-muted no-underline transition-colors hover:bg-wash hover:text-ink"
+          >
+            <IconUser className="size-5 flex-none" />
+            Account settings
+          </Link>
           <button
             type="button"
             onClick={handleSignOut}

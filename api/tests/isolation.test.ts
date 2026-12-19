@@ -36,6 +36,24 @@ describe("isolation between users", () => {
     expect((await app.request("/api/me", { headers: authAs(bob) })).status).toBe(200);
   });
 
+  it("deleting an account removes only the caller's user and data", async () => {
+    const { app, db } = await createTestEnvironment();
+    const alice = await createUserWithSession(db, "Alice");
+    const bob = await createUserWithSession(db, "Bob");
+    await app.request("/api/cards", mine(minedWord(), authAs(bob)));
+
+    const res = await app.request(
+      "/api/auth/delete-user",
+      mine({}, { ...authAs(alice), origin: "http://localhost:3000" }),
+    );
+
+    expect(res.status).toBe(200);
+    expect((await app.request("/api/me", { headers: authAs(alice) })).status).toBe(401);
+    expect((await app.request("/api/me", { headers: authAs(bob) })).status).toBe(200);
+    const bobsCards = await (await app.request("/api/cards", { headers: authAs(bob) })).json();
+    expect(bobsCards.cards).toHaveLength(1);
+  });
+
   it("rejects an expired session", async () => {
     const { app, db } = await createTestEnvironment();
     await db.insert(schema.user).values({ id: "old", name: "Old", email: "old@example.com" });

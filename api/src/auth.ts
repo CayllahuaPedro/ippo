@@ -22,6 +22,8 @@ const createAuth = (
     trustedOrigins: [config.webOrigin, config.extensionOrigin],
     socialProviders: { google: config.google },
     plugins: [bearer()],
+    // Without a password, Better Auth only deletes from a session younger than session.freshAge (one day).
+    user: { deleteUser: { enabled: true } },
     rateLimit: {
       enabled: true,
       // Shared across serverless instances; memory would reset per instance and cold start.

@@ -7,6 +7,7 @@ import { useGoogleSignIn } from "../hooks/use-google-sign-in";
 import { signInErrorMessage } from "../model/sign-in-error";
 import type { Account } from "../types";
 import { Avatar } from "./avatar";
+import { DeleteAccount } from "./delete-account";
 import { GoogleMark } from "./google-mark";
 
 const UNREACHABLE = "Couldn't reach the Ippo server. Check that the API is running, then try again.";
@@ -124,6 +125,10 @@ function SignedIn({
           <IconSignOut className="size-5 flex-none" />
           {signingOut ? "Signing out…" : "Sign out"}
         </button>
+      </div>
+
+      <div className="mt-8 border-t border-hairline pt-6">
+        <DeleteAccount signOut={signOut} />
       </div>
     </>
   );

@@ -63,4 +63,13 @@ describe("SignInPanel", () => {
     expect(signOut).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("button", { name: "Continue with Google" })).toBeNull();
   });
+
+  it("offers to delete the account only when signed in", () => {
+    render(<SignInPanel />);
+    expect(screen.queryByRole("button", { name: "Delete account" })).toBeNull();
+
+    account("signed-in");
+    render(<SignInPanel />);
+    expect(screen.getByRole("button", { name: "Delete account" })).toBeTruthy();
+  });
 });
