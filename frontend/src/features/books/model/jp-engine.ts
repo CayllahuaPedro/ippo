@@ -9,6 +9,7 @@ import type {
   ResolveItemsResult,
 } from "ippo-extension/core/messages";
 import type { NameRow } from "ippo-extension/core/names";
+import type { BookNames } from "ippo-extension/core/properNames";
 import type { DictEntry, PitchMap, PosTagMap } from "ippo-extension/core/types";
 import type { WordQuery } from "@/features/reader";
 import { jpAssetUrl } from "./jp-assets";
@@ -17,7 +18,8 @@ import { createChannel } from "./progress-channel";
 import type { EngineProgress } from "./reader-loader";
 
 export type JpEngine = {
-  analyze(text: string): Promise<RenderToken[]>;
+  /** `names` are the book's ruby readings, tried before JMnedict. */
+  analyze(text: string, names?: BookNames): Promise<RenderToken[]>;
   lookup(word: WordQuery): Promise<LookupResult>;
 };
 
@@ -99,7 +101,7 @@ async function buildEngine(): Promise<JpEngine> {
   engineProgress.set({ stage: "ready", installed });
 
   return {
-    analyze: (text) =>
+    analyze: (text, names) =>
       analyzeText(text, {
         tokenize: tokenizer.tokenize,
         baseReadings: tokenizer.baseReadings,
@@ -108,7 +110,7 @@ async function buildEngine(): Promise<JpEngine> {
         findExpressions: async (forms) =>
           ((await send({ type: "find-expressions", forms })) as FindExpressionsResult).found,
         findNames: async (candidates) =>
-          ((await send({ type: "find-names", candidates })) as FindNamesResult).found,
+          ((await send({ type: "find-names", candidates, bookNames: names })) as FindNamesResult).found,
         annotate: async (tokens) => (await send({ type: "annotate", tokens })) as AnnotateResult,
         resolveItems: async (tokens) =>
           ((await send({ type: "resolve-items", tokens })) as ResolveItemsResult).items,

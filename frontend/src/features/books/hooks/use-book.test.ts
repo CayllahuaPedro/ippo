@@ -10,6 +10,7 @@ const parsed: ParsedBook = {
   author: null,
   format: "txt",
   cover: null,
+  names: {},
   chapters: [
     { title: "一", paragraphs: ["ああ", "いい"] },
     { title: "二", paragraphs: ["うう", "ええ"] },

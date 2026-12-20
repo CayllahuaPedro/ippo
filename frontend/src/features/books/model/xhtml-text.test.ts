@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractParagraphs } from "./xhtml-text";
+import { extractParagraphs, extractRubyReadings } from "./xhtml-text";
 
 const parse = (body: string) =>
   new DOMParser().parseFromString(
@@ -46,5 +46,31 @@ describe("extractParagraphs", () => {
   it("ignores scripts and styles", () => {
     const doc = parse("<style>p{}</style><p>本文</p><script>x()</script>");
     expect(extractParagraphs(doc)).toEqual(["本文"]);
+  });
+});
+
+describe("extractRubyReadings", () => {
+  it("pairs each ruby base with its reading in hiragana", () => {
+    const doc = parse(
+      "<p><ruby>斧乃木<rp>(</rp><rt>おののぎ</rt><rp>)</rp></ruby><ruby>余接<rt>ヨツギ</rt></ruby>は言った。</p>",
+    );
+    expect(extractRubyReadings(doc)).toEqual({ 斧乃木: "おののぎ", 余接: "よつぎ" });
+  });
+
+  it("joins rb and rt pairs inside one ruby element", () => {
+    const doc = parse("<p><ruby><rb>余</rb><rt>よ</rt><rb>接</rb><rt>つぎ</rt></ruby></p>");
+    expect(extractRubyReadings(doc)).toEqual({ 余接: "よつぎ" });
+  });
+
+  it("keeps the first reading of a base", () => {
+    const doc = parse("<p><ruby>余接<rt>よつぎ</rt></ruby></p><p><ruby>余接<rt>よせつ</rt></ruby></p>");
+    expect(extractRubyReadings(doc)).toEqual({ 余接: "よつぎ" });
+  });
+
+  it("skips bases without kanji and readings that are not kana", () => {
+    const doc = parse(
+      "<p><ruby>ねこ<rt>ネコ</rt></ruby><ruby>彼女<rt>ヒロイン</rt></ruby><ruby>本気<rt>マジ</rt></ruby><ruby>漢字<rt>kanji</rt></ruby><ruby>空<rt></rt></ruby></p>",
+    );
+    expect(extractRubyReadings(doc)).toEqual({ 彼女: "ひろいん", 本気: "まじ" });
   });
 });

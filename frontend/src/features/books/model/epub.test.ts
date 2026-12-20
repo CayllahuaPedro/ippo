@@ -86,6 +86,15 @@ describe("parseEpub", () => {
     expect(book.chapters.map((c) => c.title)).toEqual(["第一部", "Chapter 2"]);
   });
 
+  it("collects the ruby readings of every chapter as the book's names", async () => {
+    const files = {
+      ...defaultFiles,
+      "OEBPS/text/ch2.xhtml": xhtml("<p><ruby>斧乃木<rt>おののぎ</rt></ruby><ruby>余接<rt>よつぎ</rt></ruby>は言った。</p>"),
+    };
+    const book = await parseEpub(await buildEpub({ files }));
+    expect(book.names).toEqual({ 先生: "せんせい", 斧乃木: "おののぎ", 余接: "よつぎ" });
+  });
+
   it("extracts the cover image", async () => {
     const book = await parseEpub(await buildEpub());
     expect(book.cover?.type).toBe("image/jpeg");

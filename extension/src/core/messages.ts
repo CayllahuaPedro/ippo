@@ -1,5 +1,5 @@
 import type { ItemQuery, ItemRef } from './item';
-import type { NameCandidate } from './properNames';
+import type { BookNames, NameCandidate } from './properNames';
 import type { DictEntry, NameEntry, PosTagMap } from './types';
 
 export interface TokenQuery {
@@ -13,7 +13,7 @@ export type Msg =
   | { type: 'annotate'; tokens: TokenQuery[] }
   | { type: 'find-compounds'; forms: string[] }
   | { type: 'find-expressions'; forms: string[] }
-  | { type: 'find-names'; candidates: NameCandidate[] }
+  | { type: 'find-names'; candidates: NameCandidate[]; bookNames?: BookNames }
   | { type: 'resolve-items'; tokens: ItemQuery[] }
   | ({ type: 'lookup' } & TokenQuery & { parts?: TokenQuery[] })
   | { type: 'parse-page' }

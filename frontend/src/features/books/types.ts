@@ -1,3 +1,5 @@
+import type { BookNames } from "ippo-extension/core/properNames";
+
 export type BookFormat = "epub" | "txt";
 
 export type ParsedChapter = {
@@ -10,6 +12,8 @@ export type ParsedBook = {
   author: string | null;
   format: BookFormat;
   cover: Blob | null;
+  /** Readings the book gives in ruby, to read character names no dictionary has. */
+  names: BookNames;
   chapters: ParsedChapter[];
 };
 
@@ -37,6 +41,8 @@ export type Book = {
   position: ReadingPosition;
   /** Share of the book's characters read, 0 to 1. */
   progress: number;
+  /** Absent on books imported before names were collected. */
+  names?: BookNames;
 };
 
 export type StoredChapter = ParsedChapter & {

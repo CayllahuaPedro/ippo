@@ -93,6 +93,7 @@ export async function openLibrary({
         lastOpenedAt: null,
         position: { chapter: 0, paragraph: 0 },
         progress: 0,
+        names: parsed.names,
       };
       const tx = db.transaction([BOOKS, CHAPTERS, FILES], "readwrite");
       tx.objectStore(BOOKS).put(book);

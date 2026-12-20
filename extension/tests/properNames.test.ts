@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { mergeNames, nameCandidates } from '../src/core/properNames';
+import { bookNameReading, mergeNames, nameCandidates } from '../src/core/properNames';
 import type { JpToken } from '../src/core/tokenizer';
 
 const tk = (surface: string, posDetail: string, reading?: string, pos = '名詞'): JpToken => ({
@@ -50,5 +50,27 @@ describe('mergeNames', () => {
 
   it('leaves the tokens alone when no name is found', () => {
     expect(mergeNames(ononoki, {})).toEqual(ononoki);
+  });
+});
+
+describe('bookNameReading', () => {
+  const book = { 斧乃木: 'おののぎ', 余接: 'よつぎ', 余: 'あまり' };
+
+  it('reads a form that is one ruby base', () => {
+    expect(bookNameReading('余接', book)).toBe('よつぎ');
+  });
+
+  it('reads a form made of adjacent ruby bases', () => {
+    expect(bookNameReading('斧乃木余接', book)).toBe('おののぎよつぎ');
+  });
+
+  it('prefers the longest base at each step', () => {
+    expect(bookNameReading('余接余接', book)).toBe('よつぎよつぎ');
+  });
+
+  it('returns undefined when part of the form has no ruby', () => {
+    expect(bookNameReading('斧乃木さん', book)).toBeUndefined();
+    expect(bookNameReading('乃木', book)).toBeUndefined();
+    expect(bookNameReading('余接', {})).toBeUndefined();
   });
 });
