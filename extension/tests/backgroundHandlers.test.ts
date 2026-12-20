@@ -306,6 +306,36 @@ describe('proper names', () => {
     expect(oldest).toEqual({ found: { 羽川: 'はねかわ' } });
   });
 
+  it('reads names from the book before JMnedict, even before JMnedict is imported', async () => {
+    const db = await importedDb('names-book');
+    const bookNames = { 斧乃木: 'おののぎ', 余接: 'よつぎ' };
+    const find = () =>
+      handleBackgroundMessage(
+        db,
+        { type: 'find-names', candidates: [{ form: '斧乃木余接' }, { form: '斧乃木' }, { form: '羽川' }], bookNames },
+        loadAssets,
+        loadPosTags,
+      );
+    expect(await find()).toEqual({ found: { 斧乃木余接: 'おののぎよつぎ', 斧乃木: 'おののぎ' } });
+    await importNames(db, names);
+    expect(await find()).toEqual({ found: { 斧乃木余接: 'おののぎよつぎ', 斧乃木: 'おののぎ', 羽川: 'はねかわ' } });
+  });
+
+  it('drops a book reading JMdict already has for that form, but not another reading', async () => {
+    const db = await importedDb('names-book-jmdict');
+    const res = await handleBackgroundMessage(
+      db,
+      {
+        type: 'find-names',
+        candidates: [{ form: '食肉' }, { form: '目' }],
+        bookNames: { 食肉: 'しょくにく', 目: 'まなこ' },
+      },
+      loadAssets,
+      loadPosTags,
+    );
+    expect(res).toEqual({ found: { 目: 'まなこ' } });
+  });
+
   it('looks up a name only when JMdict has no entry', async () => {
     const db = await importedDb('names-lookup');
     await importNames(db, names);

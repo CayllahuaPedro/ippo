@@ -51,6 +51,30 @@ export function nameCandidates(tokens: JpToken[]): NameCandidate[] {
   return [...seen.values()];
 }
 
+/** A book's ruby: base text → its reading in hiragana. */
+export type BookNames = Record<string, string>;
+
+/**
+ * Reads `form` as one ruby base of the book or a run of adjacent ones, since a
+ * book usually puts surname and given name in separate <ruby> (斧乃木 + 余接).
+ * Longer bases are tried first at each position.
+ */
+export function bookNameReading(form: string, names: BookNames): string | undefined {
+  const bases = Object.keys(names)
+    .filter((base) => base && form.includes(base))
+    .toSorted((a, b) => b.length - a.length);
+  const readFrom = (start: number): string | undefined => {
+    if (start === form.length) return '';
+    for (const base of bases) {
+      if (!form.startsWith(base, start)) continue;
+      const rest = readFrom(start + base.length);
+      if (rest !== undefined) return names[base] + rest;
+    }
+    return undefined;
+  };
+  return form ? readFrom(0) : undefined;
+}
+
 /** Joins each run `found` names into one proper-noun token read as the name dictionary reads it. */
 export function mergeNames(tokens: JpToken[], found: Record<string, string>): JpToken[] {
   const result: JpToken[] = [];

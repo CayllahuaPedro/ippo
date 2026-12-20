@@ -11,7 +11,7 @@ import type {
   ResolveItemsResult,
   TokenQuery,
 } from './messages';
-import type { NameCandidate } from './properNames';
+import { bookNameReading, type BookNames, type NameCandidate } from './properNames';
 import type { DictEntry, NameEntry, PitchMap, PosTagMap } from './types';
 
 type AssetLoader = () => Promise<{ entries: DictEntry[]; pitch: PitchMap }>;
@@ -37,15 +37,22 @@ function startNamesImport(db: IDBDatabase, loadNames: NameLoader): void {
 
 const sameReading = (a: string, b: string) => katakanaToHiragana(a) === katakanaToHiragana(b);
 
-async function findNames(
+async function bookNamesFound(
   db: IDBDatabase,
   candidates: NameCandidate[],
-  loadNames?: NameLoader,
-): Promise<FindCompoundsResult> {
-  if (!(await isNamesImported(db))) {
-    if (loadNames) startNamesImport(db, loadNames);
-    return { found: {} };
+  bookNames: BookNames,
+): Promise<Record<string, string>> {
+  const found: Record<string, string> = {};
+  for (const { form } of candidates) {
+    const reading = bookNameReading(form, bookNames);
+    if (!reading) continue;
+    const entries = await lookupEntries(db, form);
+    if (!entries.some((e) => e.kana.some((k) => sameReading(k, reading)))) found[form] = reading;
   }
+  return found;
+}
+
+async function jmnedictFound(db: IDBDatabase, candidates: NameCandidate[]): Promise<Record<string, string>> {
   const found: Record<string, string> = {};
   for (const { form, reading } of candidates) {
     if ((await lookupEntries(db, form)).length > 0) continue;
@@ -54,7 +61,23 @@ async function findNames(
     const chosen = (reading && kana.find((k) => sameReading(k, reading))) ?? kana[0];
     if (chosen) found[form] = chosen;
   }
-  return { found };
+  return found;
+}
+
+/** The book's own ruby answers first; JMnedict covers the rest once it is imported. */
+async function findNames(
+  db: IDBDatabase,
+  candidates: NameCandidate[],
+  bookNames: BookNames = {},
+  loadNames?: NameLoader,
+): Promise<FindCompoundsResult> {
+  const fromBook = await bookNamesFound(db, candidates, bookNames);
+  const rest = candidates.filter(({ form }) => !Object.hasOwn(fromBook, form));
+  if (!(await isNamesImported(db))) {
+    if (loadNames) startNamesImport(db, loadNames);
+    return { found: fromBook };
+  }
+  return { found: { ...(await jmnedictFound(db, rest)), ...fromBook } };
 }
 
 async function namesFor(db: IDBDatabase, query: TokenQuery): Promise<NameEntry[]> {
@@ -130,7 +153,7 @@ export async function handleBackgroundMessage(
     case 'find-expressions':
       return findForms(db, msg.forms, isExpressionEntry);
     case 'find-names':
-      return findNames(db, msg.candidates, loadNames);
+      return findNames(db, msg.candidates, msg.bookNames, loadNames);
     case 'lookup': {
       const entries = await lookupByBasicFormOrSurface(db, msg);
       const accentPos = await getAccent(
