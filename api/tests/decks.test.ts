@@ -58,6 +58,17 @@ async function setup() {
 }
 
 describe("GET /decks", () => {
+  it("leaves a deleted card out of every count", async () => {
+    const { app, alice, mine, decks } = await setup();
+    await mine(video("jmdict:1", "猫"));
+    const gone = await mine(video("jmdict:2", "犬"));
+
+    await app.request(`/api/cards/${gone.id}`, { method: "DELETE", headers: authAs(alice) });
+
+    const [deck] = await decks();
+    expect(deck).toMatchObject({ counts: { new: 1, learning: 0, due: 0 }, total: 1 });
+  });
+
   it("rejects a request without a session", async () => {
     const { app } = await createTestEnvironment();
     expect((await app.request("/api/decks")).status).toBe(401);

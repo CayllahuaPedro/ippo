@@ -1,4 +1,6 @@
 import { describe, expect, it } from "bun:test";
+import { eq } from "drizzle-orm";
+import * as schema from "../src/db/schema";
 import { authAs, createTestEnvironment, createUserWithSession, minedWord } from "./support";
 
 const post = (body: unknown, headers: Record<string, string>) => ({
@@ -135,5 +137,86 @@ describe("GET /cards/due", () => {
     const { cards } = await (await app.request("/api/cards/due", { headers: authAs(alice) })).json();
 
     expect(cards.map((c: { state: string }) => c.state)).toEqual(["learning"]);
+  });
+});
+
+describe("PATCH and DELETE /api/cards/:id", () => {
+  const send = (method: string, body: unknown, headers: Record<string, string>) => ({
+    method,
+    headers: { ...headers, "content-type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+
+  async function oneCard() {
+    let clock = new Date("2026-12-14T10:00:00Z");
+    const env = await createTestEnvironment({ now: () => clock });
+    const alice = await createUserWithSession(env.db);
+    const { card } = await (await env.app.request("/api/cards", post(minedWord(), authAs(alice)))).json();
+    const advance = (ms: number) => (clock = new Date(clock.getTime() + ms));
+    const patch = (body: unknown, user = alice) => env.app.request(`/api/cards/${card.id}`, send("PATCH", body, authAs(user)));
+    const remove = (user = alice) => env.app.request(`/api/cards/${card.id}`, send("DELETE", undefined, authAs(user)));
+    const stored = async () => (await env.db.select().from(schema.card).where(eq(schema.card.id, card.id)))[0]!;
+    return { ...env, alice, card, advance, patch, remove, stored };
+  }
+
+  it("edits reading, meaning and sentence", async () => {
+    const { patch, stored, advance } = await oneCard();
+    const before = await stored();
+    advance(60_000);
+
+    const res = await patch({ reading: " ネコ ", gloss: "feline", sentence: "猫がいる" });
+
+    expect(res.status).toBe(200);
+    expect((await res.json()).card).toMatchObject({ reading: "ネコ", gloss: "feline", sentence: "猫がいる", flag: 0 });
+    expect((await stored()).updatedAt.getTime()).toBeGreaterThan(before.updatedAt.getTime());
+  });
+
+  it("sets and clears a flag", async () => {
+    const { patch } = await oneCard();
+
+    expect((await (await patch({ flag: 4 })).json()).card.flag).toBe(4);
+    expect((await (await patch({ flag: 0 })).json()).card.flag).toBe(0);
+    expect((await patch({ flag: 8 })).status).toBe(400);
+  });
+
+  it("rejects an empty patch", async () => {
+    const { patch } = await oneCard();
+    expect((await patch({})).status).toBe(400);
+  });
+
+  it("does not touch another user's card", async () => {
+    const { db, patch, remove, stored } = await oneCard();
+    const bob = await createUserWithSession(db, "Bob");
+
+    expect((await patch({ gloss: "dog" }, bob)).status).toBe(404);
+    expect((await remove(bob)).status).toBe(404);
+    expect(await stored()).toMatchObject({ gloss: "cat", deletedAt: null });
+  });
+
+  it("deletes a card out of the due list", async () => {
+    const { app, alice, remove } = await oneCard();
+
+    expect((await remove()).status).toBe(204);
+    const due = await (await app.request("/api/cards/due", { headers: authAs(alice) })).json();
+    expect(due.cards).toEqual([]);
+    expect((await remove()).status).toBe(404);
+  });
+
+  it("revives a deleted card when the word is mined again", async () => {
+    const { app, db, alice, card, remove, patch, stored, advance } = await oneCard();
+    await patch({ flag: 2 });
+    await app.request("/api/reviews", post({ cardId: card.id, rating: 3 }, authAs(alice)));
+    await remove();
+    advance(86_400_000);
+
+    const res = await app.request("/api/cards", post(minedWord({ gloss: "kitty" }), authAs(alice)));
+
+    expect(res.status).toBe(201);
+    expect((await res.json()).card).toMatchObject({ id: card.id, itemId: card.itemId, gloss: "kitty", flag: 0 });
+    expect((await stored()).deletedAt).toBeNull();
+    const [schedule] = await db.select().from(schema.cardSchedule).where(eq(schema.cardSchedule.cardId, card.id));
+    expect(schedule!.due.toISOString()).toBe("2026-12-15T10:00:00.000Z");
+    const due = await (await app.request("/api/cards/due", { headers: authAs(alice) })).json();
+    expect(due.cards.map((c: { id: string; state: string }) => [c.id, c.state])).toEqual([[card.id, "new"]]);
   });
 });
