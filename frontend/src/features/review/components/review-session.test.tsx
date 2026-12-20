@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { DeckClient, DeckOptions, DueCards, ReviewClient } from "../types";
 import { ReviewSession } from "./review-session";
 
@@ -18,6 +18,7 @@ const neko = {
   },
   due: "2026-12-14T10:00:00.000Z",
   state: "new" as const,
+  flag: 0 as const,
   intervals: {
     "1": "2026-12-14T10:01:00.000Z",
     "2": "2026-12-14T10:06:00.000Z",
@@ -26,11 +27,14 @@ const neko = {
   },
 };
 
-function client(...answers: (DueCards | "signed-out" | "missing")[]): ReviewClient & { review: ReturnType<typeof vi.fn> } {
+function client(...answers: (DueCards | "signed-out" | "missing")[]) {
   return {
     due: vi.fn(async () => (answers.length > 1 ? answers.shift()! : answers[0]!)),
-    review: vi.fn(async () => {}),
-  };
+    review: vi.fn(async () => ({ reviewId: "r1" })),
+    undo: vi.fn(async (): Promise<"ok" | "not-undoable"> => "ok"),
+    edit: vi.fn(async () => {}),
+    remove: vi.fn(async () => {}),
+  } satisfies ReviewClient;
 }
 
 const deckClient = (options: DeckOptions): DeckClient => ({
@@ -172,5 +176,110 @@ describe("ReviewSession", () => {
     );
     expect(await screen.findByRole("heading", { name: /deck isn.t here/i })).toBeTruthy();
     expect(screen.getByRole("link", { name: /back to decks/i }).getAttribute("href")).toBe("/review");
+  });
+});
+
+describe("ReviewSession card actions", () => {
+  beforeAll(() => {
+    HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+      this.setAttribute("open", "");
+    };
+    HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+      this.removeAttribute("open");
+    };
+  });
+
+  const other = { ...neko, id: "c2", word: "犬" };
+
+  // jsdom has no Popover API, so the opened menu's items stay hidden to the accessibility tree.
+  const menuItem = async (name: string) => {
+    await userEvent.click(screen.getByRole("button", { name: "Card actions" }));
+    return screen.getByRole("button", { name, hidden: true });
+  };
+
+  it("edits the card from the E key and shows the change", async () => {
+    const api = client({ cards: [neko, other], nextDueAt: null });
+    render(<ReviewSession client={api} />);
+    await screen.findByRole("heading", { name: "猫" });
+
+    await userEvent.keyboard("e");
+    const editor = await screen.findByRole("dialog", { name: "Edit card" });
+    await userEvent.type(within(editor).getByLabelText("Meaning"), ", kitty");
+    await userEvent.keyboard("3");
+    await userEvent.click(within(editor).getByRole("button", { name: "Save" }));
+
+    expect(api.edit).toHaveBeenCalledWith("c1", { gloss: "cat, feline, kitty3" });
+    expect(api.review).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await userEvent.keyboard(" ");
+    expect(screen.getByText("cat, feline, kitty3")).toBeTruthy();
+  });
+
+  it("asks inside the page before deleting, then moves on", async () => {
+    const api = client({ cards: [neko, other], nextDueAt: null });
+    render(<ReviewSession client={api} />);
+    await screen.findByRole("heading", { name: "猫" });
+
+    await userEvent.click(await menuItem("Delete card"));
+    const confirm = await screen.findByRole("dialog", { name: "Delete this card?" });
+    expect(api.remove).not.toHaveBeenCalled();
+    await userEvent.click(within(confirm).getByRole("button", { name: "Delete" }));
+
+    expect(api.remove).toHaveBeenCalledWith("c1");
+    expect(await screen.findByRole("heading", { name: "犬" })).toBeTruthy();
+  });
+
+  it("keeps the card when the deletion is cancelled", async () => {
+    const api = client({ cards: [neko, other], nextDueAt: null });
+    render(<ReviewSession client={api} />);
+    await screen.findByRole("heading", { name: "猫" });
+
+    await userEvent.keyboard("{Control>}{Delete}{/Control}");
+    const confirm = await screen.findByRole("dialog", { name: "Delete this card?" });
+    await userEvent.click(within(confirm).getByRole("button", { name: "Cancel" }));
+
+    expect(api.remove).not.toHaveBeenCalled();
+    expect(screen.getByRole("heading", { name: "猫" })).toBeTruthy();
+  });
+
+  it("toggles a flag with Ctrl+3 and names it for screen readers", async () => {
+    const api = client({ cards: [neko], nextDueAt: null });
+    render(<ReviewSession client={api} />);
+    await screen.findByRole("heading", { name: "猫" });
+
+    await userEvent.keyboard("{Control>}3{/Control}");
+    expect(api.edit).toHaveBeenLastCalledWith("c1", { flag: 3 });
+    expect(await screen.findByText("Green flag")).toBeTruthy();
+
+    await userEvent.keyboard("{Control>}3{/Control}");
+    expect(api.edit).toHaveBeenLastCalledWith("c1", { flag: 0 });
+    await waitFor(() => expect(screen.queryByText("Green flag")).toBeNull());
+  });
+
+  it("flags from the card menu", async () => {
+    const api = client({ cards: [neko], nextDueAt: null });
+    render(<ReviewSession client={api} />);
+    await screen.findByRole("heading", { name: "猫" });
+
+    await userEvent.click(await menuItem("Purple flag"));
+
+    expect(api.edit).toHaveBeenCalledWith("c1", { flag: 7 });
+  });
+
+  it("offers undo once a card is rated, from the keyboard too", async () => {
+    const api = client({ cards: [neko, other], nextDueAt: null });
+    render(<ReviewSession client={api} />);
+    await screen.findByRole("heading", { name: "猫" });
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+
+    await userEvent.keyboard(" ");
+    await userEvent.keyboard("3");
+    await screen.findByRole("heading", { name: "犬" });
+    expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
+    await userEvent.keyboard("{Control>}z{/Control}");
+
+    expect(api.undo).toHaveBeenCalledWith("r1");
+    expect(await screen.findByRole("heading", { name: "猫" })).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Undo" })).toBeNull());
   });
 });

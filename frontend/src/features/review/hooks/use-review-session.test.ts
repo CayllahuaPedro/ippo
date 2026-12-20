@@ -12,6 +12,7 @@ const card = (id: string, word = id, state: ReviewCard["state"] = "new"): Review
   source: { kind: "web", title: "Page", url: "https://page.test", position: null },
   due: "2026-12-14T10:00:00.000Z",
   state,
+  flag: 0,
   intervals: {
     "1": "2026-12-14T10:01:00.000Z",
     "2": "2026-12-14T10:06:00.000Z",
@@ -26,7 +27,14 @@ function fakeClient(...answers: (DueCards | "signed-out" | "missing" | Error)[])
     if (next instanceof Error) throw next;
     return next;
   });
-  return { due, review: vi.fn(async () => {}) } satisfies ReviewClient;
+  let reviews = 0;
+  return {
+    due,
+    review: vi.fn(async (cardId: string) => ({ reviewId: `r${++reviews}-${cardId}` })),
+    undo: vi.fn(async (): Promise<"ok" | "not-undoable"> => "ok"),
+    edit: vi.fn(async () => {}),
+    remove: vi.fn(async () => {}),
+  } satisfies ReviewClient;
 }
 
 const deck = (...cards: ReviewCard[]): DueCards => ({ cards, nextDueAt: null });
@@ -165,5 +173,111 @@ describe("useReviewSession for one deck", () => {
   it("reports a deck the learner does not have", async () => {
     const { result } = renderHook(() => useReviewSession(fakeClient("missing"), "nope"));
     await waitFor(() => expect(result.current.status).toBe("missing"));
+  });
+});
+
+describe("useReviewSession undo, edit and delete", () => {
+  async function reviewing(client: ReturnType<typeof fakeClient>) {
+    const hook = renderHook(() => useReviewSession(client));
+    await waitFor(() => expect(hook.result.current.status).toBe("reviewing"));
+    return hook.result;
+  }
+  const rateCurrent = async (result: Awaited<ReturnType<typeof reviewing>>) => {
+    act(() => result.current.reveal());
+    await act(() => result.current.rate(3));
+  };
+
+  it("undo puts the last rated card back at the front, unrevealed", async () => {
+    const client = fakeClient(deck(card("a"), card("b")));
+    const result = await reviewing(client);
+    expect(result.current.canUndo).toBe(false);
+
+    await rateCurrent(result);
+    expect(result.current.canUndo).toBe(true);
+    await act(() => result.current.undo());
+
+    expect(client.undo).toHaveBeenCalledWith("r1-a");
+    expect(result.current.current?.id).toBe("a");
+    expect(result.current.revealed).toBe(false);
+    expect(result.current.reviewed).toBe(0);
+    expect(result.current.remaining).toBe(2);
+  });
+
+  it("undo walks back through several ratings", async () => {
+    const client = fakeClient(deck(card("a"), card("b"), card("c")));
+    const result = await reviewing(client);
+    await rateCurrent(result);
+    await rateCurrent(result);
+
+    await act(() => result.current.undo());
+    expect(result.current.current?.id).toBe("b");
+    await act(() => result.current.undo());
+
+    expect(client.undo).toHaveBeenNthCalledWith(1, "r2-b");
+    expect(client.undo).toHaveBeenNthCalledWith(2, "r1-a");
+    expect(result.current.current?.id).toBe("a");
+    expect(result.current.canUndo).toBe(false);
+    expect(result.current.remaining).toBe(3);
+  });
+
+  it("undo brings a finished session back to reviewing without duplicating the card", async () => {
+    const client = fakeClient(deck(card("a")), deck(card("a")), { cards: [], nextDueAt: null });
+    const result = await reviewing(client);
+    await rateCurrent(result);
+    await rateCurrent(result);
+    expect(result.current.status).toBe("done");
+
+    await act(() => result.current.undo());
+
+    expect(result.current.status).toBe("reviewing");
+    expect(result.current.current?.id).toBe("a");
+    expect(result.current.remaining).toBe(1);
+  });
+
+  it("a not-undoable answer drops the stack and keeps the card", async () => {
+    const client = fakeClient(deck(card("a"), card("b")));
+    client.undo.mockResolvedValueOnce("not-undoable");
+    const result = await reviewing(client);
+    await rateCurrent(result);
+
+    await act(() => result.current.undo());
+
+    expect(result.current.canUndo).toBe(false);
+    expect(result.current.current?.id).toBe("b");
+    expect(result.current.reviewed).toBe(1);
+  });
+
+  it("edit updates the current card", async () => {
+    const client = fakeClient(deck(card("a"), card("b")));
+    const result = await reviewing(client);
+
+    await act(() => result.current.edit({ gloss: "new meaning", flag: 2 }));
+
+    expect(client.edit).toHaveBeenCalledWith("a", { gloss: "new meaning", flag: 2 });
+    expect(result.current.current).toMatchObject({ id: "a", gloss: "new meaning", flag: 2 });
+  });
+
+  it("remove skips the card without counting it", async () => {
+    const client = fakeClient(deck(card("a"), card("b")));
+    const result = await reviewing(client);
+
+    await act(() => result.current.remove());
+
+    expect(client.remove).toHaveBeenCalledWith("a");
+    expect(result.current.current?.id).toBe("b");
+    expect(result.current.reviewed).toBe(0);
+    expect(result.current.remaining).toBe(1);
+  });
+
+  it("deleting a card keeps the undo of earlier ratings", async () => {
+    const client = fakeClient(deck(card("a"), card("b"), card("c")));
+    const result = await reviewing(client);
+    await rateCurrent(result);
+    await act(() => result.current.remove());
+
+    expect(result.current.canUndo).toBe(true);
+    await act(() => result.current.undo());
+    expect(result.current.current?.id).toBe("a");
+    expect(result.current.remaining).toBe(2);
   });
 });

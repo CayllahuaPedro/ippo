@@ -1,5 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import { newCardAllowance } from "../daily-limit";
@@ -28,7 +28,16 @@ const mineSchema = z.object({
   }),
 });
 
+const editSchema = mineSchema
+  .pick({ reading: true, gloss: true, sentence: true })
+  .partial()
+  .extend({ flag: z.int().min(0).max(7).optional() })
+  .refine((edit) => Object.values(edit).some((value) => value !== undefined), "nothing to change");
+
+const cardParam = z.object({ id: z.string().min(1) });
+
 type CardRow = typeof card.$inferSelect;
+export type CardFlag = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 export const toCardView = (row: CardRow) => ({
   id: row.id,
@@ -43,6 +52,7 @@ export const toCardView = (row: CardRow) => ({
     url: row.sourceUrl,
     position: row.sourcePosition,
   },
+  flag: row.flag as CardFlag,
   createdAt: row.createdAt.toISOString(),
 });
 
@@ -121,35 +131,61 @@ export const cardRoutes = ({ auth, db, now }: RouteDeps) => {
       const body = c.req.valid("json");
       const userId = c.var.userId;
       const at = now();
-      const created = await db.transaction(async (tx) => {
+      const mined = await db.transaction(async (tx) => {
+        const fields = {
+          itemAmbiguous: body.ambiguous,
+          word: body.word,
+          reading: body.reading,
+          gloss: body.gloss,
+          sentence: body.sentence,
+          sourceKind: body.source.kind,
+          sourceTitle: body.source.title,
+          sourceUrl: body.source.url,
+          sourcePosition: body.source.position,
+        };
         const [row] = await tx
           .insert(card)
-          .values({
-            id: crypto.randomUUID(),
-            userId,
-            itemId: body.itemId,
-            itemAmbiguous: body.ambiguous,
-            word: body.word,
-            reading: body.reading,
-            gloss: body.gloss,
-            sentence: body.sentence,
-            sourceKind: body.source.kind,
-            sourceTitle: body.source.title,
-            sourceUrl: body.source.url,
-            sourcePosition: body.source.position,
-            createdAt: at,
-            updatedAt: at,
-          })
+          .values({ id: crypto.randomUUID(), userId, itemId: body.itemId, ...fields, createdAt: at, updatedAt: at })
           .onConflictDoNothing({ target: [card.userId, card.itemId] })
           .returning();
-        if (row) await tx.insert(cardSchedule).values(await newSchedule(row.id, at));
-        return row;
+        if (row) {
+          await tx.insert(cardSchedule).values(await newSchedule(row.id, at));
+          return { row, status: 201 as const };
+        }
+        const [revived] = await tx
+          .update(card)
+          .set({ ...fields, flag: 0, deletedAt: null, updatedAt: at })
+          .where(and(eq(card.userId, userId), eq(card.itemId, body.itemId), isNotNull(card.deletedAt)))
+          .returning();
+        if (revived) {
+          await tx.update(cardSchedule).set(await newSchedule(revived.id, at)).where(eq(cardSchedule.cardId, revived.id));
+          return { row: revived, status: 201 as const };
+        }
+        const [existing] = await tx
+          .select()
+          .from(card)
+          .where(and(eq(card.userId, userId), eq(card.itemId, body.itemId)));
+        return { row: existing!, status: 200 as const };
       });
-      if (created) return c.json({ card: toCardView(created) }, 201);
-      const [existing] = await db
-        .select()
-        .from(card)
-        .where(and(eq(card.userId, userId), eq(card.itemId, body.itemId)));
-      return c.json({ card: toCardView(existing!) }, 200);
+      return c.json({ card: toCardView(mined.row) }, mined.status);
+    })
+    .patch("/:id", zValidator("param", cardParam), zValidator("json", editSchema), async (c) => {
+      const [row] = await db
+        .update(card)
+        .set({ ...c.req.valid("json"), updatedAt: now() })
+        .where(and(eq(card.id, c.req.valid("param").id), ownedBy(c.var.userId)))
+        .returning();
+      if (!row) return c.json({ error: "card not found" }, 404);
+      return c.json({ card: toCardView(row) }, 200);
+    })
+    .delete("/:id", zValidator("param", cardParam), async (c) => {
+      const at = now();
+      const [row] = await db
+        .update(card)
+        .set({ deletedAt: at, updatedAt: at })
+        .where(and(eq(card.id, c.req.valid("param").id), ownedBy(c.var.userId)))
+        .returning({ id: card.id });
+      if (!row) return c.json({ error: "card not found" }, 404);
+      return c.body(null, 204);
     });
 };

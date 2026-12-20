@@ -4,6 +4,10 @@ import type { cardSchedule } from "./db/schema";
 type Scheduler = Awaited<ReturnType<typeof DefaultScheduler<"FSRS-7">>>;
 type SchedulerCard = Parameters<Scheduler["review"]>[0]["card"];
 export type ScheduleRow = typeof cardSchedule.$inferSelect;
+export type StoredSchedule = Omit<ScheduleRow, "due" | "lastReview"> & {
+  due: string;
+  lastReview: string | null;
+};
 
 const DAY_MS = 86_400_000;
 
@@ -38,6 +42,18 @@ const fromRow = (row: ScheduleRow): SchedulerCard => ({
   scheduledDays: row.scheduledDays,
   learningStep: row.learningStep,
   lastReviewAt: row.lastReview,
+});
+
+export const toStoredSchedule = (row: ScheduleRow): StoredSchedule => ({
+  ...row,
+  due: row.due.toISOString(),
+  lastReview: row.lastReview?.toISOString() ?? null,
+});
+
+export const fromStoredSchedule = (stored: StoredSchedule): ScheduleRow => ({
+  ...stored,
+  due: new Date(stored.due),
+  lastReview: stored.lastReview ? new Date(stored.lastReview) : null,
 });
 
 export async function newSchedule(cardId: string, now: Date): Promise<ScheduleRow> {

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { progressOf, queueCounts, queueOf } from "../model/queue";
 import { createReviewClient } from "../model/review-client";
-import type { DeckInfo, Rating, ReviewCard, ReviewClient, SessionStatus } from "../types";
+import type { CardEdit, DeckInfo, Rating, ReviewCard, ReviewClient, SessionStatus } from "../types";
+
+type Undoable = { reviewId: string; card: ReviewCard };
 
 const defaultClient = createReviewClient();
 const SESSION_WINDOW_MS = 20 * 60_000;
@@ -19,6 +21,7 @@ export function useReviewSession(client: ReviewClient = defaultClient, deckId?: 
   const [reviewed, setReviewed] = useState(0);
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [undoStack, setUndoStack] = useState<Undoable[]>([]);
 
   const load = useCallback(async () => {
     try {
@@ -56,8 +59,9 @@ export function useReviewSession(client: ReviewClient = defaultClient, deckId?: 
       if (!current || !revealed || saving) return;
       setSaving(true);
       try {
-        await client.review(current.id, rating);
+        const { reviewId } = await client.review(current.id, rating);
         setSaveFailed(false);
+        setUndoStack((stack) => [...stack, { reviewId, card: current }]);
         setReviewed((n) => n + 1);
         const rest = queue.slice(1);
         setQueue(rest);
@@ -73,8 +77,53 @@ export function useReviewSession(client: ReviewClient = defaultClient, deckId?: 
     [client, current, revealed, saving, queue, load],
   );
 
+  const undo = useCallback(async () => {
+    const last = undoStack.at(-1);
+    if (!last || saving) return;
+    setSaving(true);
+    try {
+      if ((await client.undo(last.reviewId)) === "not-undoable") {
+        setUndoStack([]);
+        return;
+      }
+      setSaveFailed(false);
+      setUndoStack((stack) => stack.slice(0, -1));
+      setQueue((cards) => [last.card, ...cards.filter((c) => c.id !== last.card.id)]);
+      setReviewed((n) => Math.max(0, n - 1));
+      setRevealed(false);
+      setStatus("reviewing");
+    } catch (error) {
+      console.error("[ippo] could not undo the review", error);
+      setSaveFailed(true);
+    } finally {
+      setSaving(false);
+    }
+  }, [client, undoStack, saving]);
+
+  const edit = useCallback(
+    async (changes: CardEdit) => {
+      if (!current) return;
+      await client.edit(current.id, changes);
+      const patch = (card: ReviewCard) => (card.id === current.id ? { ...card, ...changes } : card);
+      setQueue((cards) => cards.map(patch));
+      setUndoStack((stack) => stack.map((entry) => ({ ...entry, card: patch(entry.card) })));
+    },
+    [client, current],
+  );
+
+  const remove = useCallback(async () => {
+    if (!current) return;
+    await client.remove(current.id);
+    setUndoStack((stack) => stack.filter((entry) => entry.card.id !== current.id));
+    const rest = queue.slice(1);
+    setQueue(rest);
+    setRevealed(false);
+    if (rest.length === 0) await load();
+  }, [client, current, queue, load]);
+
   const reload = useCallback(() => {
     setStatus("loading");
+    setUndoStack([]);
     void load();
   }, [load]);
 
@@ -93,6 +142,10 @@ export function useReviewSession(client: ReviewClient = defaultClient, deckId?: 
     saveFailed,
     reveal,
     rate,
+    canUndo: undoStack.length > 0,
+    undo,
+    edit,
+    remove,
     reload,
   };
 }

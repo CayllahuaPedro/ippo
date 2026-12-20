@@ -15,6 +15,8 @@ export type QueueCounts = Record<Queue, number>;
 
 export type Intervals = Record<"1" | "2" | "3" | "4", string>;
 
+export type Flag = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
+
 export type ReviewCard = {
   id: string;
   word: string;
@@ -24,8 +26,11 @@ export type ReviewCard = {
   source: CardSource;
   due: string;
   state: CardState;
+  flag: Flag;
   intervals: Intervals;
 };
+
+export type CardEdit = Partial<{ reading: string; gloss: string; sentence: string; flag: Flag }>;
 
 export type Rating = 1 | 2 | 3 | 4;
 
@@ -51,7 +56,10 @@ export type DueCards = { cards: ReviewCard[]; nextDueAt: string | null; deck?: D
 
 export type ReviewClient = {
   due: (deck?: string) => Promise<DueCards | "signed-out" | "missing">;
-  review: (cardId: string, rating: Rating) => Promise<void>;
+  review: (cardId: string, rating: Rating) => Promise<{ reviewId: string }>;
+  undo: (reviewId: string) => Promise<"ok" | "not-undoable">;
+  edit: (cardId: string, edit: CardEdit) => Promise<void>;
+  remove: (cardId: string) => Promise<void>;
 };
 
 export type SessionStatus = "loading" | "signed-out" | "failed" | "missing" | "reviewing" | "waiting" | "done";
