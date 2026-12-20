@@ -8,6 +8,7 @@ const parsed = (title: string): ParsedBook => ({
   author: "作者",
   format: "epub",
   cover: null,
+  names: {},
   chapters: [
     { title: "一", paragraphs: ["あいう", "えお"] },
     { title: "二", paragraphs: ["かきくけこ"] },
@@ -51,6 +52,12 @@ describe("library store", () => {
     });
     expect(await library.chapter(book.id, 1)).toEqual({ bookId: "book-1", index: 1, title: "二", paragraphs: ["かきくけこ"] });
     expect(new TextDecoder().decode(await library.file(book.id) ?? new ArrayBuffer(0))).toBe("raw");
+  });
+
+  it("keeps the names the book's ruby taught", async () => {
+    const book = await library.add({ ...parsed("化物語"), names: { 余接: "よつぎ" } }, bytes("x"));
+    expect(book.names).toEqual({ 余接: "よつぎ" });
+    expect((await library.get(book.id))?.names).toEqual({ 余接: "よつぎ" });
   });
 
   it("keeps the cover image", async () => {

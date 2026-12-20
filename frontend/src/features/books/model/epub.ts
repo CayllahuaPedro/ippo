@@ -1,6 +1,7 @@
 import JSZip from "jszip";
 import type { ParsedBook, ParsedChapter } from "../types";
-import { extractParagraphs } from "./xhtml-text";
+import type { BookNames } from "ippo-extension/core/properNames";
+import { extractParagraphs, extractRubyReadings } from "./xhtml-text";
 
 type ManifestItem = { id: string; path: string; mediaType: string; properties: string[] };
 
@@ -122,11 +123,14 @@ export async function parseEpub(data: ArrayBuffer | Uint8Array, fileName = "Unti
   const toc = await tableOfContents(zip, opf, manifest);
 
   const chapters: ParsedChapter[] = [];
+  const names: BookNames = {};
   for (const ref of byTag(opf, "itemref")) {
     const item = manifest.get(ref.getAttribute("idref") ?? "");
     if (!item || !/html/.test(item.mediaType)) continue;
     const source = await readText(zip, item.path);
-    const paragraphs = source ? extractParagraphs(parseXhtml(source)) : [];
+    const doc = source ? parseXhtml(source) : null;
+    if (doc) for (const [base, reading] of Object.entries(extractRubyReadings(doc))) names[base] ??= reading;
+    const paragraphs = doc ? extractParagraphs(doc) : [];
     if (paragraphs.length === 0) continue;
     chapters.push({ title: toc.get(item.path) ?? `Chapter ${chapters.length + 1}`, paragraphs });
   }
@@ -137,6 +141,7 @@ export async function parseEpub(data: ArrayBuffer | Uint8Array, fileName = "Unti
     author: firstText(opf, "creator"),
     format: "epub",
     cover: await readCover(zip, coverItem(opf, manifest)),
+    names,
     chapters,
   };
 }

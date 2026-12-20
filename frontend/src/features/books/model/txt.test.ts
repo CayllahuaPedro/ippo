@@ -56,7 +56,7 @@ describe("splitSections", () => {
 describe("parseTxt", () => {
   it("names the book after the file", () => {
     const book = parseTxt(utf8("本文。"), "my-story.txt");
-    expect(book).toMatchObject({ title: "my-story", author: null, format: "txt", cover: null });
+    expect(book).toMatchObject({ title: "my-story", author: null, format: "txt", cover: null, names: {} });
   });
 
   it("reads title and author from an Aozora Bunko header and drops the notes", () => {

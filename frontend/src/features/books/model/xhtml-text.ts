@@ -1,3 +1,6 @@
+import { hasKanji, katakanaToHiragana } from "ippo-extension/core/kana";
+import type { BookNames } from "ippo-extension/core/properNames";
+
 const SKIPPED = new Set(["script", "style", "head", "rt", "rp", "title"]);
 const BLOCKS = new Set([
   "address", "article", "aside", "blockquote", "body", "dd", "div", "dl", "dt",
@@ -47,4 +50,29 @@ export function extractParagraphs(doc: Document): string[] {
   walk(doc.body ?? doc.documentElement);
   flush();
   return paragraphs;
+}
+
+const KANA_ONLY = /^[ぁ-ゖァ-ヺー]+$/;
+
+function readRuby(ruby: Element): [string, string] {
+  let base = "";
+  let reading = "";
+  for (const child of Array.from(ruby.childNodes)) {
+    if (child.nodeType !== Node.ELEMENT_NODE) base += child.textContent ?? "";
+    else if (nameOf(child as Element) === "rt") reading += child.textContent ?? "";
+    else if (nameOf(child as Element) !== "rp") base += child.textContent ?? "";
+  }
+  return [normalize(base), normalize(reading)];
+}
+
+/** Each ruby base with kanji, paired with its kana reading in hiragana; the first reading of a base wins. */
+export function extractRubyReadings(doc: Document): BookNames {
+  const names: BookNames = {};
+  for (const ruby of Array.from(doc.getElementsByTagNameNS("*", "ruby"))) {
+    const [base, reading] = readRuby(ruby);
+    if (hasKanji(base) && KANA_ONLY.test(reading) && !Object.hasOwn(names, base)) {
+      names[base] = katakanaToHiragana(reading);
+    }
+  }
+  return names;
 }

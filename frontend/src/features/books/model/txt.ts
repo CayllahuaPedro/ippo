@@ -87,6 +87,7 @@ export function parseTxt(bytes: Uint8Array, fileName: string): ParsedBook {
     author: aozora?.author ?? null,
     format: "txt",
     cover: null,
+    names: {},
     chapters,
   };
 }
