@@ -30,13 +30,15 @@ describe("POST /api/reviews", () => {
     const res = await app.request("/api/reviews", json({ cardId: card.id, rating: 3 }, authAs(alice)));
 
     expect(res.status).toBe(201);
-    const { schedule } = await res.json();
+    const { schedule, reviewId } = await res.json();
+    expect(typeof reviewId).toBe("string");
     expect(new Date(schedule.due).getTime()).toBeGreaterThan(Date.parse("2026-12-14T10:00:00Z"));
     expect(schedule.reps).toBe(1);
 
     const logs = await db.select().from(schema.reviewLog).where(eq(schema.reviewLog.cardId, card.id));
     expect(logs).toHaveLength(1);
-    expect(logs[0]).toMatchObject({ userId: alice.id, rating: 3, elapsedDays: 0 });
+    expect(logs[0]).toMatchObject({ id: reviewId, userId: alice.id, rating: 3, elapsedDays: 0 });
+    expect(logs[0]!.previousSchedule!.reps).toBe(0);
 
     const [stored] = await db
       .select()
@@ -97,5 +99,71 @@ describe("POST /api/reviews", () => {
     const { app, alice } = await deckWithOneCard();
     const res = await app.request("/api/reviews", json({ cardId: "nope", rating: 3 }, authAs(alice)));
     expect(res.status).toBe(404);
+  });
+});
+
+describe("POST /api/reviews/:id/undo", () => {
+  const scheduleOf = async (db: Awaited<ReturnType<typeof deckWithOneCard>>["db"], cardId: string) => {
+    const [row] = await db.select().from(schema.cardSchedule).where(eq(schema.cardSchedule.cardId, cardId));
+    return row!;
+  };
+  const rate = async (env: Awaited<ReturnType<typeof deckWithOneCard>>, rating = 3) =>
+    (await (
+      await env.app.request("/api/reviews", json({ cardId: env.card.id, rating }, authAs(env.alice)))
+    ).json()) as { reviewId: string };
+  const undo = (env: Awaited<ReturnType<typeof deckWithOneCard>>, reviewId: string, user = env.alice) =>
+    env.app.request(`/api/reviews/${reviewId}/undo`, json({}, authAs(user)));
+
+  it("restores the schedule from before the review", async () => {
+    const env = await deckWithOneCard();
+    const before = await scheduleOf(env.db, env.card.id);
+    const { reviewId } = await rate(env);
+
+    const res = await undo(env, reviewId);
+
+    expect(res.status).toBe(200);
+    expect((await res.json()).schedule).toEqual({ due: before.due.toISOString(), state: "new" });
+    expect(await scheduleOf(env.db, env.card.id)).toEqual(before);
+    const logs = await env.db.select().from(schema.reviewLog).where(eq(schema.reviewLog.cardId, env.card.id));
+    expect(logs).toEqual([]);
+  });
+
+  it("rejects undoing a review that is not the card's latest", async () => {
+    const env = await deckWithOneCard();
+    const first = await rate(env);
+    env.advance(86_400_000);
+    await rate(env);
+    const latest = await scheduleOf(env.db, env.card.id);
+
+    const res = await undo(env, first.reviewId);
+
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: "not undoable" });
+    expect(await scheduleOf(env.db, env.card.id)).toEqual(latest);
+  });
+
+  it("rejects undoing a log without a snapshot", async () => {
+    const env = await deckWithOneCard();
+    const id = crypto.randomUUID();
+    await env.db.insert(schema.reviewLog).values({
+      id,
+      cardId: env.card.id,
+      userId: env.alice.id,
+      rating: 3,
+      reviewedAt: new Date("2026-12-14T10:00:00Z"),
+      elapsedDays: 0,
+      scheduledDays: 0,
+      previousSchedule: null,
+    });
+
+    expect((await undo(env, id)).status).toBe(409);
+  });
+
+  it("hides another user's review", async () => {
+    const env = await deckWithOneCard();
+    const bob = await createUserWithSession(env.db, "Bob");
+    const { reviewId } = await rate(env);
+
+    expect((await undo(env, reviewId, bob)).status).toBe(404);
   });
 });

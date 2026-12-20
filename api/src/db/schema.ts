@@ -7,6 +7,7 @@ import {
   doublePrecision,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
@@ -15,6 +16,7 @@ import {
   timestamp,
   unique,
 } from "drizzle-orm/pg-core";
+import type { StoredSchedule } from "../srs";
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -96,8 +98,12 @@ export const card = pgTable(
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
     deletedAt: timestamp("deleted_at"),
+    flag: smallint("flag").notNull().default(0),
   },
-  (t) => [unique("card_user_item_unique").on(t.userId, t.itemId)],
+  (t) => [
+    unique("card_user_item_unique").on(t.userId, t.itemId),
+    check("card_flag_range", sql`${t.flag} between 0 and 7`),
+  ],
 );
 
 export const cardSchedule = pgTable(
@@ -135,6 +141,7 @@ export const reviewLog = pgTable(
     reviewedAt: timestamp("reviewed_at").notNull(),
     elapsedDays: doublePrecision("elapsed_days").notNull(),
     scheduledDays: doublePrecision("scheduled_days").notNull(),
+    previousSchedule: jsonb("previous_schedule").$type<StoredSchedule>(),
   },
   (t) => [index("review_log_card_idx").on(t.cardId)],
 );
