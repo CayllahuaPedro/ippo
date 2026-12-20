@@ -18,6 +18,7 @@ const neko = {
   },
   due: "2026-12-14T10:00:00.000Z",
   state: "new" as const,
+  flag: 0 as const,
   intervals: {
     "1": "2026-12-14T10:01:00.000Z",
     "2": "2026-12-14T10:06:00.000Z",
@@ -26,11 +27,14 @@ const neko = {
   },
 };
 
-function client(...answers: (DueCards | "signed-out" | "missing")[]): ReviewClient & { review: ReturnType<typeof vi.fn> } {
+function client(...answers: (DueCards | "signed-out" | "missing")[]) {
   return {
     due: vi.fn(async () => (answers.length > 1 ? answers.shift()! : answers[0]!)),
-    review: vi.fn(async () => {}),
-  };
+    review: vi.fn(async () => ({ reviewId: "r1" })),
+    undo: vi.fn(async (): Promise<"ok" | "not-undoable"> => "ok"),
+    edit: vi.fn(async () => {}),
+    remove: vi.fn(async () => {}),
+  } satisfies ReviewClient;
 }
 
 const deckClient = (options: DeckOptions): DeckClient => ({

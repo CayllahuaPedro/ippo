@@ -37,6 +37,7 @@ const editSchema = mineSchema
 const cardParam = z.object({ id: z.string().min(1) });
 
 type CardRow = typeof card.$inferSelect;
+export type CardFlag = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 export const toCardView = (row: CardRow) => ({
   id: row.id,
@@ -51,7 +52,7 @@ export const toCardView = (row: CardRow) => ({
     url: row.sourceUrl,
     position: row.sourcePosition,
   },
-  flag: row.flag,
+  flag: row.flag as CardFlag,
   createdAt: row.createdAt.toISOString(),
 });
 
