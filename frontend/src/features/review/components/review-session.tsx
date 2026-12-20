@@ -1,15 +1,20 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { cn } from "@/lib/cn";
-import { IconBack } from "@/components/ui/icons";
+import { IconBack, IconUndo } from "@/components/ui/icons";
 import { ALL_DECKS, deckFilter, deckHref, isJapanese } from "../model/deck";
 import { dueIn } from "../model/due-in";
 import { useDeckOptions } from "../hooks/use-deck-options";
 import { useReviewKeys } from "../hooks/use-review-keys";
 import { useReviewSession } from "../hooks/use-review-session";
-import type { DeckClient, ReviewClient } from "../types";
+import type { CardEdit, DeckClient, Flag, ReviewClient } from "../types";
+import { CardEditor } from "./card-editor";
+import { CardMenu } from "./card-menu";
 import { CardTimer } from "./card-timer";
+import { ConfirmDelete } from "./confirm-delete";
+import { Modal } from "./modal";
 import { QueueCounts } from "./queue-counts";
 import { RatingBar } from "./rating-bar";
 import { ReviewCard } from "./review-card";
@@ -30,13 +35,69 @@ export function ReviewSession({ client, deckClient, deck = ALL_DECKS }: ReviewSe
   const { status, current, revealed } = session;
   const everyDeck = deck === ALL_DECKS;
   const title = everyDeck ? "All decks" : (session.deck?.title ?? "Review");
+  const [dialog, setDialog] = useState<"edit" | "delete" | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  async function attempt(action: () => Promise<void>, failure: string) {
+    setBusy(true);
+    try {
+      await action();
+      setActionError(null);
+    } catch (error) {
+      console.error("[ippo] card action failed", error);
+      setActionError(failure);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const open = (next: "edit" | "delete") => {
+    if (!current) return;
+    setActionError(null);
+    setDialog(next);
+  };
+  const close = () => {
+    setActionError(null);
+    setDialog(null);
+  };
+  const save = (edit: CardEdit) =>
+    attempt(async () => {
+      await session.edit(edit);
+      setDialog(null);
+    }, "That edit didn't save. Check your connection and try again.");
+  const remove = () =>
+    attempt(async () => {
+      await session.remove();
+      setDialog(null);
+    }, "The card wasn't deleted. Check your connection and try again.");
+  const toggleFlag = (flag: Flag) => {
+    if (!current || busy) return;
+    void attempt(
+      () => session.edit({ flag: current.flag === flag ? 0 : flag }),
+      "That flag didn't save. Check your connection and try again.",
+    );
+  };
 
   useReviewKeys({
-    enabled: status === "reviewing",
+    enabled: (status === "reviewing" || session.canUndo) && dialog === null,
     revealed,
     reveal: session.reveal,
     rate: (rating) => void session.rate(rating),
+    undo: () => void session.undo(),
+    edit: () => open("edit"),
+    flag: toggleFlag,
+    remove: () => open("delete"),
   });
+
+  const errorMessage = actionError ? (
+    <p
+      role="alert"
+      className="rounded-[var(--radius-control)] border border-hairline bg-wash px-4 py-3 text-[15px] text-ink"
+    >
+      {actionError}
+    </p>
+  ) : null;
 
   return (
     <div
@@ -59,7 +120,22 @@ export function ReviewSession({ client, deckClient, deck = ALL_DECKS }: ReviewSe
           >
             {title}
           </h1>
-          {status === "reviewing" ? <QueueCounts counts={session.counts} current={session.queue} /> : null}
+          <div className="flex items-center gap-4">
+            {session.canUndo ? (
+              <button
+                type="button"
+                onClick={() => void session.undo()}
+                disabled={session.saving}
+                aria-keyshortcuts="Control+Z"
+                title="Undo · Ctrl+Z"
+                className="flex cursor-pointer items-center gap-1.5 rounded-[var(--radius-control)] px-2 py-1 text-[15px] text-muted transition-colors hover:text-accent disabled:opacity-60"
+              >
+                <IconUndo className="size-4" />
+                Undo
+              </button>
+            ) : null}
+            {status === "reviewing" ? <QueueCounts counts={session.counts} current={session.queue} /> : null}
+          </div>
         </div>
       </header>
 
@@ -157,9 +233,35 @@ export function ReviewSession({ client, deckClient, deck = ALL_DECKS }: ReviewSe
               revealed={revealed}
               progress={session.progress}
               progressText={`${session.reviewed} of ${session.reviewed + session.remaining} reviewed`}
-              aside={options?.showTimer ? <CardTimer key={current.id} /> : null}
+              aside={
+                <div className="flex items-center gap-2">
+                  {options?.showTimer ? <CardTimer key={current.id} /> : null}
+                  <CardMenu
+                    flag={current.flag}
+                    onEdit={() => open("edit")}
+                    onFlag={toggleFlag}
+                    onDelete={() => open("delete")}
+                  />
+                </div>
+              }
             />
           </div>
+
+          {dialog === null ? errorMessage : null}
+
+          {dialog === "edit" ? (
+            <Modal title="Edit card" onClose={close}>
+              {errorMessage}
+              <CardEditor card={current} onSave={save} onCancel={close} />
+            </Modal>
+          ) : null}
+
+          {dialog === "delete" ? (
+            <Modal title="Delete this card?" onClose={close}>
+              {errorMessage}
+              <ConfirmDelete word={current.word} busy={busy} onConfirm={() => void remove()} onCancel={close} />
+            </Modal>
+          ) : null}
 
           {session.saveFailed ? (
             <p

@@ -1,6 +1,7 @@
 import { splitAround } from "../model/highlight";
 import { sourceHref, sourceLabel } from "../model/source";
 import type { ReviewCard as Card } from "../types";
+import { FlagMarker } from "./flag-marker";
 
 type ReviewCardProps = {
   card: Card;
@@ -27,7 +28,10 @@ export function ReviewCard({ card, revealed, progress, progressText, aside }: Re
         <div className="h-full bg-accent transition-[width] duration-300" style={{ width: `${progress * 100}%` }} />
       </div>
 
-      {aside ? <div className="absolute top-3 right-4 sm:right-5">{aside}</div> : null}
+      <div className="absolute top-5 left-4 sm:left-5">
+        <FlagMarker flag={card.flag} />
+      </div>
+      {aside ? <div className="absolute top-2 right-2 sm:right-3">{aside}</div> : null}
 
       <div className="flex flex-col items-center gap-7 px-5 pt-12 pb-10 text-center sm:px-10 sm:pt-16 sm:pb-12">
         <h2 lang="ja" className="font-jp text-[56px] leading-[1.1] font-medium tracking-[0.01em] sm:text-[72px]">
