@@ -1,4 +1,5 @@
 import type { RenderToken } from "ippo-extension/core/annotate";
+import type { BookNames } from "ippo-extension/core/properNames";
 import { useEffect, useRef, useState } from "react";
 import { type JpEngine, loadJpEngine } from "../model/jp-engine";
 import type { AnalysisStatus } from "../model/reader-loader";
@@ -17,6 +18,7 @@ function readingOrder(count: number, start: number): number[] {
 export function useChapterAnalysis(
   texts: string[] | null,
   startParagraph: number,
+  names: BookNames = {},
   load: () => Promise<JpEngine> = loadJpEngine,
 ) {
   const [status, setStatus] = useState<AnalysisStatus>("idle");
@@ -24,6 +26,8 @@ export function useChapterAnalysis(
   // The start only orders the work; moving it must not restart the analysis.
   const start = useRef(startParagraph);
   start.current = startParagraph;
+  const bookNames = useRef(names);
+  bookNames.current = names;
 
   useEffect(() => {
     if (!texts) {
@@ -42,7 +46,7 @@ export function useChapterAnalysis(
       setStatus("analysing");
       let pending = 0;
       for (const index of readingOrder(texts.length, start.current)) {
-        results[index] = await engine.analyze(texts[index]);
+        results[index] = await engine.analyze(texts[index], bookNames.current);
         if (!live) return;
         if (++pending === BATCH) {
           pending = 0;

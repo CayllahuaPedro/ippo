@@ -65,7 +65,7 @@ export function BookReader({ bookId }: { bookId: string }) {
 
   const { status, book, chapter, chapterIndex, startParagraph, savePosition, goToChapter } = useBook(bookId);
   const texts = useMemo(() => chapter?.paragraphs ?? null, [chapter]);
-  const analysis = useChapterAnalysis(texts, startParagraph);
+  const analysis = useChapterAnalysis(texts, startParagraph, book?.names);
   const { deck, signedOut, add } = useDeck();
   const { known, markKnown, markUnknown } = useKnownWords();
   const conversations = useConversationStore();
