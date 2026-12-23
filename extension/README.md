@@ -163,7 +163,8 @@ Then build the packaged assets and the extension, in this order:
 ```bash
 bun run build:dict   # → public/dict/{jmdict.min.json,pitch.json,pos-tags.json}
 bun run build:names  # → public/dict/names.min.json
-bun run build        # → .output/
+bun run build:dev    # → .output/chrome-mv3-dev, against localhost
+bun run build        # → .output/chrome-mv3, against production
 ```
 
 With the release above, `build:dict` reports 217,674 JMdict entries and 241,786 pitch keys.
@@ -178,28 +179,41 @@ or without `names.min.json`, names the tokenizer splits (斧乃木 → 斧 + 乃
 Skipping `build:dict` still produces a build, but it ships without a dictionary: **Anotar página**
 fails with "No se pudo cargar el diccionario" and words in subtitles can't be looked up.
 
-Load `.output/chrome-mv3` as an unpacked extension at `chrome://extensions`.
+Load the build you need as an unpacked extension at `chrome://extensions`. The two have different
+ids, so both fit in the same Chrome profile:
+
+| Build | Command | Load | Talks to | Id |
+|---|---|---|---|---|
+| **Ippo for Chrome (dev)** | `bun run build:dev` | `.output/chrome-mv3-dev` | `localhost:3000`, API on `localhost:3001` | `gefjiofhffojfdnlieagklmjaembaolh` |
+| **Ippo for Chrome** | `bun run build` | `.output/chrome-mv3` | `ippo-blond.vercel.app` | `ibeglecogkkpkmmgjmaoomcmajkoedgd` |
+
+With both loaded, both annotate YouTube at once; turn one off at `chrome://extensions` while
+you use the other.
 
 - **Web text:** open the extension popup on a Japanese page and hit **Anotar página**
   (annotate page); **Quitar anotaciones** (remove annotations) puts it back.
 - **YouTube:** open a video with Japanese captions — the dual subtitles start on their own.
   Pick the translation language under **Idioma de traducción** in the popup.
-- **Account:** sign in on the web app (`http://localhost:3000/sign-in`). The web app hands the
+- **Account:** sign in on the web app the build talks to. The web app hands the
   session to the extension, and the popup footer shows **Conectado como …**; signing out on the
   web signs the extension out too. **Iniciar sesión** in the popup opens the sign-in page.
 
-### Fixed extension id
+### Extension ids
 
-The manifest carries a public `key`, so the unpacked extension always gets the id
-`ibeglecogkkpkmmgjmaoomcmajkoedgd`, on every machine. The web app needs that id to hand over the
-session, and the API trusts exactly that origin (`EXTENSION_ORIGIN` in `api/.env`). If you loaded
-the extension before the key existed, remove it at `chrome://extensions` and load it again, or
-it keeps its old id. The Chrome Web Store assigns its own key on upload; when publishing, set
-the API's `EXTENSION_ORIGIN` and the web app's `NEXT_PUBLIC_EXTENSION_ID` to the store id.
+Each build's manifest carries its own public `key`, so its id is the same on every machine. The
+web app hands the session to one id (`NEXT_PUBLIC_EXTENSION_ID`) and the API trusts one extension
+origin (`EXTENSION_ORIGIN`), so each environment names its own variant:
 
-`WXT_WEB_ORIGIN` (default `http://localhost:3000`) is the only page allowed to message the
-extension (`externally_connectable`), and `WXT_API_URL` (default `http://localhost:3001`) is the
-API the popup asks for the account. Both are read at build time.
+- **Local:** `frontend/.env.local` and `api/.env` use the dev id. Their `.env.example` files have it.
+- **Production:** keeps the production id.
+
+If you had a localhost build under the production id, change those two variables to the dev id,
+restart both servers, and sign in again. The Chrome Web Store assigns its own key on upload; when
+publishing, set production's two variables to the store id.
+
+`src/core/variant.ts` holds each variant's name, id, web origin and API. `WXT_WEB_ORIGIN` (the only
+page allowed to message the extension) and `WXT_API_URL` override them at build time. Put an
+override in `.env.development` or `.env.production`: a plain `.env` applies to both builds.
 
 ## Tests
 
