@@ -36,6 +36,8 @@ interface RenderedLine {
 export interface SubtitleOverlayOptions {
   controlsHiddenClass?: string;
   suppressedClass?: string;
+  /** Has to beat the site's own layers over the video. */
+  zIndex?: number;
   onWordClick?: (word: WordRef, anchor: DOMRect, line: SubtitleLine) => void;
   onSuppressed?: () => void;
   onDestroy?: () => void;
@@ -56,6 +58,7 @@ export class SubtitleOverlay {
     linkFontStylesheet(assetUrl(FONTS_CSS_PATH));
     this.host = document.createElement('div');
     this.host.setAttribute('data-mjp-overlay', '');
+    if (options.zIndex !== undefined) this.host.style.zIndex = String(options.zIndex);
     this.root = this.host.attachShadow({ mode: 'open' });
     const style = document.createElement('style');
     style.textContent = OVERLAY_CSS;
@@ -65,6 +68,11 @@ export class SubtitleOverlay {
     container.append(this.host);
     this.observer = new MutationObserver(() => this.syncContainerState());
     this.observer.observe(container, { attributes: true, attributeFilter: ['class'] });
+  }
+
+  /** False once the site removed the overlay along with its player. */
+  get connected(): boolean {
+    return this.host.isConnected;
   }
 
   setLines(primary: string | null, secondary: string | null, primaryTokens: RenderToken[] | null = null): void {

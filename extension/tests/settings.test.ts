@@ -6,23 +6,23 @@ describe('settings', () => {
   beforeEach(() => fakeBrowser.reset());
 
   it('returns defaults when nothing is stored', async () =>
-    expect(await getSettings()).toEqual({ youtubeDualSubs: true, nativeLang: 'en', pauseOnLookup: true }));
+    expect(await getSettings()).toEqual({ youtubeDualSubs: true, netflixDualSubs: true, nativeLang: 'en', pauseOnLookup: true }));
 
   it('merges a partial save over defaults', async () => {
     await saveSettings({ nativeLang: 'es' });
-    expect(await getSettings()).toEqual({ youtubeDualSubs: true, nativeLang: 'es', pauseOnLookup: true });
+    expect(await getSettings()).toEqual({ youtubeDualSubs: true, netflixDualSubs: true, nativeLang: 'es', pauseOnLookup: true });
   });
 
   it('persists pauseOnLookup without touching other fields', async () => {
     await saveSettings({ pauseOnLookup: false });
-    expect(await getSettings()).toEqual({ youtubeDualSubs: true, nativeLang: 'en', pauseOnLookup: false });
+    expect(await getSettings()).toEqual({ youtubeDualSubs: true, netflixDualSubs: true, nativeLang: 'en', pauseOnLookup: false });
   });
 
   it('notifies watchers with the full merged settings and stops after unsubscribe', async () => {
     const cb = vi.fn();
     const off = watchSettings(cb);
     await saveSettings({ youtubeDualSubs: false });
-    expect(cb).toHaveBeenLastCalledWith({ youtubeDualSubs: false, nativeLang: 'en', pauseOnLookup: true });
+    expect(cb).toHaveBeenLastCalledWith({ youtubeDualSubs: false, netflixDualSubs: true, nativeLang: 'en', pauseOnLookup: true });
     off();
     await saveSettings({ nativeLang: 'pt' });
     expect(cb).toHaveBeenCalledTimes(1);

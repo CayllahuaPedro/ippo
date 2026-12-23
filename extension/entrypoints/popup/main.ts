@@ -72,6 +72,7 @@ document.getElementById('revert')!.addEventListener('click', async () => {
 });
 
 const dualSubsInput = document.getElementById('yt-dual') as HTMLInputElement;
+const netflixInput = document.getElementById('nf-dual') as HTMLInputElement;
 const pauseInput = document.getElementById('yt-pause') as HTMLInputElement;
 const nativeLangSelect = document.getElementById('native-lang') as HTMLSelectElement;
 
@@ -81,12 +82,16 @@ nativeLangSelect.replaceChildren(
 
 getSettings().then((settings) => {
   dualSubsInput.checked = settings.youtubeDualSubs;
+  netflixInput.checked = settings.netflixDualSubs;
   pauseInput.checked = settings.pauseOnLookup;
   nativeLangSelect.value = settings.nativeLang;
 });
 
 dualSubsInput.addEventListener('change', () =>
   saveSettings({ youtubeDualSubs: dualSubsInput.checked }),
+);
+netflixInput.addEventListener('change', () =>
+  saveSettings({ netflixDualSubs: netflixInput.checked }),
 );
 pauseInput.addEventListener('change', () =>
   saveSettings({ pauseOnLookup: pauseInput.checked }),

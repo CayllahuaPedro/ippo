@@ -1,10 +1,16 @@
 export interface Settings {
   youtubeDualSubs: boolean;
+  netflixDualSubs: boolean;
   nativeLang: string;
   pauseOnLookup: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { youtubeDualSubs: true, nativeLang: 'en', pauseOnLookup: true };
+export const DEFAULT_SETTINGS: Settings = {
+  youtubeDualSubs: true,
+  netflixDualSubs: true,
+  nativeLang: 'en',
+  pauseOnLookup: true,
+};
 
 export const NATIVE_LANGS: { code: string; label: string }[] = [
   { code: 'en', label: 'English' },

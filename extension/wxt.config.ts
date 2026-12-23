@@ -20,7 +20,7 @@ export default defineConfig({
       name,
       description: 'Japanese furigana, pitch accent colouring and an offline dictionary; mined cards sync with your Ippo account',
       permissions: ['activeTab', 'storage'],
-      host_permissions: ['*://www.youtube.com/*'],
+      host_permissions: ['*://www.youtube.com/*', '*://www.netflix.com/*'],
       web_accessible_resources: [
         { resources: ['kuromoji/*', 'dict/*', 'fonts/*'], matches: ['<all_urls>'] },
       ],
