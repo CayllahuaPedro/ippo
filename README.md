@@ -210,7 +210,7 @@ variable, naming each one that failed:
 | `BETTER_AUTH_SECRET` | At least 32 characters; signs session cookies. Generate with `openssl rand -base64 32` |
 | `BETTER_AUTH_URL` | The API's own public URL |
 | `WEB_ORIGIN` | The web app's origin; the only web origin CORS and Better Auth trust |
-| `EXTENSION_ORIGIN` | `chrome-extension://ibeglecogkkpkmmgjmaoomcmajkoedgd`, the extension's fixed id |
+| `EXTENSION_ORIGIN` | The extension variant this API serves: `chrome-extension://gefjiofhffojfdnlieagklmjaembaolh` (dev) locally, `chrome-extension://ibeglecogkkpkmmgjmaoomcmajkoedgd` in production |
 | `TUTOR_URL`, `TUTOR_SECRET` | Optional. The FastAPI tutor's URL and the shared secret (32+ characters) it expects; without them `POST /api/tutor` answers 503 |
 | `WAITLIST_OPEN` | Optional. `true` makes `POST /api/waitlist` store sign-ups; anything else, or unset, keeps the waitlist closed |
 | `TURNSTILE_SECRET_KEY` | Required while `WAITLIST_OPEN=true`. The secret of the [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) widget the landing's form renders; the API checks each sign-up's token with it before storing anything. Locally, use the test secret `1x0000000000000000000000000000000AA`, which accepts every token |
@@ -265,7 +265,8 @@ Without `NEXT_PUBLIC_TUTOR_API` the tutor is left out of the reader entirely.
 bun install                   # once, from the repo root
 cd extension
 bun run build:dict            # needs the raw dictionary sources, see extension/README.md
-bun run build                 # load extension/.output/chrome-mv3 as an unpacked extension
+bun run build:dev             # against localhost: load extension/.output/chrome-mv3-dev
+bun run build                 # against production: load extension/.output/chrome-mv3
 ```
 
 ### Tests
