@@ -12,6 +12,10 @@ const card = {
   createdAt: "2026-12-14T09:00:00.000Z",
   due: "2026-12-14T10:00:00.000Z",
   state: "new",
+  pitchAccent: null,
+  sentenceRuby: null,
+  translation: "",
+  notes: "",
   flag: 0,
   intervals: { "1": "2026-12-14T10:01:00.000Z", "2": "2026-12-14T10:06:00.000Z", "3": "2026-12-14T10:10:00.000Z", "4": "2026-12-22T10:00:00.000Z" },
 };

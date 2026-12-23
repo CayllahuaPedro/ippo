@@ -100,20 +100,21 @@ export default defineContentScript({
             video,
             lookup,
             pauseEnabled: () => currentSettings.pauseOnLookup,
-            miner: (word, entry, sentence) =>
+            miner: (word, entry, context) =>
               popupMiner(
                 sendCard,
-                mineRequest(entry, { word: word.basicForm, reading: word.reading }, sentence, {
+                mineRequest(entry, { word: word.basicForm, reading: word.reading }, context, {
                   kind: 'youtube',
                   title: videoTitle(),
                   url: videoUrl(),
                   position: String(Math.floor(video.currentTime)),
                 }),
+                analyze,
               ),
           });
           return new SubtitleOverlay(player, {
             ...OVERLAY_OPTIONS,
-            onWordClick: (word, anchor, sentence) => void wordLookup.open(word, anchor, sentence),
+            onWordClick: (word, anchor, line) => void wordLookup.open(word, anchor, line),
             onSuppressed: () => wordLookup.close(),
             onDestroy: () => wordLookup.dispose(),
           });

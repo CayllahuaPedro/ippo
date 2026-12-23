@@ -21,6 +21,12 @@ export interface WordRef {
   name?: true;
 }
 
+/** A subtitle and what was shown under it. */
+export interface SubtitleLine {
+  sentence: string;
+  translation: string | null;
+}
+
 interface RenderedLine {
   text: string;
   tokens: RenderToken[] | null;
@@ -30,7 +36,7 @@ interface RenderedLine {
 export interface SubtitleOverlayOptions {
   controlsHiddenClass?: string;
   suppressedClass?: string;
-  onWordClick?: (word: WordRef, anchor: DOMRect, sentence: string) => void;
+  onWordClick?: (word: WordRef, anchor: DOMRect, line: SubtitleLine) => void;
   onSuppressed?: () => void;
   onDestroy?: () => void;
 }
@@ -114,7 +120,7 @@ export class SubtitleOverlay {
     }, 0);
   };
 
-  private listenToWords(onWordClick: (word: WordRef, anchor: DOMRect, sentence: string) => void): void {
+  private listenToWords(onWordClick: (word: WordRef, anchor: DOMRect, line: SubtitleLine) => void): void {
     this.container.addEventListener('click', this.swallowStrayClick, true);
     this.container.addEventListener('pointerup', this.releasePress, true);
     for (const type of WORD_EVENTS) {
@@ -134,14 +140,10 @@ export class SubtitleOverlay {
             ...(token.dataset.mjpName !== undefined && { name: true as const }),
           },
           token.getBoundingClientRect(),
-          this.lineOf(token)?.text ?? '',
+          { sentence: this.primaryLine?.text ?? '', translation: this.secondaryLine?.text ?? null },
         );
       });
     }
-  }
-
-  private lineOf(token: Element): RenderedLine | null {
-    return [this.primaryLine, this.secondaryLine].find((line) => line?.el.contains(token)) ?? null;
   }
 
   private syncContainerState(): void {

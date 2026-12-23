@@ -36,7 +36,7 @@ export function ReviewSession({ client, deckClient, deck = ALL_DECKS, speaker }:
   const session = useReviewSession(client, deckFilter(deck));
   const options = useDeckOptions(deckFilter(deck), deckClient);
   const { status, current, revealed } = session;
-  const { play } = useWordAudio(status === "reviewing" ? current : null, revealed, speaker);
+  const audio = useWordAudio(status === "reviewing" ? current : null, revealed, speaker);
   const everyDeck = deck === ALL_DECKS;
   const title = everyDeck ? "All decks" : (session.deck?.title ?? "Review");
   const [dialog, setDialog] = useState<"edit" | "delete" | null>(null);
@@ -92,7 +92,8 @@ export function ReviewSession({ client, deckClient, deck = ALL_DECKS, speaker }:
     edit: () => open("edit"),
     flag: toggleFlag,
     remove: () => open("delete"),
-    replay: () => play?.(),
+    replay: () => audio?.word(),
+    replaySentence: () => audio?.sentence(),
   });
 
   const errorMessage = actionError ? (
@@ -236,7 +237,7 @@ export function ReviewSession({ client, deckClient, deck = ALL_DECKS, speaker }:
               key={current.id}
               card={current}
               revealed={revealed}
-              onPlay={play}
+              audio={audio}
               progress={session.progress}
               progressText={`${session.reviewed} of ${session.reviewed + session.remaining} reviewed`}
               aside={

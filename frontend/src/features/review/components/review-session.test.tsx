@@ -18,6 +18,10 @@ const neko = {
   },
   due: "2026-12-14T10:00:00.000Z",
   state: "new" as const,
+  pitchAccent: null,
+  sentenceRuby: null,
+  translation: "",
+  notes: "",
   flag: 0 as const,
   intervals: {
     "1": "2026-12-14T10:01:00.000Z",
@@ -308,5 +312,26 @@ describe("ReviewSession card actions", () => {
     await screen.findByRole("heading", { name: "猫" });
     await userEvent.keyboard(" ");
     expect(screen.queryByRole("button", { name: "Play the word" })).toBeNull();
+  });
+
+  it("keeps every hint off the front, and shows the whole card on reveal", async () => {
+    const rich = {
+      ...neko,
+      pitchAccent: 1,
+      sentenceRuby: [{ base: "猫", reading: "ねこ" }, { base: "が好きです" }],
+      translation: "I like cats",
+      notes: "From the vlog",
+    };
+    render(<ReviewSession client={client({ cards: [rich], nextDueAt: null })} />);
+    await screen.findByRole("heading", { name: "猫" });
+    const sentence = document.querySelector("[data-furi]")!;
+    expect(sentence.getAttribute("data-furi")).toBe("off");
+    for (const hint of ["Atamadaka [1]", "I like cats", "From the vlog"]) expect(screen.queryByText(hint)).toBeNull();
+
+    await userEvent.keyboard(" ");
+
+    expect(sentence.getAttribute("data-furi")).toBe("always");
+    expect(sentence.querySelector("mark rt")?.textContent).toBe("ねこ");
+    for (const hint of ["Atamadaka [1]", "I like cats", "From the vlog"]) expect(screen.getByText(hint)).toBeTruthy();
   });
 });
