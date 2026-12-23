@@ -6,10 +6,11 @@ A Chrome extension for learning Japanese from real content:
   and shows dictionary definitions on click.
 - **YouTube** — **dual subtitles**: Japanese on top, your language underneath, always on,
   no switching tracks.
+- **Netflix** — the same dual subtitles, with the subtitles Netflix has for the title.
 
 Everything runs locally. No backend, no account — the dictionary (~44 MB of JMdict + Kanjium
 pitch data) is imported into IndexedDB on first run and never leaves the browser. The only
-network traffic is YouTube's own subtitle endpoint.
+network traffic for subtitles is YouTube's and Netflix's own subtitle files.
 
 Planned: sign-in and one-click mining into the built-in SRS, through the public `api/`
 (`docs/superpowers/specs/2026-11-28-mvp-architecture-design.md`). Looking words up stays local.
@@ -60,6 +61,22 @@ player, synced to the video:
 - Words on the Japanese line are pitch-coloured and clickable: a click opens the dictionary
   popup. An optional setting pauses the video while the popup is open.
 
+## Dual subtitles on Netflix
+
+Play any title that has Japanese subtitles and the same two lines appear over the player. The
+second line needs the title to have subtitles in your language: Netflix has no auto-translate.
+Mined cards keep the show, the episode and the second.
+
+Netflix has no public API, so this leans on its internals, which change without notice. All of
+that is in [`adapter.ts`](src/surfaces/netflix/adapter.ts); when Netflix breaks, start there:
+
+- **The manifest** lists every subtitle track. It travels encrypted, so a MAIN-world script reads
+  it as the page passes it through `JSON.parse`, and adds WebVTT to the formats the page asks for
+  in `JSON.stringify`. Without that, Japanese can come as pictures.
+- **Addresses** come only for a few tracks. For the others the script switches Netflix's player to
+  the track for a moment, takes the address from the response, and switches it back.
+- **Page changes** have no event, so a 500 ms timer checks which title and which `<video>` are up.
+
 ## Architecture
 
 A pure-TypeScript language engine with no DOM dependencies, plus thin surfaces that plug it
@@ -67,7 +84,7 @@ into each context. The engine is where the value is, and it is testable in isola
 
 ```
 SURFACES (content scripts)
-  web text  ·  YouTube dual subs  ·  Netflix subs (planned)
+  web text  ·  YouTube dual subs  ·  Netflix dual subs
        │
 LANGUAGE ENGINE (pure TS)
   tokenize → lookup → pitch → mora → furigana → render
@@ -81,8 +98,10 @@ DATA (IndexedDB, imported once)
 | [src/core/](src/core/) | Tokenizer, dictionary lookup, pitch classification, mora segmentation, furigana, rendering |
 | [src/surfaces/](src/surfaces/) | Web-text surface: walks visible text nodes, annotates, reverts |
 | [src/surfaces/youtube/](src/surfaces/youtube/) | Track selection, json3 parsing, the cross-world bridge, and the session state machine (navigation, retries, settings) |
+| [src/surfaces/netflix/](src/surfaces/netflix/) | The adapter with everything Netflix-specific, track selection, and the session |
+| [src/surfaces/subtitleStage.ts](src/surfaces/subtitleStage.ts) | What the video sites share: overlay, word lookup, mining |
 | [src/ui/DictPopup/](src/ui/DictPopup/) | Definition popup, rendered in Shadow DOM so page CSS cannot reach it |
-| [src/ui/SubtitleOverlay/](src/ui/SubtitleOverlay/) | Dual-line overlay in Shadow DOM, synced to `video.currentTime` (reusable for Netflix) |
+| [src/ui/SubtitleOverlay/](src/ui/SubtitleOverlay/) | Dual-line overlay in Shadow DOM, synced to `video.currentTime` (shared by YouTube and Netflix) |
 | [entrypoints/](entrypoints/) | MV3 background service worker, content scripts (web text, YouTube MAIN + isolated), extension popup |
 
 **One runtime dependency** (`kuromoji`). Everything else is dev-only.
@@ -219,7 +238,7 @@ override in `.env.development` or `.env.production`: a plain `.env` applies to b
 
 ```bash
 bun run typecheck  # tsc --noEmit, also run in CI
-bun run test  # 327 unit tests across 35 files — vitest, fake-indexeddb, happy-dom
+bun run test  # 448 unit tests across 43 files — vitest, fake-indexeddb, happy-dom
 bun run e2e   # smoke test in a real Chrome instance with the extension loaded
 ```
 
@@ -231,13 +250,13 @@ resolution, `web_accessible_resources`) only appear in a real MV3 runtime.
 
 - Phase 1 — web text — complete and in daily use.
 - Phase 2 — flat dual subtitles on YouTube — complete.
+- Phase 3 — dual subtitles on Netflix — built and tested against a replica of the player.
 
 Planned:
 
 - Batched annotation — currently one message per text node, which is slow on large pages.
 - Service-worker keepalive and progress reporting during the initial 44 MB import.
 - Furigana in the subtitles and word frequency in the popup.
-- Dual subtitles on Netflix (phase 3), reusing the same overlay.
 - Custom dictionaries in the Yomitan format.
 - Mining from the popup into the built-in SRS (replaces the earlier Anki-export plan).
 

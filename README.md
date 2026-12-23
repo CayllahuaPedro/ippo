@@ -39,7 +39,7 @@ FastAPI routes are not built.
 | Card browser and statistics — search, deck and flag filters, a year of reviews, the next 30 days, true retention | **Working** |
 | Discover — a curated start-here sequence of free resources for absolute beginners | **Working** (static, not personalised yet) |
 | Vocabulary-difficulty estimator — weak supervision + abstention | **Working** (offline, CPU-only) |
-| Ippo for Chrome — furigana, pitch-accent colouring, YouTube dual subtitles, mining | **Working** (see [extension/](extension/README.md)) |
+| Ippo for Chrome — furigana, pitch-accent colouring, dual subtitles on YouTube and Netflix, mining | **Working** (see [extension/](extension/README.md)) |
 | CI — GitHub Actions, per-unit jobs on pull requests and pushes to `main` | **Working** (see [`ci.yml`](.github/workflows/ci.yml)) |
 | Known words on the server | **Not built** — they stay on the device today |
 | `POST /classify`, `GET /mining/queue`, `GET /progress` (FastAPI) | **Stub** |
@@ -162,7 +162,7 @@ api (Hono, served by Next on Vercel · Bun locally)
                                /classify, /mining, /progress  stub
 
 extension (Chrome MV3)
-  web text · YouTube dual subs ──► tokenize ──► JMdict ──► pitch ──► furigana
+  web text · YouTube/Netflix dual subs ──► tokenize ──► JMdict ──► pitch ──► furigana
   session from the web app ──► /api/cards  (Bearer)
 
 ml (offline, CPU-only)

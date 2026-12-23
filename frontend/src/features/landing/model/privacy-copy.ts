@@ -35,7 +35,7 @@ const en: PrivacyCopy = {
         "The word, its reading, its pitch accent and its meaning.",
         "The sentence you found it in, with its readings, and its translation when the subtitles had one.",
         "Any translation or notes you write on the card.",
-        "The title and address of the source, such as a YouTube video, and your position in it when you added the word.",
+        "The title and address of the source, such as a YouTube video or a Netflix title, and your position in it when you added the word.",
         "Each review: the rating you gave and when, plus the schedule that decides when the card comes back.",
         "Your deck settings, such as new cards per day and whether to show a timer.",
       ],
@@ -64,7 +64,7 @@ const en: PrivacyCopy = {
     {
       title: "Ippo for Chrome",
       paragraphs: [
-        "The extension asks for two permissions: storage, to keep its dictionaries and settings on your device, and access to the active tab and to youtube.com, to show readings and meanings over subtitles. It reads subtitles on the page you're watching and processes them on your device.",
+        "The extension asks for two permissions: storage, to keep its dictionaries and settings on your device, and access to the active tab and to youtube.com and netflix.com, to show readings and meanings over subtitles. It reads subtitles on the page you're watching and processes them on your device.",
         "It contacts Ippo only when you're signed in: to show your account, to check whether a word you look up is already one of your cards, and to save a card when you add one. We don't keep a record of the words you look up.",
       ],
     },
@@ -130,7 +130,7 @@ const es: PrivacyCopy = {
         "La palabra, su lectura, su acento tonal y su significado.",
         "La oración en la que la encontraste, con sus lecturas, y su traducción cuando los subtítulos la tenían.",
         "La traducción o las notas que escribas en la tarjeta.",
-        "El título y la dirección de la fuente, como un video de YouTube, y tu posición en ella cuando añadiste la palabra.",
+        "El título y la dirección de la fuente, como un video de YouTube o un título de Netflix, y tu posición en ella cuando añadiste la palabra.",
         "Cada repaso: la calificación que diste y cuándo, además del calendario que decide cuándo vuelve la tarjeta.",
         "La configuración de tu mazo, como las tarjetas nuevas por día y si se muestra un temporizador.",
       ],
@@ -159,7 +159,7 @@ const es: PrivacyCopy = {
     {
       title: "Ippo for Chrome",
       paragraphs: [
-        "La extensión pide dos permisos: almacenamiento, para guardar sus diccionarios y su configuración en tu dispositivo, y acceso a la pestaña activa y a youtube.com, para mostrar lecturas y significados sobre los subtítulos. Lee los subtítulos de la página que estás viendo y los procesa en tu dispositivo.",
+        "La extensión pide dos permisos: almacenamiento, para guardar sus diccionarios y su configuración en tu dispositivo, y acceso a la pestaña activa y a youtube.com y netflix.com, para mostrar lecturas y significados sobre los subtítulos. Lee los subtítulos de la página que estás viendo y los procesa en tu dispositivo.",
         "Solo se comunica con Ippo cuando tienes la sesión iniciada: para mostrar tu cuenta, para comprobar si una palabra que buscas ya es una de tus tarjetas y para guardar una tarjeta cuando la añades. No guardamos un registro de las palabras que buscas.",
       ],
     },
