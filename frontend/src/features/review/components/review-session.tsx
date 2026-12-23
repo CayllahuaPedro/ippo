@@ -9,6 +9,8 @@ import { dueIn } from "../model/due-in";
 import { useDeckOptions } from "../hooks/use-deck-options";
 import { useReviewKeys } from "../hooks/use-review-keys";
 import { useReviewSession } from "../hooks/use-review-session";
+import { useWordAudio } from "../hooks/use-word-audio";
+import type { Speaker } from "../model/speech";
 import type { CardEdit, DeckClient, Flag, ReviewClient } from "../types";
 import { CardEditor } from "./card-editor";
 import { CardMenu } from "./card-menu";
@@ -27,12 +29,14 @@ type ReviewSessionProps = {
   client?: ReviewClient;
   deckClient?: DeckClient;
   deck?: string;
+  speaker?: Speaker;
 };
 
-export function ReviewSession({ client, deckClient, deck = ALL_DECKS }: ReviewSessionProps) {
+export function ReviewSession({ client, deckClient, deck = ALL_DECKS, speaker }: ReviewSessionProps) {
   const session = useReviewSession(client, deckFilter(deck));
   const options = useDeckOptions(deckFilter(deck), deckClient);
   const { status, current, revealed } = session;
+  const { play } = useWordAudio(status === "reviewing" ? current : null, revealed, speaker);
   const everyDeck = deck === ALL_DECKS;
   const title = everyDeck ? "All decks" : (session.deck?.title ?? "Review");
   const [dialog, setDialog] = useState<"edit" | "delete" | null>(null);
@@ -88,6 +92,7 @@ export function ReviewSession({ client, deckClient, deck = ALL_DECKS }: ReviewSe
     edit: () => open("edit"),
     flag: toggleFlag,
     remove: () => open("delete"),
+    replay: () => play?.(),
   });
 
   const errorMessage = actionError ? (
@@ -231,6 +236,7 @@ export function ReviewSession({ client, deckClient, deck = ALL_DECKS }: ReviewSe
               key={current.id}
               card={current}
               revealed={revealed}
+              onPlay={play}
               progress={session.progress}
               progressText={`${session.reviewed} of ${session.reviewed + session.remaining} reviewed`}
               aside={

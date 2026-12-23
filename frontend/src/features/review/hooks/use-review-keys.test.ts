@@ -4,7 +4,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { useReviewKeys } from "./use-review-keys";
 
 function setup(revealed: boolean) {
-  const actions = { reveal: vi.fn(), rate: vi.fn(), undo: vi.fn(), edit: vi.fn(), flag: vi.fn(), remove: vi.fn() };
+  const actions = {
+    reveal: vi.fn(),
+    rate: vi.fn(),
+    undo: vi.fn(),
+    edit: vi.fn(),
+    flag: vi.fn(),
+    remove: vi.fn(),
+    replay: vi.fn(),
+  };
   renderHook(() => useReviewKeys({ revealed, enabled: true, ...actions }));
   return actions;
 }
@@ -50,6 +58,15 @@ describe("useReviewKeys", () => {
     expect(edit).toHaveBeenCalledTimes(2);
   });
 
+  it("replays the word with R, only once the answer is out", async () => {
+    const hidden = setup(false);
+    await userEvent.keyboard("r");
+    expect(hidden.replay).not.toHaveBeenCalled();
+    const { replay } = setup(true);
+    await userEvent.keyboard("r");
+    expect(replay).toHaveBeenCalledTimes(1);
+  });
+
   it("flags with Ctrl+1 to Ctrl+7, never rating", async () => {
     const { flag, rate } = setup(true);
     await userEvent.keyboard("{Control>}3{/Control}");
@@ -72,7 +89,7 @@ describe("useReviewKeys", () => {
     const textarea = document.createElement("textarea");
     document.body.append(input, textarea);
 
-    await userEvent.type(input, "3e {Control>}z{/Control}");
+    await userEvent.type(input, "3er {Control>}z{/Control}");
     await userEvent.type(textarea, "1{Control>}3{/Control}{Control>}{Delete}{/Control}");
 
     for (const action of Object.values(actions)) expect(action).not.toHaveBeenCalled();

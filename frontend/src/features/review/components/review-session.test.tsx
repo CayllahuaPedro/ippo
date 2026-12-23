@@ -282,4 +282,31 @@ describe("ReviewSession card actions", () => {
     expect(await screen.findByRole("heading", { name: "猫" })).toBeTruthy();
     await waitFor(() => expect(screen.queryByRole("button", { name: "Undo" })).toBeNull());
   });
+
+  it("says the word on reveal, and again from the button or with R", async () => {
+    const speaker = {
+      watch: (onChange: (available: boolean) => void) => {
+        onChange(true);
+        return () => {};
+      },
+      speak: vi.fn(),
+      stop: vi.fn(),
+    };
+    render(<ReviewSession client={client({ cards: [neko], nextDueAt: null })} speaker={speaker} />);
+    await screen.findByRole("heading", { name: "猫" });
+    expect(speaker.speak).not.toHaveBeenCalled();
+
+    await userEvent.keyboard(" ");
+    await userEvent.click(screen.getByRole("button", { name: "Play the word" }));
+    await userEvent.keyboard("r");
+
+    expect(speaker.speak.mock.calls).toEqual([["ねこ"], ["ねこ"], ["ねこ"]]);
+  });
+
+  it("hides the play button where nothing speaks Japanese", async () => {
+    render(<ReviewSession client={client({ cards: [neko], nextDueAt: null })} />);
+    await screen.findByRole("heading", { name: "猫" });
+    await userEvent.keyboard(" ");
+    expect(screen.queryByRole("button", { name: "Play the word" })).toBeNull();
+  });
 });
