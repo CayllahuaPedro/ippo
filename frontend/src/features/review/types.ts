@@ -73,6 +73,16 @@ export type BrowseClient = {
   cards: (filter: CardFilter, offset: number) => Promise<CardPage | "signed-out">;
 } & Pick<ReviewClient, "edit" | "remove">;
 
+export type DayCount = { date: string; count: number };
+
+export type Recall = { passed: number; total: number };
+
+export type Retention = { days: number; young: Recall; mature: Recall };
+
+export type Stats = { heatmap: DayCount[]; forecast: DayCount[]; retention: Retention[] };
+
+export type StatsClient = { stats: (deck: string | null) => Promise<Stats | "signed-out"> };
+
 export type SessionStatus = "loading" | "signed-out" | "failed" | "missing" | "reviewing" | "waiting" | "done";
 
 export type DeckListStatus = "loading" | "signed-out" | "failed" | "ready";
