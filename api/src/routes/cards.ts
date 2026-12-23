@@ -1,5 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
-import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, isNotNull, isNull, or } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import { newCardAllowance } from "../daily-limit";
@@ -33,6 +33,23 @@ const editSchema = mineSchema
   .partial()
   .extend({ flag: z.int().min(0).max(7).optional() })
   .refine((edit) => Object.values(edit).some((value) => value !== undefined), "nothing to change");
+
+const listQuery = z.object({
+  itemId: z.string().optional(),
+  q: z.string().trim().max(100).optional(),
+  deck: z.string().max(64).optional(),
+  flag: z.coerce.number().int().min(0).max(7).optional(),
+  limit: z.coerce.number().int().min(1).max(200).optional(),
+  offset: z.coerce.number().int().min(0).default(0),
+});
+
+const SEARCHED = [card.word, card.reading, card.gloss, card.sentence];
+
+/** `%`, `_` and `\\` are wildcards to ILIKE; a learner typing them means the characters. */
+const matching = (text: string) => {
+  const pattern = `%${text.replace(/[\\%_]/g, "\\$&")}%`;
+  return or(...SEARCHED.map((column) => ilike(column, pattern)));
+};
 
 const cardParam = z.object({ id: z.string().min(1) });
 
@@ -97,14 +114,35 @@ export const cardRoutes = ({ auth, db, now }: RouteDeps) => {
 
   return new Hono<UserEnv>()
     .use(requireUser(auth))
-    .get("/", zValidator("query", z.object({ itemId: z.string().optional() })), async (c) => {
-      const { itemId } = c.req.valid("query");
-      const rows = await db
-        .select()
-        .from(card)
-        .where(and(ownedBy(c.var.userId), itemId ? eq(card.itemId, itemId) : undefined))
-        .orderBy(asc(card.createdAt));
-      return c.json({ cards: rows.map(toCardView) }, 200);
+    // Without `limit` every card comes back: the reader marks the words already in the deck from it.
+    .get("/", zValidator("query", listQuery), async (c) => {
+      const { itemId, q, deck, flag, limit, offset } = c.req.valid("query");
+      const rows = await scheduled()
+        .where(
+          and(
+            ownedBy(c.var.userId),
+            itemId ? eq(card.itemId, itemId) : undefined,
+            q ? matching(q) : undefined,
+            flag === undefined ? undefined : eq(card.flag, flag),
+          ),
+        )
+        .orderBy(desc(card.createdAt), asc(card.id));
+      const found = rows
+        .map((r) => ({ ...r, deckId: deckIdOfCard({ kind: r.card.sourceKind, url: r.card.sourceUrl }) }))
+        .filter((r) => !deck || r.deckId === deck);
+      const page = found.slice(offset, limit === undefined ? undefined : offset + limit);
+      return c.json(
+        {
+          cards: page.map((r) => ({
+            ...toCardView(r.card),
+            deckId: r.deckId,
+            due: r.schedule.due.toISOString(),
+            state: cardState(r.schedule),
+          })),
+          total: found.length,
+        },
+        200,
+      );
     })
     .get("/due", zValidator("query", studyDayQuery.extend({ deck: z.string().max(64).optional() })), async (c) => {
       const at = now();

@@ -62,6 +62,17 @@ export type ReviewClient = {
   remove: (cardId: string) => Promise<void>;
 };
 
+/** A card as the browser lists it: no interval previews, but the deck it belongs to. */
+export type BrowsedCard = Omit<ReviewCard, "intervals"> & { deckId: string };
+
+export type CardFilter = { text: string; deck: string | null; flag: Flag | null };
+
+export type CardPage = { cards: BrowsedCard[]; total: number };
+
+export type BrowseClient = {
+  cards: (filter: CardFilter, offset: number) => Promise<CardPage | "signed-out">;
+} & Pick<ReviewClient, "edit" | "remove">;
+
 export type SessionStatus = "loading" | "signed-out" | "failed" | "missing" | "reviewing" | "waiting" | "done";
 
 export type DeckListStatus = "loading" | "signed-out" | "failed" | "ready";

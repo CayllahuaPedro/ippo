@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { cn } from "@/lib/cn";
 import type { CardEdit, ReviewCard } from "../types";
-import { outline, primary } from "./styles";
+import { field, outline, primary } from "./styles";
 
 type Editable = Pick<ReviewCard, "reading" | "gloss" | "sentence">;
 
@@ -12,9 +12,6 @@ const FIELDS = [
   { name: "gloss", label: "Meaning", maxLength: 2000, multiline: true, japanese: false },
   { name: "sentence", label: "Sentence", maxLength: 1000, multiline: true, japanese: true },
 ] as const;
-
-const field =
-  "w-full rounded-[var(--radius-control)] border border-hairline bg-ground px-3 py-2 text-[16px] text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent";
 
 function changesOf(card: Editable, values: Editable): CardEdit {
   const edit: CardEdit = {};
@@ -58,7 +55,7 @@ export function CardEditor({ card, onSave, onCancel }: CardEditorProps) {
           value: values[name],
           maxLength,
           lang: japanese ? "ja" : undefined,
-          className: cn(field, japanese && "font-jp"),
+          className: cn(field, "w-full", japanese && "font-jp"),
           onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
             setValues((v) => ({ ...v, [name]: event.target.value })),
         };
