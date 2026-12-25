@@ -24,6 +24,9 @@ export function DeckList({ client }: { client?: DeckClient }) {
             <Link href="/review/browse" className={textLink}>
               Browse cards
             </Link>
+            <Link href="/review/stats" className={textLink}>
+              Statistics
+            </Link>
             {due ? (
               <Link href={deckHref(ALL_DECKS)} className={primary}>
                 Study all

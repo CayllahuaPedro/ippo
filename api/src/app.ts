@@ -4,6 +4,7 @@ import type { VerifyCaptcha } from "./captcha";
 import { cardRoutes } from "./routes/cards";
 import { deckRoutes } from "./routes/decks";
 import { reviewRoutes } from "./routes/reviews";
+import { statsRoutes } from "./routes/stats";
 import { type TutorUpstream, tutorRoutes } from "./routes/tutor";
 import { waitlistRoutes } from "./routes/waitlist";
 import type { RouteDeps } from "./routes/deps";
@@ -76,6 +77,7 @@ const createApp = ({
     .route("/cards", cardRoutes({ auth, db, now }))
     .route("/decks", deckRoutes({ auth, db, now }))
     .route("/reviews", reviewRoutes({ auth, db, now }))
+    .route("/stats", statsRoutes({ auth, db, now }))
     .route("/tutor", tutorRoutes({ auth, tutor }))
     .route("/waitlist", waitlistRoutes({
         db,

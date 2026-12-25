@@ -78,6 +78,57 @@ describe("POST /api/cards", () => {
   });
 });
 
+describe("the richer card fields", () => {
+  const RUBY = [{ base: "猫", reading: "ねこ" }, { base: "が" }, { base: "好", reading: "す" }, { base: "きです" }];
+  const rich = { pitchAccent: 1, sentenceRuby: RUBY, translation: "I like cats" };
+
+  async function mined(override: Record<string, unknown>) {
+    const { app, db } = await createTestEnvironment();
+    const alice = await createUserWithSession(db);
+    const res = await app.request("/api/cards", post(minedWord(override), authAs(alice)));
+    const edit = async (id: string, body: unknown) =>
+      (await app.request(`/api/cards/${id}`, { ...post(body, authAs(alice)), method: "PATCH" })).json();
+    return { app, alice, res, card: (await res.json()).card, edit };
+  }
+
+  it("keeps pitch, furigana and translation from mining", async () => {
+    const { card } = await mined(rich);
+    expect(card).toMatchObject({ ...rich, notes: "" });
+  });
+
+  it("still takes a card from an extension that doesn't send them", async () => {
+    const { res, card } = await mined({});
+    expect(res.status).toBe(201);
+    expect(card).toMatchObject({ pitchAccent: null, sentenceRuby: null, translation: "", notes: "" });
+  });
+
+  it("drops furigana that doesn't spell the sentence, but keeps the card", async () => {
+    const { res, card } = await mined({ ...rich, sentenceRuby: [{ base: "犬" }] });
+    expect(res.status).toBe(201);
+    expect(card.sentenceRuby).toBeNull();
+  });
+
+  it("forgets furigana or pitch only when the text under it changes", async () => {
+    const { card, edit } = await mined(rich);
+    expect((await edit(card.id, { notes: "from ep. 3", translation: "Cats!" })).card).toMatchObject({
+      ...rich,
+      translation: "Cats!",
+      notes: "from ep. 3",
+    });
+    expect((await edit(card.id, { sentence: "猫だ" })).card).toMatchObject({ sentenceRuby: null, pitchAccent: 1 });
+    expect((await edit(card.id, { reading: "ネコ" })).card.pitchAccent).toBeNull();
+  });
+
+  it("finds a card by its translation or its notes", async () => {
+    const { app, alice, card, edit } = await mined(rich);
+    await edit(card.id, { notes: "sounds like necktie" });
+    for (const q of ["like%20cats", "necktie"]) {
+      const found = await (await app.request(`/api/cards?q=${q}`, { headers: authAs(alice) })).json();
+      expect(found.total).toBe(1);
+    }
+  });
+});
+
 describe("GET /api/cards", () => {
   it("finds the card for an item, or nothing", async () => {
     const { app, db } = await createTestEnvironment();

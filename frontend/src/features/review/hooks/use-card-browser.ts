@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { applyEdit } from "../model/apply-edit";
 import { createBrowseClient } from "../model/browse-client";
 import type { BrowseClient, BrowsedCard, CardEdit, CardFilter, DeckListStatus } from "../types";
 
@@ -75,7 +76,7 @@ export function useCardBrowser(client: BrowseClient = defaultClient) {
   const edit = useCallback(
     async (id: string, changes: CardEdit) => {
       await client.edit(id, changes);
-      setCards((shown) => shown.map((card) => (card.id === id ? { ...card, ...changes } : card)));
+      setCards((shown) => shown.map((card) => (card.id === id ? applyEdit(card, changes) : card)));
     },
     [client],
   );

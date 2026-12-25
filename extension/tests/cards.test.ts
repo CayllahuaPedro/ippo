@@ -33,7 +33,7 @@ const source = {
   position: '83',
 };
 
-const request: MineRequest = mineRequest(neko, { word: '猫', reading: 'ねこ' }, '猫が好きです', source);
+const request: MineRequest = mineRequest(neko, { word: '猫', reading: 'ねこ' }, { accentPos: 1, sentence: '猫が好きです', translation: 'I like cats' }, source);
 
 const card = {
   id: 'c1',
@@ -46,7 +46,14 @@ const card = {
   createdAt: '2026-12-14T10:00:00.000Z',
 };
 
+const bare = { accentPos: null, sentence: '' };
+
 describe('mineRequest', () => {
+  it('takes the dictionary form\'s reading when the text has the word inflected', () => {
+    const taberu: DictEntry = { ...neko, kanji: ['食べる'], kana: ['たべる'] };
+    expect(mineRequest(taberu, { word: '食べる', reading: 'タベ' }, bare, source).reading).toBe('たべる');
+  });
+
   it('names the entry the learner saw and snapshots its first glosses', () => {
     expect(request).toEqual({
       itemId: 'jmdict:1467640',
@@ -55,16 +62,19 @@ describe('mineRequest', () => {
       reading: 'ねこ',
       gloss: 'cat, feline; shamisen; geisha',
       sentence: '猫が好きです',
+      pitchAccent: 1,
+      sentenceRuby: null,
+      translation: 'I like cats',
       source,
     });
   });
 
   it('writes the tokenizer\'s katakana reading in hiragana', () => {
-    expect(mineRequest(neko, { word: '猫', reading: 'ネコ' }, '', source).reading).toBe('ねこ');
+    expect(mineRequest(neko, { word: '猫', reading: 'ネコ' }, bare, source).reading).toBe('ねこ');
   });
 
   it("falls back to the entry's first kana when the token has no reading", () => {
-    expect(mineRequest(neko, { word: '猫' }, '', source).reading).toBe('ねこ');
+    expect(mineRequest(neko, { word: '猫' }, bare, source).reading).toBe('ねこ');
   });
 });
 
@@ -167,6 +177,33 @@ describe('popupMiner', () => {
     expect(await miner.mine()).toBe('failed');
     expect(send).toHaveBeenNthCalledWith(1, { type: 'card-status', itemId: 'jmdict:1467640' });
     expect(send).toHaveBeenNthCalledWith(2, { type: 'mine', request });
+  });
+});
+
+describe('popupMiner with an analyser', () => {
+  const token = (surface: string, ruby: string | null) =>
+    ({ surface, ruby, pattern: 'unknown', basicForm: surface }) as const;
+
+  it('adds the furigana of the sentence when mining', async () => {
+    const send = vi.fn(async () => ({ state: 'mined' as const }));
+    await popupMiner(send, request, async () => [token('猫', 'ねこ'), token('が', null), token('好き', 'すき'), token('です', null)]).mine();
+    expect(send).toHaveBeenCalledWith({
+      type: 'mine',
+      request: {
+        ...request,
+        sentenceRuby: [{ base: '猫', reading: 'ねこ' }, { base: 'が' }, { base: '好', reading: 'す' }, { base: 'きです' }],
+      },
+    });
+  });
+
+  it('mines without furigana when the analysis fails', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const send = vi.fn(async () => ({ state: 'mined' as const }));
+    const miner = popupMiner(send, request, async () => {
+      throw new Error('no tokenizer');
+    });
+    expect(await miner.mine()).toBe('mined');
+    expect(send).toHaveBeenCalledWith({ type: 'mine', request });
   });
 });
 

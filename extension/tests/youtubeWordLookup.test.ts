@@ -73,11 +73,11 @@ describe('WordLookup', () => {
     const status = vi.fn(async () => 'idle' as const);
     const miner = vi.fn(() => ({ status, mine: vi.fn() }));
     const { wl, popupRoot } = setup({ miner });
-    await wl.open(word('猫'), anchor, '猫が好きです');
+    await wl.open(word('猫'), anchor, { sentence: '猫が好きです', translation: 'I like cats' });
     expect(miner).toHaveBeenCalledWith(
       expect.objectContaining({ basicForm: '猫' }),
       expect.objectContaining({ id: '猫' }),
-      '猫が好きです',
+      { sentence: '猫が好きです', translation: 'I like cats', accentPos: 1 },
     );
     expect(popupRoot().querySelector('.mjp-mine')).not.toBeNull();
   });
@@ -88,7 +88,7 @@ describe('WordLookup', () => {
       miner,
       lookup: async () => ({ accentPos: null, posTags: {}, entries: [] }),
     });
-    await wl.open(word('猫'), anchor, '猫');
+    await wl.open(word('猫'), anchor, { sentence: '猫', translation: null });
     expect(miner).not.toHaveBeenCalled();
     expect(popupRoot().querySelector('.mjp-mine')).toBeNull();
   });

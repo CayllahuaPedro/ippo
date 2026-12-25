@@ -1,3 +1,5 @@
+import type { Segment } from "@/features/reader";
+
 export type SourceKind = "youtube" | "netflix" | "web" | "epub";
 
 export type CardSource = {
@@ -23,6 +25,12 @@ export type ReviewCard = {
   reading: string;
   gloss: string;
   sentence: string;
+  /** Mora after which the pitch drops, 0 for heiban; null when unknown. */
+  pitchAccent: number | null;
+  /** The sentence with its furigana; null when it was never analysed. */
+  sentenceRuby: Segment[] | null;
+  translation: string;
+  notes: string;
   source: CardSource;
   due: string;
   state: CardState;
@@ -30,7 +38,14 @@ export type ReviewCard = {
   intervals: Intervals;
 };
 
-export type CardEdit = Partial<{ reading: string; gloss: string; sentence: string; flag: Flag }>;
+export type CardEdit = Partial<{
+  reading: string;
+  gloss: string;
+  sentence: string;
+  translation: string;
+  notes: string;
+  flag: Flag;
+}>;
 
 export type Rating = 1 | 2 | 3 | 4;
 
@@ -72,6 +87,16 @@ export type CardPage = { cards: BrowsedCard[]; total: number };
 export type BrowseClient = {
   cards: (filter: CardFilter, offset: number) => Promise<CardPage | "signed-out">;
 } & Pick<ReviewClient, "edit" | "remove">;
+
+export type DayCount = { date: string; count: number };
+
+export type Recall = { passed: number; total: number };
+
+export type Retention = { days: number; young: Recall; mature: Recall };
+
+export type Stats = { heatmap: DayCount[]; forecast: DayCount[]; retention: Retention[] };
+
+export type StatsClient = { stats: (deck: string | null) => Promise<Stats | "signed-out"> };
 
 export type SessionStatus = "loading" | "signed-out" | "failed" | "missing" | "reviewing" | "waiting" | "done";
 
