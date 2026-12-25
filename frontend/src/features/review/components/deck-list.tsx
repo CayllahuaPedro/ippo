@@ -6,7 +6,7 @@ import { ALL_DECKS, anythingDue, cardTotal, deckHref } from "../model/deck";
 import type { DeckClient } from "../types";
 import { DeckTable } from "./deck-table";
 import { SessionMessage } from "./session-message";
-import { primary } from "./styles";
+import { primary, textLink } from "./styles";
 
 const count = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`;
 
@@ -19,12 +19,23 @@ export function DeckList({ client }: { client?: DeckClient }) {
     <div className="mx-auto flex w-full max-w-[728px] flex-1 flex-col gap-6 px-4 pt-8 pb-[calc(var(--tabbar-h)+env(safe-area-inset-bottom)+24px)] sm:px-8 lg:pt-12 lg:pb-12">
       <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
         <h1 className="text-[28px] leading-tight font-medium tracking-[-0.01em] sm:text-[36px]">Review</h1>
-        {due ? (
-          <Link href={deckHref(ALL_DECKS)} className={primary}>
-            Study all
-          </Link>
+        {ready ? (
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <Link href="/review/browse" className={textLink}>
+              Browse cards
+            </Link>
+            <Link href="/review/stats" className={textLink}>
+              Statistics
+            </Link>
+            {due ? (
+              <Link href={deckHref(ALL_DECKS)} className={primary}>
+                Study all
+              </Link>
+            ) : (
+              <p className="text-[15px] text-muted">All caught up for today</p>
+            )}
+          </div>
         ) : null}
-        {ready && !due ? <p className="text-[15px] text-muted">All caught up for today</p> : null}
       </header>
 
       {status === "loading" ? (

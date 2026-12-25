@@ -132,12 +132,13 @@ export default defineContentScript({
           entries[0] &&
           popupMiner(
             sendCard,
-            mineRequest(entries[0], { word: basicForm, reading }, sentenceAround(context, surface), {
-              kind: 'web',
-              title: document.title,
-              url: location.href,
-              position: null,
-            }),
+            mineRequest(
+              entries[0],
+              { word: basicForm, reading },
+              { accentPos: res.accentPos, sentence: sentenceAround(context, surface) },
+              { kind: 'web', title: document.title, url: location.href, position: null },
+            ),
+            analyze,
           );
         getPopup().show(
           el.getBoundingClientRect(),

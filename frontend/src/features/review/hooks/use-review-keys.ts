@@ -13,12 +13,14 @@ type Options = {
   edit: () => void;
   flag: (flag: Flag) => void;
   remove: () => void;
+  replay: () => void;
+  replaySentence: () => void;
 };
 
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement && target.closest("input, textarea, select, [contenteditable]") !== null;
 
-export function useReviewKeys({ enabled, revealed, reveal, rate, undo, edit, flag, remove }: Options) {
+export function useReviewKeys({ enabled, revealed, reveal, rate, undo, edit, flag, remove, replay, replaySentence }: Options) {
   useEffect(() => {
     if (!enabled) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -39,11 +41,13 @@ export function useReviewKeys({ enabled, revealed, reveal, rate, undo, edit, fla
       if (command || event.altKey) return;
 
       if (event.key.toLowerCase() === "e") return run(edit);
+      if (revealed && event.key.toLowerCase() === "r") return run(replay);
+      if (revealed && event.key.toLowerCase() === "s") return run(replaySentence);
       if (!revealed && (event.key === " " || event.key === "Enter")) return run(reveal);
       const rating = RATING_KEYS[event.key];
       if (revealed && rating) run(() => rate(rating));
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [enabled, revealed, reveal, rate, undo, edit, flag, remove]);
+  }, [enabled, revealed, reveal, rate, undo, edit, flag, remove, replay, replaySentence]);
 }

@@ -3,18 +3,17 @@
 import { useState } from "react";
 import { cn } from "@/lib/cn";
 import type { CardEdit, ReviewCard } from "../types";
-import { outline, primary } from "./styles";
+import { field, outline, primary } from "./styles";
 
-type Editable = Pick<ReviewCard, "reading" | "gloss" | "sentence">;
+type Editable = Pick<ReviewCard, "reading" | "gloss" | "sentence" | "translation" | "notes">;
 
 const FIELDS = [
   { name: "reading", label: "Reading", maxLength: 100, multiline: false, japanese: true },
   { name: "gloss", label: "Meaning", maxLength: 2000, multiline: true, japanese: false },
   { name: "sentence", label: "Sentence", maxLength: 1000, multiline: true, japanese: true },
+  { name: "translation", label: "Translation", maxLength: 1000, multiline: true, japanese: false },
+  { name: "notes", label: "Notes", maxLength: 2000, multiline: true, japanese: false },
 ] as const;
-
-const field =
-  "w-full rounded-[var(--radius-control)] border border-hairline bg-ground px-3 py-2 text-[16px] text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent";
 
 function changesOf(card: Editable, values: Editable): CardEdit {
   const edit: CardEdit = {};
@@ -32,7 +31,13 @@ type CardEditorProps = {
 };
 
 export function CardEditor({ card, onSave, onCancel }: CardEditorProps) {
-  const [values, setValues] = useState<Editable>({ reading: card.reading, gloss: card.gloss, sentence: card.sentence });
+  const [values, setValues] = useState<Editable>({
+    reading: card.reading,
+    gloss: card.gloss,
+    sentence: card.sentence,
+    translation: card.translation,
+    notes: card.notes,
+  });
   const [saving, setSaving] = useState(false);
 
   const submit = async (event: React.FormEvent) => {
@@ -58,7 +63,7 @@ export function CardEditor({ card, onSave, onCancel }: CardEditorProps) {
           value: values[name],
           maxLength,
           lang: japanese ? "ja" : undefined,
-          className: cn(field, japanese && "font-jp"),
+          className: cn(field, "w-full", japanese && "font-jp"),
           onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
             setValues((v) => ({ ...v, [name]: event.target.value })),
         };
@@ -67,7 +72,7 @@ export function CardEditor({ card, onSave, onCancel }: CardEditorProps) {
             <label htmlFor={props.id} className="text-[14px] text-muted">
               {label}
             </label>
-            {multiline ? <textarea rows={3} {...props} /> : <input type="text" {...props} />}
+            {multiline ? <textarea rows={2} {...props} /> : <input type="text" {...props} />}
           </div>
         );
       })}

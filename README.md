@@ -35,7 +35,8 @@ FastAPI routes are not built.
 | Tutor in the reader — explains the sentence under a tapped word, in the learner's language, with furigana | **Working** (signed-in only, needs `ANTHROPIC_API_KEY`) |
 | Tutor history — one conversation per sentence, kept in IndexedDB, searchable across books | **Working** |
 | Mining and SRS — `POST /cards` from the reader and the extension, FSRS scheduling on the server | **Working** |
-| Review — deck list, deck overview, per-deck options, Anki-style queue counts and interval previews, study day starting 04:00 local time | **Working** |
+| Review — deck list, deck overview, per-deck options, Anki-style queue counts and interval previews, word and sentence audio, study day starting 04:00 local time | **Working** |
+| Card browser and statistics — search, deck and flag filters, a year of reviews, the next 30 days, true retention | **Working** |
 | Discover — a curated start-here sequence of free resources for absolute beginners | **Working** (static, not personalised yet) |
 | Vocabulary-difficulty estimator — weak supervision + abstention | **Working** (offline, CPU-only) |
 | Ippo for Chrome — furigana, pitch-accent colouring, YouTube dual subtitles, mining | **Working** (see [extension/](extension/README.md)) |
@@ -148,9 +149,10 @@ frontend (Next.js 15)                      ── Vercel
         ▼  /api (same origin)
 api (Hono, served by Next on Vercel · Bun locally)
   /api/auth/*        Better Auth, Google
-  /api/cards         mine · list · due
+  /api/cards         mine · search · edit · due
   /api/decks         list · options
-  /api/reviews       FSRS scheduling
+  /api/reviews       FSRS scheduling · undo
+  /api/stats         heatmap · forecast · retention
   /api/waitlist      behind WAITLIST_OPEN
   /api/tutor         signed-in gate ──┐
         │                             │ x-tutor-secret

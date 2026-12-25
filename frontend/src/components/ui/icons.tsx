@@ -147,6 +147,15 @@ export function IconAudio({ className }: IconProps) {
   );
 }
 
+export function IconSpeaker({ className }: IconProps) {
+  return (
+    <svg aria-hidden viewBox="0 0 20 20" className={className} {...stroke}>
+      <path d="M3.5 8v4h2.75L10 15.25V4.75L6.25 8z" />
+      <path d="M12.75 7.5a3.5 3.5 0 0 1 0 5M14.75 5.25a6.75 6.75 0 0 1 0 9.5" />
+    </svg>
+  );
+}
+
 export function IconArticle({ className }: IconProps) {
   return (
     <svg aria-hidden data-icon="article" viewBox="0 0 20 20" className={className} {...stroke}>

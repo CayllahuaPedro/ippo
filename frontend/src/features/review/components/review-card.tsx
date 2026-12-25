@@ -1,7 +1,10 @@
-import { splitAround } from "../model/highlight";
+import { PitchReading, pitchName } from "@/features/reader";
+import { isJapanese } from "../model/deck";
 import { sourceHref, sourceLabel } from "../model/source";
 import type { ReviewCard as Card } from "../types";
+import { CardSentence } from "./card-sentence";
 import { FlagMarker } from "./flag-marker";
+import { PlayButton } from "./play-button";
 
 type ReviewCardProps = {
   card: Card;
@@ -9,10 +12,12 @@ type ReviewCardProps = {
   progress: number;
   progressText: string;
   aside?: React.ReactNode;
+  /** Say the word or its sentence; absent when nothing on this device speaks Japanese. */
+  audio?: { word: () => void; sentence: () => void } | null;
 };
 
-export function ReviewCard({ card, revealed, progress, progressText, aside }: ReviewCardProps) {
-  const { before, match, after } = splitAround(card.sentence, card.word);
+export function ReviewCard({ card, revealed, progress, progressText, aside, audio }: ReviewCardProps) {
+  const pitch = card.pitchAccent === null ? null : pitchName(card.reading, card.pitchAccent);
 
   return (
     <article className="relative flex flex-col overflow-hidden rounded-[var(--radius-panel)] border border-hairline bg-ground">
@@ -38,15 +43,10 @@ export function ReviewCard({ card, revealed, progress, progressText, aside }: Re
           {card.word}
         </h2>
         {card.sentence ? (
-          <p lang="ja" className="max-w-[24em] font-jp text-[20px] leading-[1.9] text-ink sm:text-[23px]">
-            {before}
-            {match ? (
-              <mark className="rounded-[3px] bg-tint px-0.5 text-ink underline decoration-accent decoration-[3px] underline-offset-[0.32em]">
-                {match}
-              </mark>
-            ) : null}
-            {after}
-          </p>
+          <div className="flex flex-col items-center gap-2">
+            <CardSentence card={card} revealed={revealed} />
+            {revealed && audio ? <PlayButton label="Play the sentence" shortcut="S" onPlay={audio.sentence} /> : null}
+          </div>
         ) : null}
       </div>
 
@@ -55,10 +55,34 @@ export function ReviewCard({ card, revealed, progress, progressText, aside }: Re
           <div className="min-h-0 overflow-hidden">
             <hr className="mx-5 my-0 border-0 border-t border-hairline sm:mx-10" />
             <div className="flex flex-col items-center gap-3 px-5 pt-8 pb-10 text-center sm:px-10 sm:pb-12">
-              <p lang="ja" className="font-jp text-[24px] leading-[1.3] text-muted sm:text-[28px]">
-                {card.reading}
-              </p>
+              <div className="flex items-center gap-2">
+                {/* Balances the button, so the reading stays centred under the word. */}
+                {audio ? <span aria-hidden className="size-9" /> : null}
+                <PitchReading
+                  kana={card.reading}
+                  accent={pitch ? card.pitchAccent : null}
+                  className="text-[24px] leading-[1.3] text-muted sm:text-[28px]"
+                />
+                {audio ? <PlayButton label="Play the word" shortcut="R" onPlay={audio.word} /> : null}
+              </div>
+              {pitch ? <p className="text-[14px] text-muted">{pitch}</p> : null}
               <p className="max-w-[36ch] text-[19px] leading-[1.5] text-ink sm:text-[21px]">{card.gloss}</p>
+              {card.translation ? (
+                <p className="mt-2 max-w-[48ch] text-[16px] leading-[1.55] whitespace-pre-line text-muted">
+                  {card.translation}
+                </p>
+              ) : null}
+              {card.notes ? (
+                <div className="mt-3 w-full max-w-[48ch] border-t border-hairline pt-4 text-left">
+                  <p className="text-[14px] text-muted">Notes</p>
+                  <p
+                    lang={isJapanese(card.notes) ? "ja" : undefined}
+                    className="text-[16px] leading-[1.55] wrap-anywhere whitespace-pre-line text-ink"
+                  >
+                    {card.notes}
+                  </p>
+                </div>
+              ) : null}
               <a
                 href={sourceHref(card.source)}
                 target="_blank"

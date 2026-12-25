@@ -18,6 +18,10 @@ const neko = {
   },
   due: "2026-12-14T10:00:00.000Z",
   state: "new" as const,
+  pitchAccent: null,
+  sentenceRuby: null,
+  translation: "",
+  notes: "",
   flag: 0 as const,
   intervals: {
     "1": "2026-12-14T10:01:00.000Z",
@@ -281,5 +285,53 @@ describe("ReviewSession card actions", () => {
     expect(api.undo).toHaveBeenCalledWith("r1");
     expect(await screen.findByRole("heading", { name: "猫" })).toBeTruthy();
     await waitFor(() => expect(screen.queryByRole("button", { name: "Undo" })).toBeNull());
+  });
+
+  it("says the word on reveal, and again from the button or with R", async () => {
+    const speaker = {
+      watch: (onChange: (available: boolean) => void) => {
+        onChange(true);
+        return () => {};
+      },
+      speak: vi.fn(),
+      stop: vi.fn(),
+    };
+    render(<ReviewSession client={client({ cards: [neko], nextDueAt: null })} speaker={speaker} />);
+    await screen.findByRole("heading", { name: "猫" });
+    expect(speaker.speak).not.toHaveBeenCalled();
+
+    await userEvent.keyboard(" ");
+    await userEvent.click(screen.getByRole("button", { name: "Play the word" }));
+    await userEvent.keyboard("r");
+
+    expect(speaker.speak.mock.calls).toEqual([["ねこ"], ["ねこ"], ["ねこ"]]);
+  });
+
+  it("hides the play button where nothing speaks Japanese", async () => {
+    render(<ReviewSession client={client({ cards: [neko], nextDueAt: null })} />);
+    await screen.findByRole("heading", { name: "猫" });
+    await userEvent.keyboard(" ");
+    expect(screen.queryByRole("button", { name: "Play the word" })).toBeNull();
+  });
+
+  it("keeps every hint off the front, and shows the whole card on reveal", async () => {
+    const rich = {
+      ...neko,
+      pitchAccent: 1,
+      sentenceRuby: [{ base: "猫", reading: "ねこ" }, { base: "が好きです" }],
+      translation: "I like cats",
+      notes: "From the vlog",
+    };
+    render(<ReviewSession client={client({ cards: [rich], nextDueAt: null })} />);
+    await screen.findByRole("heading", { name: "猫" });
+    const sentence = document.querySelector("[data-furi]")!;
+    expect(sentence.getAttribute("data-furi")).toBe("off");
+    for (const hint of ["Atamadaka [1]", "I like cats", "From the vlog"]) expect(screen.queryByText(hint)).toBeNull();
+
+    await userEvent.keyboard(" ");
+
+    expect(sentence.getAttribute("data-furi")).toBe("always");
+    expect(sentence.querySelector("mark rt")?.textContent).toBe("ねこ");
+    for (const hint of ["Atamadaka [1]", "I like cats", "From the vlog"]) expect(screen.getByText(hint)).toBeTruthy();
   });
 });
