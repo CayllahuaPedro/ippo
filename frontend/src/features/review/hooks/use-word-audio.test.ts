@@ -3,8 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import type { Speaker } from "../model/speech";
 import { useWordAudio } from "./use-word-audio";
 
-const neko = { id: "c1", word: "猫", reading: "ねこ" };
-const inu = { id: "c2", word: "犬", reading: "いぬ" };
+const neko = { id: "c1", word: "猫", reading: "ねこ", sentence: "猫だ" };
+const inu = { id: "c2", word: "犬", reading: "いぬ", sentence: "犬だ" };
 
 function fakeSpeaker(available = true) {
   let report: (available: boolean) => void = () => {};
@@ -29,7 +29,7 @@ describe("useWordAudio", () => {
     const speaker = fakeSpeaker();
     const { result, rerender } = setup(speaker, { card: neko, revealed: false });
     expect(speaker.speak).not.toHaveBeenCalled();
-    expect(result.current.play).toBeNull();
+    expect(result.current).toBeNull();
 
     rerender({ card: neko, revealed: true });
     rerender({ card: { ...neko, reading: "ネコ" }, revealed: true });
@@ -37,11 +37,12 @@ describe("useWordAudio", () => {
     expect(speaker.speak.mock.calls).toEqual([["ねこ"]]);
   });
 
-  it("replays on request", () => {
+  it("replays the word or the sentence on request", () => {
     const speaker = fakeSpeaker();
     const { result } = setup(speaker, { card: neko, revealed: true });
-    act(() => result.current.play!());
-    expect(speaker.speak).toHaveBeenCalledTimes(2);
+    act(() => result.current!.word());
+    act(() => result.current!.sentence());
+    expect(speaker.speak.mock.calls).toEqual([["ねこ"], ["ねこ"], ["猫だ"]]);
   });
 
   it("goes quiet when the session moves to the next card", () => {
@@ -55,8 +56,8 @@ describe("useWordAudio", () => {
   it("offers no replay until a Japanese voice turns up", () => {
     const speaker = fakeSpeaker(false);
     const { result } = setup(speaker, { card: neko, revealed: true });
-    expect(result.current.play).toBeNull();
+    expect(result.current).toBeNull();
     act(() => speaker.change(true));
-    expect(result.current.play).not.toBeNull();
+    expect(result.current).not.toBeNull();
   });
 });

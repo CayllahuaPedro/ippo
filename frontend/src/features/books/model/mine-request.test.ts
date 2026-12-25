@@ -9,6 +9,7 @@ describe("mineRequest", () => {
       mineRequest({
         entry,
         sentence: "雪が降る。",
+        sentenceRuby: [{ base: "雪", reading: "ゆき" }, { base: "が降る。" }],
         book: { id: "b1", title: "雪国" },
         position: { chapter: 2, paragraph: 11 },
         origin: "http://app.test",
@@ -20,6 +21,8 @@ describe("mineRequest", () => {
       reading: entry.kana,
       gloss: "snow; snowfall",
       sentence: "雪が降る。",
+      pitchAccent: entry.accent,
+      sentenceRuby: [{ base: "雪", reading: "ゆき" }, { base: "が降る。" }],
       source: {
         kind: "epub",
         title: "雪国",

@@ -13,6 +13,10 @@ const neko: BrowsedCard = {
   source: { kind: "youtube", title: "Cats of Tokyo", url: "https://www.youtube.com/watch?v=abc", position: "83" },
   due: "2026-12-14T10:00:00.000Z",
   state: "new",
+  pitchAccent: null,
+  sentenceRuby: null,
+  translation: "",
+  notes: "",
   flag: 0,
   deckId: "d1",
 };

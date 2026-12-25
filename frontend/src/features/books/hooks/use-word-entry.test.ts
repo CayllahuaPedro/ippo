@@ -48,3 +48,49 @@ describe("useWordEntry for a proper name", () => {
     expect(client.mine).not.toHaveBeenCalled();
   });
 });
+
+describe("useWordEntry mining a word", () => {
+  const pick: TokenPick = {
+    key: "p0-t0",
+    token: {
+      id: "t0",
+      segments: [{ base: "猫", reading: "ねこ" }],
+      entryId: "jmdict:1467640",
+      start: 0,
+      word: { surface: "猫", basicForm: "猫", reading: "ネコ" },
+    },
+    rect: new DOMRect(),
+  };
+  const entry = { id: "1467640", kanji: ["猫"], kana: ["ねこ"], forms: ["猫"], common: true, senses: [{ pos: ["n"], gloss: ["cat"] }] };
+
+  async function mineWith(analyze: JpEngine["analyze"]) {
+    const client = { status: vi.fn(async () => "idle"), mine: vi.fn(async () => "mined"), deck: vi.fn() };
+    const engine: JpEngine = { analyze, lookup: async () => ({ entries: [entry], accentPos: 1, posTags: {} }) };
+    const load = async () => engine;
+    const { result } = renderHook(() =>
+      useWordEntry(pick, { ...context, paragraphs: ["猫だ。"] }, client as unknown as CardClient, load),
+    );
+    await waitFor(() => expect(result.current.mineState).toBe("idle"));
+    await act(() => result.current.mine());
+    expect(result.current.mineState).toBe("mined");
+    return client.mine.mock.calls[0] as unknown[];
+  }
+
+  it("sends the pitch and the sentence's furigana along", async () => {
+    const token = (surface: string, ruby: string | null) => ({ surface, ruby, pattern: "unknown" as const, basicForm: surface });
+    const [request] = await mineWith(async () => [token("猫", "ねこ"), token("だ", null), token("。", null)]);
+    expect(request).toMatchObject({
+      sentence: "猫だ。",
+      pitchAccent: 1,
+      sentenceRuby: [{ base: "猫", reading: "ねこ" }, { base: "だ。" }],
+    });
+  });
+
+  it("still mines when the sentence can't be analysed", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const [request] = await mineWith(async () => {
+      throw new Error("no tokenizer");
+    });
+    expect(request).toMatchObject({ sentence: "猫だ。", sentenceRuby: null });
+  });
+});

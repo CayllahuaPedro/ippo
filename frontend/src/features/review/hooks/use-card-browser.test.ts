@@ -12,6 +12,10 @@ const card = (id: string, word = id): BrowsedCard => ({
   source: { kind: "web", title: "Page", url: "https://a.test", position: null },
   due: "2026-12-14T10:00:00.000Z",
   state: "new",
+  pitchAccent: null,
+  sentenceRuby: null,
+  translation: "",
+  notes: "",
   flag: 0,
   deckId: "d1",
 });

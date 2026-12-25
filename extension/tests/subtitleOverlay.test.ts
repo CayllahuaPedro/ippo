@@ -243,18 +243,18 @@ describe('SubtitleOverlay interactive primary line', () => {
     expect(root.querySelector('.mjp-sub-secondary .mjp-token')).toBeNull();
   });
 
-  it('reports a word click with its ref and rect, and swallows the event', () => {
+  it('reports a word click with its ref, rect and lines, and swallows the event', () => {
     const onWordClick = vi.fn();
     const c = document.createElement('div');
     const outer = vi.fn();
     c.addEventListener('click', outer);
-    new SubtitleOverlay(c, { onWordClick }).setLines('猫、', null, tokens);
+    new SubtitleOverlay(c, { onWordClick }).setLines('猫、', 'a cat,', tokens);
     const token = hostOf(c).shadowRoot!.querySelector('.mjp-token') as HTMLElement;
     token.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
     expect(onWordClick).toHaveBeenCalledWith(
       { surface: '猫', basicForm: '猫', reading: 'ねこ' },
       expect.anything(),
-      '猫、',
+      { sentence: '猫、', translation: 'a cat,' },
     );
     expect(outer).not.toHaveBeenCalled();
   });

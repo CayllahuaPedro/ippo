@@ -15,7 +15,7 @@ const en: PrivacyCopy = {
       "What Ippo, Ippo for Chrome and the waitlist collect, what stays on your device, and how to delete your data.",
   },
   title: "Privacy",
-  updated: "Last updated: December 19, 2026",
+  updated: "Last updated: December 23, 2026",
   intro:
     "Ippo is an open-source project for reading Japanese. This page covers the web app, the Ippo for Chrome extension and the waitlist. The short version: we keep what you need to sign in, your cards and your reviews. Your books, your dictionaries and the words you mark as known stay on your device. No ads, no analytics, and we never sell data.",
   sections: [
@@ -32,8 +32,9 @@ const en: PrivacyCopy = {
         "When you add a word to your SRS, from the reader or from Ippo for Chrome, we store the card on our server:",
       ],
       items: [
-        "The word, its reading and its meaning.",
-        "The sentence you found it in.",
+        "The word, its reading, its pitch accent and its meaning.",
+        "The sentence you found it in, with its readings, and its translation when the subtitles had one.",
+        "Any translation or notes you write on the card.",
         "The title and address of the source, such as a YouTube video, and your position in it when you added the word.",
         "Each review: the rating you gave and when, plus the schedule that decides when the card comes back.",
         "Your deck settings, such as new cards per day and whether to show a timer.",
@@ -52,6 +53,12 @@ const en: PrivacyCopy = {
         "EPUB books you import, their text, and how far you've read in each one.",
         "The words you mark as known or learning in the reader.",
         "The dictionaries and the Japanese word splitter Ippo uses to look words up.",
+      ],
+    },
+    {
+      title: "Card audio",
+      paragraphs: [
+        "Your browser's own voice reads cards aloud. Some browsers offer voices that run on their maker's servers; with one of those, the word or sentence being read is sent there, not to us.",
       ],
     },
     {
@@ -103,7 +110,7 @@ const es: PrivacyCopy = {
       "Qué recogen Ippo, Ippo for Chrome y la lista de espera, qué se queda en tu dispositivo y cómo borrar tus datos.",
   },
   title: "Privacidad",
-  updated: "Última actualización: 19 de diciembre de 2026",
+  updated: "Última actualización: 23 de diciembre de 2026",
   intro:
     "Ippo es un proyecto de código abierto para leer japonés. Esta página cubre la app web, la extensión Ippo for Chrome y la lista de espera. En resumen: guardamos lo necesario para que inicies sesión, tus tarjetas y tus repasos. Tus libros, tus diccionarios y las palabras que marcas como conocidas se quedan en tu dispositivo. Sin anuncios, sin analíticas, y nunca vendemos datos.",
   sections: [
@@ -120,8 +127,9 @@ const es: PrivacyCopy = {
         "Cuando añades una palabra a tu SRS, desde el lector o desde Ippo for Chrome, guardamos la tarjeta en nuestro servidor:",
       ],
       items: [
-        "La palabra, su lectura y su significado.",
-        "La oración en la que la encontraste.",
+        "La palabra, su lectura, su acento tonal y su significado.",
+        "La oración en la que la encontraste, con sus lecturas, y su traducción cuando los subtítulos la tenían.",
+        "La traducción o las notas que escribas en la tarjeta.",
         "El título y la dirección de la fuente, como un video de YouTube, y tu posición en ella cuando añadiste la palabra.",
         "Cada repaso: la calificación que diste y cuándo, además del calendario que decide cuándo vuelve la tarjeta.",
         "La configuración de tu mazo, como las tarjetas nuevas por día y si se muestra un temporizador.",
@@ -140,6 +148,12 @@ const es: PrivacyCopy = {
         "Los libros EPUB que importas, su texto y hasta dónde leíste cada uno.",
         "Las palabras que marcas como conocidas o en aprendizaje en el lector.",
         "Los diccionarios y el separador de palabras japonesas que usa Ippo para buscar palabras.",
+      ],
+    },
+    {
+      title: "Audio de las tarjetas",
+      paragraphs: [
+        "La voz de tu propio navegador lee las tarjetas. Algunos navegadores ofrecen voces que funcionan en los servidores de su fabricante; con una de esas, la palabra u oración que se lee se envía allí, no a nosotros.",
       ],
     },
     {
