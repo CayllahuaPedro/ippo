@@ -7,6 +7,7 @@ export {
   type PassageTextLabels,
   type TokenPick,
 } from "./components/passage-text";
+export { PitchReading } from "./components/pitch-reading";
 export { ReaderSettingsProvider } from "./components/reader-settings-provider";
 export {
   WordEntry,

@@ -35,7 +35,8 @@ FastAPI routes are not built.
 | Tutor in the reader — explains the sentence under a tapped word, in the learner's language, with furigana | **Working** (signed-in only, needs `ANTHROPIC_API_KEY`) |
 | Tutor history — one conversation per sentence, kept in IndexedDB, searchable across books | **Working** |
 | Mining and SRS — `POST /cards` from the reader and the extension, FSRS scheduling on the server | **Working** |
-| Review — deck list, deck overview, per-deck options, Anki-style queue counts and interval previews, study day starting 04:00 local time | **Working** |
+| Review — deck list, deck overview, per-deck options, Anki-style queue counts and interval previews, word and sentence audio, study day starting 04:00 local time | **Working** |
+| Card browser and statistics — search, deck and flag filters, a year of reviews, the next 30 days, true retention | **Working** |
 | Discover — a curated start-here sequence of free resources for absolute beginners | **Working** (static, not personalised yet) |
 | Vocabulary-difficulty estimator — weak supervision + abstention | **Working** (offline, CPU-only) |
 | Ippo for Chrome — furigana, pitch-accent colouring, YouTube dual subtitles, mining | **Working** (see [extension/](extension/README.md)) |
@@ -148,9 +149,10 @@ frontend (Next.js 15)                      ── Vercel
         ▼  /api (same origin)
 api (Hono, served by Next on Vercel · Bun locally)
   /api/auth/*        Better Auth, Google
-  /api/cards         mine · list · due
+  /api/cards         mine · search · edit · due
   /api/decks         list · options
-  /api/reviews       FSRS scheduling
+  /api/reviews       FSRS scheduling · undo
+  /api/stats         heatmap · forecast · retention
   /api/waitlist      behind WAITLIST_OPEN
   /api/tutor         signed-in gate ──┐
         │                             │ x-tutor-secret
@@ -231,7 +233,7 @@ variable, naming each one that failed:
 | `BETTER_AUTH_SECRET` | At least 32 characters; signs session cookies. Generate with `openssl rand -base64 32` |
 | `BETTER_AUTH_URL` | The API's own public URL |
 | `WEB_ORIGIN` | The web app's origin; the only web origin CORS and Better Auth trust |
-| `EXTENSION_ORIGIN` | `chrome-extension://ibeglecogkkpkmmgjmaoomcmajkoedgd`, the extension's fixed id |
+| `EXTENSION_ORIGIN` | The extension variant this API serves: `chrome-extension://gefjiofhffojfdnlieagklmjaembaolh` (dev) locally, `chrome-extension://ibeglecogkkpkmmgjmaoomcmajkoedgd` in production |
 | `TUTOR_URL`, `TUTOR_SECRET` | Optional. The FastAPI tutor's URL and the shared secret (32+ characters) it expects; without them `POST /api/tutor` answers 503 |
 | `WAITLIST_OPEN` | Optional. `true` makes `POST /api/waitlist` store sign-ups; anything else, or unset, keeps the waitlist closed |
 | `TURNSTILE_SECRET_KEY` | Required while `WAITLIST_OPEN=true`. The secret of the [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) widget the landing's form renders; the API checks each sign-up's token with it before storing anything. Locally, use the test secret `1x0000000000000000000000000000000AA`, which accepts every token |
@@ -294,7 +296,8 @@ Without `NEXT_PUBLIC_TUTOR_API` the tutor is left out of the reader entirely.
 bun install                   # once, from the repo root
 cd extension
 bun run build:dict            # needs the raw dictionary sources, see extension/README.md
-bun run build                 # load extension/.output/chrome-mv3 as an unpacked extension
+bun run build:dev             # against localhost: load extension/.output/chrome-mv3-dev
+bun run build                 # against production: load extension/.output/chrome-mv3
 ```
 
 ### Tests

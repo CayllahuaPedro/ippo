@@ -1,3 +1,7 @@
-export const WEB_ORIGIN: string = import.meta.env.WXT_WEB_ORIGIN ?? 'http://localhost:3000';
+import { variantFor } from './variant';
 
-export const API_URL: string = import.meta.env.WXT_API_URL ?? 'http://localhost:3001';
+const variant = variantFor(import.meta.env.MODE, import.meta.env);
+
+export const WEB_ORIGIN = variant.webOrigin;
+
+export const API_URL = variant.apiUrl;

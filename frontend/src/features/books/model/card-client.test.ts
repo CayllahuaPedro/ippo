@@ -9,6 +9,8 @@ const request: MineRequest = {
   reading: "ゆき",
   gloss: "snow",
   sentence: "雪が降る。",
+  pitchAccent: null,
+  sentenceRuby: null,
   source: { kind: "epub", title: "本", url: "http://app.test/reader/b1", position: "chapter 1, paragraph 2" },
 };
 

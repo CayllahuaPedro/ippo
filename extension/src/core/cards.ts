@@ -1,6 +1,8 @@
 import { createApiClient } from './api';
 import { itemRefFromEntry } from './item';
 import { katakanaToHiragana } from './kana';
+import { type RubySegment, sentenceRuby } from './ruby';
+import type { RenderToken } from './annotate';
 import { clearSessionToken, getSessionToken } from './session';
 import type { DictEntry } from './types';
 
@@ -20,7 +22,17 @@ export interface MineRequest {
   reading: string;
   gloss: string;
   sentence: string;
+  pitchAccent: number | null;
+  sentenceRuby: RubySegment[] | null;
+  translation: string;
   source: CardSource;
+}
+
+/** What the page knows about the word beyond its dictionary entry. */
+export interface MineContext {
+  accentPos: number | null;
+  sentence: string;
+  translation?: string | null;
 }
 
 export interface PopupMiner {
@@ -36,21 +48,30 @@ const GLOSS_SENSES = 3;
 const MAX_SENTENCE = 300;
 const SENTENCE_END = /[。！？!?\n]/;
 
+/** The dictionary form's reading: the token's own belongs to the inflected form (食べ, not 食べる). */
+function readingOf(entry: DictEntry, tokenReading: string | undefined): string {
+  const reading = tokenReading && katakanaToHiragana(tokenReading);
+  return entry.kana.find((kana) => katakanaToHiragana(kana) === reading) ?? entry.kana[0] ?? reading ?? '';
+}
+
 export function mineRequest(
   entry: DictEntry,
   word: { word: string; reading?: string },
-  sentence: string,
+  { accentPos, sentence, translation }: MineContext,
   source: CardSource,
 ): MineRequest {
   return {
     ...itemRefFromEntry(entry),
     word: word.word,
-    reading: word.reading ? katakanaToHiragana(word.reading) : (entry.kana[0] ?? ''),
+    reading: readingOf(entry, word.reading),
     gloss: entry.senses
       .slice(0, GLOSS_SENSES)
       .map((s) => s.gloss.join(', '))
       .join('; '),
-    sentence,
+    sentence: sentence.trim(),
+    pitchAccent: accentPos,
+    sentenceRuby: null,
+    translation: translation?.trim() ?? '',
     source,
   };
 }
@@ -109,7 +130,17 @@ export async function handleCardMessage(msg: CardMsg, apiUrl: string): Promise<{
 export function popupMiner(
   send: (msg: CardMsg) => Promise<{ state: MineState }>,
   request: MineRequest,
+  analyze?: (text: string) => Promise<RenderToken[]>,
 ): PopupMiner {
+  const withRuby = async (): Promise<MineRequest> => {
+    if (!analyze || !request.sentence) return request;
+    try {
+      return { ...request, sentenceRuby: sentenceRuby(await analyze(request.sentence)) };
+    } catch (error) {
+      console.warn('[ippo] no furigana for this sentence, mining without it', error);
+      return request;
+    }
+  };
   const ask = async (msg: CardMsg, fallback: MineState) => {
     try {
       return (await send(msg)).state;
@@ -120,7 +151,7 @@ export function popupMiner(
   };
   return {
     status: () => ask({ type: 'card-status', itemId: request.itemId }, 'idle'),
-    mine: () => ask({ type: 'mine', request }, 'failed'),
+    mine: async () => ask({ type: 'mine', request: await withRuby() }, 'failed'),
   };
 }
 

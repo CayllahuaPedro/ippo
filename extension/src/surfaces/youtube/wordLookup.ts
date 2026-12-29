@@ -1,7 +1,7 @@
 import { DictPopup } from '../../ui/DictPopup';
-import type { WordRef } from '../../ui/SubtitleOverlay';
+import type { SubtitleLine, WordRef } from '../../ui/SubtitleOverlay';
 import type { LookupResult } from '../../core/messages';
-import type { PopupMiner } from '../../core/cards';
+import type { MineContext, PopupMiner } from '../../core/cards';
 import type { DictEntry } from '../../core/types';
 
 export interface VideoLike extends EventTarget {
@@ -15,7 +15,7 @@ export interface WordLookupDeps {
   video: VideoLike;
   lookup(word: WordRef): Promise<LookupResult>;
   pauseEnabled(): boolean;
-  miner?(word: WordRef, entry: DictEntry, sentence: string): PopupMiner;
+  miner?(word: WordRef, entry: DictEntry, context: MineContext): PopupMiner;
   doc?: Document;
 }
 
@@ -41,7 +41,7 @@ export class WordLookup {
     });
   }
 
-  async open(word: WordRef, anchor: DOMRect, sentence = ''): Promise<void> {
+  async open(word: WordRef, anchor: DOMRect, line: SubtitleLine = { sentence: '', translation: null }): Promise<void> {
     const id = ++this.requestId;
     if (this.resumeTimer !== undefined) {
       clearTimeout(this.resumeTimer);
@@ -73,7 +73,7 @@ export class WordLookup {
           name: word.name,
         },
         'above',
-        entries[0] && this.deps.miner?.(word, entries[0], sentence),
+        entries[0] && this.deps.miner?.(word, entries[0], { ...line, accentPos: res.accentPos }),
       );
     } catch (err) {
       if (id !== this.requestId) return;

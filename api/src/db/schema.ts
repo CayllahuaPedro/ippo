@@ -16,6 +16,7 @@ import {
   timestamp,
   unique,
 } from "drizzle-orm/pg-core";
+import type { RubySegment } from "../ruby";
 import type { StoredSchedule } from "../srs";
 
 export const user = pgTable("user", {
@@ -91,6 +92,12 @@ export const card = pgTable(
     reading: text("reading").notNull(),
     gloss: text("gloss").notNull(),
     sentence: text("sentence").notNull(),
+    /** Mora after which the pitch drops, 0 for heiban; null when unknown. */
+    pitchAccent: smallint("pitch_accent"),
+    /** The sentence cut into runs with their furigana; null when it was never analysed. */
+    sentenceRuby: jsonb("sentence_ruby").$type<RubySegment[]>(),
+    translation: text("translation").notNull().default(""),
+    notes: text("notes").notNull().default(""),
     sourceKind: sourceKind("source_kind").notNull(),
     sourceTitle: text("source_title").notNull(),
     sourceUrl: text("source_url").notNull(),

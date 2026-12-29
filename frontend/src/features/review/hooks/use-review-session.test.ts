@@ -12,6 +12,10 @@ const card = (id: string, word = id, state: ReviewCard["state"] = "new"): Review
   source: { kind: "web", title: "Page", url: "https://page.test", position: null },
   due: "2026-12-14T10:00:00.000Z",
   state,
+  pitchAccent: null,
+  sentenceRuby: null,
+  translation: "",
+  notes: "",
   flag: 0,
   intervals: {
     "1": "2026-12-14T10:01:00.000Z",

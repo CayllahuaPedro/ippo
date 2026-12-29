@@ -1,3 +1,4 @@
+import { sentenceRuby } from "ippo-extension/core/ruby";
 import { useCallback, useEffect, useState } from "react";
 import type { DictionaryEntry, TokenPick } from "@/features/reader";
 import { type CardClient, createCardClient } from "../model/card-client";
@@ -68,11 +69,21 @@ export function useWordEntry(
   const mine = useCallback(async () => {
     if (!entry || entry.name || !pick || (mineState !== "idle" && mineState !== "failed")) return;
     const paragraph = paragraphIndexOf(pick.key) ?? 0;
+    const sentence = sentenceOfPick(pick, paragraphs);
     setMineState("saving");
+    // Furigana is a nicety: a sentence that can't be analysed is still worth a card.
+    const ruby = await load()
+      .then((engine) => engine.analyze(sentence))
+      .then(sentenceRuby)
+      .catch((error: unknown) => {
+        console.warn("[ippo] no furigana for this sentence", error);
+        return null;
+      });
     const state = await client.mine(
       mineRequest({
         entry,
-        sentence: sentenceOfPick(pick, paragraphs),
+        sentence,
+        sentenceRuby: ruby,
         book,
         position: { chapter, paragraph },
         origin: window.location.origin,
@@ -80,7 +91,7 @@ export function useWordEntry(
     );
     setMineState(state);
     if (state === "mined") onMined(entry.id);
-  }, [entry, pick, mineState, paragraphs, book, chapter, client, onMined]);
+  }, [entry, pick, mineState, paragraphs, book, chapter, client, load, onMined]);
 
   const state = isName ? "known" : mineState === "mined" ? "learning" : wordState(itemId ?? "", known, deck);
   const shown = entry ? { ...entry, state } : null;

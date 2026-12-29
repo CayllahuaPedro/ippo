@@ -1,4 +1,4 @@
-import type { DictionaryEntry } from "@/features/reader";
+import type { DictionaryEntry, Segment } from "@/features/reader";
 import type { ReadingPosition } from "../types";
 import { glossOf } from "./dictionary-entry";
 
@@ -9,18 +9,21 @@ export type MineRequest = {
   reading: string;
   gloss: string;
   sentence: string;
+  pitchAccent: number | null;
+  sentenceRuby: Segment[] | null;
   source: { kind: "epub"; title: string; url: string; position: string | null };
 };
 
 type MineContext = {
   entry: DictionaryEntry;
   sentence: string;
+  sentenceRuby: Segment[] | null;
   book: { id: string; title: string };
   position: ReadingPosition;
   origin: string;
 };
 
-export function mineRequest({ entry, sentence, book, position, origin }: MineContext): MineRequest {
+export function mineRequest({ entry, sentence, sentenceRuby, book, position, origin }: MineContext): MineRequest {
   return {
     itemId: entry.id,
     ambiguous: false,
@@ -28,6 +31,8 @@ export function mineRequest({ entry, sentence, book, position, origin }: MineCon
     reading: entry.kana,
     gloss: glossOf(entry.glosses),
     sentence,
+    pitchAccent: entry.accent,
+    sentenceRuby,
     source: {
       kind: "epub",
       title: book.title,
