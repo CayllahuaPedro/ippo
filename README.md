@@ -200,6 +200,27 @@ bun run db:migrate
 bun run dev                   # http://localhost:3001/api/health
 ```
 
+**Every time you come back to it**, for example after a reboot, start Postgres before the API. The
+container does not start on its own:
+
+```bash
+cd api
+docker compose up -d
+bun run db:migrate            # only when there are new migrations, e.g. after a git pull
+bun run dev
+```
+
+If sign-in fails and the API logs `ECONNREFUSED`, Postgres is not running.
+
+**Local and production databases are separate.** With `DATABASE_URL` set to
+`postgres://ippo:ippo@localhost:5432/ippo`, the API uses the Postgres container; production and
+Vercel previews use Neon. Users, cards and reviews are not shared between them. Check that value
+before running `db:migrate`, which migrates whatever database it points to. Production migrations
+run in the Vercel build.
+
+Local data lives in a Docker volume: `docker compose stop` keeps it, `docker compose down -v`
+deletes it.
+
 The server validates its environment at startup and refuses to boot with a missing or malformed
 variable, naming each one that failed:
 
@@ -247,6 +268,14 @@ so Phase 0 stays light and CPU-only.
 bun install                   # once, from the repo root
 cd frontend
 bun run dev                   # http://localhost:3000
+```
+
+Signing in and reviewing need the [API](#api) and its Postgres running too. To run both servers in
+one terminal, start Postgres and then use tmux from the repo root:
+
+```bash
+tmux new-session -s ippo -c "$PWD/api" 'bun run dev; exec bash' \; \
+  split-window -h -c "$PWD/frontend" 'bun run dev; exec bash'
 ```
 
 To turn the tutor on, run the API with `TUTOR_URL` (the FastAPI service, e.g.
