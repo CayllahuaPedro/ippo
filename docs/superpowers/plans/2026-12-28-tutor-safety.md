@@ -16,7 +16,7 @@
 - `question` 1–500 characters, `sentence` up to 1,000 (300 is only the limit for a selection; tapping a word sends its whole sentence), `focus_word` up to 100, `book_title` up to 200.
 - `level` is one of `N5 N4 N3 N2 N1`; `explain_in` is `es` or `en`.
 - History: at most 20 messages and 12,000 characters in total, oldest dropped first.
-- Answers are limited to 2,000 tokens.
+- Answers are limited to 8,000 tokens, thinking included (2,000 before the final review).
 - The system prompt never contains text from the learner or the book.
 - No database migration.
 - UI copy, code and commits in English. Conventional commits, with no attribution lines.

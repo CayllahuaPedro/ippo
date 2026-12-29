@@ -2,6 +2,22 @@ import { z } from "zod";
 
 const MAX_HISTORY_CHARACTERS = 12_000;
 
+type Turn = { role: "learner" | "tutor"; text: string };
+
+/** The newest turns that fit, opening on the learner. A tab opened before this
+ *  limit existed sends more, and must keep working. */
+function recent(turns: Turn[]): Turn[] {
+  let size = 0;
+  let start = turns.length;
+  while (start > 0 && size + turns[start - 1]!.text.length <= MAX_HISTORY_CHARACTERS) {
+    start -= 1;
+    size += turns[start]!.text.length;
+  }
+  const kept = turns.slice(start);
+  const first = kept.findIndex((turn) => turn.role === "learner");
+  return first === -1 ? [] : kept.slice(first);
+}
+
 const quoted = (max: number) => z.string().max(max).nullable().default(null);
 
 export const tutorAsk = z.object({
@@ -16,5 +32,5 @@ export const tutorAsk = z.object({
   history: z
     .array(z.object({ role: z.enum(["learner", "tutor"]), text: z.string().min(1) }))
     .max(20)
-    .refine((turns) => turns.reduce((sum, turn) => sum + turn.text.length, 0) <= MAX_HISTORY_CHARACTERS),
+    .transform(recent),
 });

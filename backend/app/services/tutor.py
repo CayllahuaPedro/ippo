@@ -29,7 +29,8 @@ from app.core.config import settings
 from app.models.tutor import ProseBlock, TutorAsk, TutorBlock, parse_block
 from app.services.partial_json import decode_partial_string
 
-MAX_TOKENS = 2_000
+# Thinking counts toward this limit, so it must leave room for more than the answer.
+MAX_TOKENS = 8_000
 
 # Only the fields worth watching a learner read letter by letter.
 _STREAMED_FIELD: dict[str, str] = {"prose": "text"}
@@ -209,7 +210,20 @@ class _LineScanner:
         return [BlockEnd(index=index, block=block)]
 
 
+class EmptyAnswerError(Exception):
+    """The model finished without one complete block: refused, or out of tokens."""
+
+
 async def stream_tutor_events(client: Any, ask: TutorAsk) -> AsyncIterator[TutorEvent]:
+    answered = False
+    async for event in _block_events(client, ask):
+        answered = answered or isinstance(event, BlockEnd)
+        yield event
+    if not answered:
+        raise EmptyAnswerError
+
+
+async def _block_events(client: Any, ask: TutorAsk) -> AsyncIterator[TutorEvent]:
     scanner = _LineScanner()
     index = 0
     opened_any = False

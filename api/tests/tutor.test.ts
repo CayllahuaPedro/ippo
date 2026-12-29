@@ -140,10 +140,6 @@ describe("POST /api/tutor", () => {
       ["a sentence over 1,000 characters", { sentence: "あ".repeat(1_001) }],
       ["a focus word over 100 characters", { focus_word: "あ".repeat(101) }],
       ["a book title over 200 characters", { book_title: "あ".repeat(201) }],
-      [
-        "a history over 12,000 characters",
-        { history: [{ role: "learner", text: "a".repeat(6_000) }, { role: "tutor", text: "a".repeat(6_001) }] },
-      ],
       ["a history over 20 messages", { history: Array.from({ length: 21 }, () => ({ role: "learner", text: "a" })) }],
     ];
     for (const [name, body] of invalid) {
@@ -180,6 +176,22 @@ describe("POST /api/tutor", () => {
       const history = [{ role: "learner", text: "あ".repeat(6_000) }, { role: "tutor", text: "あ".repeat(6_000) }];
 
       expect((await app.request("/api/tutor", ask(authAs(alice), { history }))).status).toBe(200);
+    });
+
+    it("drops the oldest turns of a history over 12,000 characters, as an older tab may send", async () => {
+      const { tutor, seen } = upstream();
+      const { app, db } = await createTestEnvironment({ tutor });
+      const alice = await createUserWithSession(db);
+      const history = Array.from({ length: 10 }, (_, n) => [
+        { role: "learner", text: `q${n}` },
+        { role: "tutor", text: "a".repeat(2_000) },
+      ]).flat();
+
+      const res = await app.request("/api/tutor", ask(authAs(alice), { history }));
+
+      expect(res.status).toBe(200);
+      const sent = (seen[0]?.body as { history: typeof history }).history;
+      expect(sent).toEqual(history.slice(-10));
     });
 
     it("takes a long sentence from a novel", async () => {

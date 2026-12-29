@@ -74,9 +74,9 @@ async def test_deltas_decode_escapes_rather_than_showing_them():
 @pytest.mark.asyncio
 async def test_an_opened_block_that_fails_validation_is_dropped():
     """Text already on screen must be taken back, not left there half-formed."""
-    events = await collect(['{"kind":"prose","text":"","extra":1}\n'])
+    events = await collect(['{"kind":"prose","text":"","extra":1}\n', PROSE])
 
-    assert kinds(events) == ["BlockStart", "BlockDrop"]
+    assert kinds(events)[:3] == ["BlockStart", "BlockDrop", "BlockStart"]
 
 
 @pytest.mark.asyncio
@@ -114,8 +114,3 @@ async def test_unformatted_output_still_reaches_the_learner():
 
     assert kinds(events) == ["BlockStart", "BlockDelta", "BlockEnd"]
     assert events[-1].block.text == "It adds direction, over time."
-
-
-@pytest.mark.asyncio
-async def test_an_empty_answer_emits_nothing():
-    assert await collect([]) == []

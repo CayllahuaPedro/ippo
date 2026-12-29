@@ -83,9 +83,10 @@ def test_japanese_is_delivered_whole():
 
 
 def test_a_block_that_fails_validation_is_withdrawn():
-    parsed = ask(['{"kind":"prose","text":""}\n'])
+    parsed = ask(['{"kind":"prose","text":""}\n', PROSE])
 
-    assert [name for name, _ in parsed] == ["start", "drop", "done"]
+    assert [name for name, _ in parsed][:3] == ["start", "drop", "start"]
+    assert parsed[-1][0] == "done"
 
 
 def test_closes_the_stream_with_a_done_event():
@@ -178,6 +179,13 @@ def test_takes_a_long_sentence_from_a_novel():
     )
 
     assert response.status_code == 200
+
+
+def test_a_blank_answer_ends_in_an_error_the_learner_can_retry():
+    response = client_with(FakeAnthropic([])).post("/tutor", json=ASK)
+
+    assert "event: error\n" in response.text
+    assert "event: done\n" not in response.text
 
 
 class TestSharedSecret:

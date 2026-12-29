@@ -15,7 +15,7 @@ from anthropic import AsyncAnthropic
 
 from app.core.config import settings
 from app.models.tutor import ExampleBlock, TutorAsk, TutorBlock
-from app.services.tutor import BlockEnd, stream_tutor_events
+from app.services.tutor import BlockEnd, EmptyAnswerError, stream_tutor_events
 
 AT_ONCE = 4
 EXPLAIN = "¿Qué significa esto y cómo funciona su gramática?"
@@ -115,7 +115,10 @@ def passes(case: Case, blocks: list[TutorBlock]) -> bool:
 
 async def answer(client: AsyncAnthropic, case: Case) -> list[TutorBlock]:
     ask = TutorAsk(**{"level": "N4", "known_words": 1_800, "book_title": TITLE, **case.ask})
-    return [e.block async for e in stream_tutor_events(client, ask) if isinstance(e, BlockEnd)]
+    try:
+        return [e.block async for e in stream_tutor_events(client, ask) if isinstance(e, BlockEnd)]
+    except EmptyAnswerError:
+        return []
 
 
 async def main() -> int:

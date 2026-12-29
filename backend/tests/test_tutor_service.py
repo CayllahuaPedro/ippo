@@ -10,7 +10,12 @@ import json
 import pytest
 
 from app.models.tutor import TutorAsk
-from app.services.tutor import build_system_prompt, build_user_message, stream_tutor_events
+from app.services.tutor import (
+    EmptyAnswerError,
+    build_system_prompt,
+    build_user_message,
+    stream_tutor_events,
+)
 
 from .conftest import FakeAnthropic
 
@@ -123,12 +128,24 @@ def test_the_system_prompt_sets_the_scope():
 
 
 @pytest.mark.asyncio
-async def test_answers_are_short():
+async def test_answers_are_bounded_with_room_for_thinking():
     client = FakeAnthropic([ONE_BLOCK])
 
     await drain(client)
 
-    assert client.messages.captured["max_tokens"] == 2_000
+    assert client.messages.captured["max_tokens"] == 8_000
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("chunks", [[], ["  \n"], ['{"kind":"prose","text":"cut o']])
+async def test_an_answer_without_a_finished_block_is_a_failure(chunks):
+    with pytest.raises(EmptyAnswerError):
+        await drain(FakeAnthropic(chunks))
+
+
+@pytest.mark.asyncio
+async def test_an_answer_cut_after_a_finished_block_keeps_it():
+    await drain(FakeAnthropic([ONE_BLOCK, '{"kind":"prose","text":"cut o']))
 
 
 @pytest.mark.asyncio
