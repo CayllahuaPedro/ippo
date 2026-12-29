@@ -57,6 +57,7 @@ export type TutorAsk = {
   focusWord?: string;
   /** Sentence the conversation is about. */
   sentence?: string;
+  bookTitle?: string;
   level: string;
   knownWords: number;
   explainIn: ExplainLanguage;

@@ -3,6 +3,8 @@
 import { useId, useState } from "react";
 import { IconArrowUp } from "@/components/ui/icons";
 
+const MAX_QUESTION = 500;
+
 type TutorComposerProps = {
   onSend: (question: string) => void;
   disabled: boolean;
@@ -39,6 +41,7 @@ export function TutorComposer({
           id={inputId}
           type="text"
           value={draft}
+          maxLength={MAX_QUESTION}
           onChange={(event) => setDraft(event.target.value)}
           placeholder={placeholder}
           autoComplete="off"

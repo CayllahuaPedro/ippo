@@ -17,6 +17,7 @@ describe("askBody", () => {
       question: "why しか?",
       focus_word: "しか",
       sentence: null,
+      book_title: null,
       level: "N4",
       known_words: 1842,
       explain_in: "es",
@@ -26,6 +27,29 @@ describe("askBody", () => {
 
   it("sends the sentence when there is one", () => {
     expect(askBody({ ...ASK, sentence: "今しかない。" }).sentence).toBe("今しかない。");
+  });
+
+  it("cuts a long book title without splitting a character", () => {
+    expect(askBody({ ...ASK, bookTitle: "こころ" }).book_title).toBe("こころ");
+    expect(askBody({ ...ASK, bookTitle: "あ".repeat(250) }).book_title).toBe("あ".repeat(200));
+    expect(askBody({ ...ASK, bookTitle: `${"あ".repeat(199)}𠮷` }).book_title).toBe("あ".repeat(199));
+  });
+
+  it("drops the oldest turns until the history fits in 12,000 characters", () => {
+    const history = Array.from({ length: 5 }, (_, n) => [
+      { id: `l${n}`, role: "learner" as const, text: `q${n}` },
+      {
+        id: `t${n}`,
+        role: "tutor" as const,
+        blocks: [{ index: 0, kind: "prose" as const, done: true, text: "x".repeat(4_000) }],
+      },
+    ]).flat();
+
+    const sent = askBody({ ...ASK, history }).history as { role: string; text: string }[];
+
+    expect(sent.reduce((sum, message) => sum + message.text.length, 0)).toBeLessThanOrEqual(12_000);
+    expect(sent).toHaveLength(4);
+    expect(sent[0]).toEqual({ role: "learner", text: "q3" });
   });
 
   it("sends a learner turn as its text", () => {

@@ -98,11 +98,20 @@ requires a signed-in session and forwards the request to the FastAPI service wit
 secret (`TUTOR_URL`, `TUTOR_SECRET`); the FastAPI service rejects any request without it. An
 answer that broke off, or a conversation deleted mid-stream, is never kept in history.
 
+Each learner has 50 questions a day, counted in Postgres from the first one; a question the
+tutor fails to answer is given back. The tutor answers only about Japanese, Japanese culture and
+the text being read. Book text never enters the system prompt: it travels in the user message as
+quoted JSON. `python -m evals.tutor_scope`, run from `backend/`, checks this against the real
+model; it spends API credit, so CI does not run it.
+
+The tutor's Vercel project, `ippo-tutor`, is not connected to Git: merging a change to `backend/`
+does not deploy it. Deploy the web app and API first, then the tutor by hand.
+
 - `backend/app/services/tutor.py` — the event stream
 - `backend/app/services/partial_json.py` — incremental string decoding
 - `backend/app/models/tutor.py` — the contract the model's output is held to
 - `backend/app/api/tutor.py` — SSE framing and the shared-secret check
-- `api/src/routes/tutor.ts` — the signed-in gate in front of it
+- `api/src/routes/tutor.ts` — the signed-in gate and daily limit in front of it
 - `frontend/src/features/tutor/model/conversation-store.ts` — history in IndexedDB
 
 The learner's level and known-word count are injected into the prompt, which is what makes the
