@@ -1,10 +1,9 @@
 "use client";
 
 import { useId, useRef } from "react";
-import { cn } from "@/lib/cn";
 import { IconMore } from "@/components/ui/icons";
-import { FLAGS } from "../model/flags";
 import type { Flag } from "../types";
+import { FlagPicker } from "./flag-picker";
 
 type CardMenuProps = {
   flag: Flag;
@@ -51,25 +50,7 @@ export function CardMenu({ flag, onEdit, onFlag, onDelete }: CardMenuProps) {
           <span aria-hidden className="text-[13px] text-muted">
             Flag
           </span>
-          <div className="flex flex-wrap gap-1.5">
-            {FLAGS.map((f) => (
-              <button
-                key={f.flag}
-                type="button"
-                aria-label={`${f.name} flag`}
-                aria-pressed={flag === f.flag}
-                aria-keyshortcuts={`Control+${f.flag}`}
-                title={`${f.name} · Ctrl+${f.flag}`}
-                onClick={choose(() => onFlag(f.flag))}
-                className={cn(
-                  "flex size-7 cursor-pointer items-center justify-center rounded-full border-2 border-transparent",
-                  flag === f.flag && "border-ink",
-                )}
-              >
-                <span className="size-4 rounded-full" style={{ backgroundColor: f.color }} />
-              </button>
-            ))}
-          </div>
+          <FlagPicker flag={flag} onPick={(picked) => choose(() => onFlag(picked))()} shortcuts />
         </div>
         <hr className="my-1 border-0 border-t border-hairline" />
         <button type="button" onClick={choose(onDelete)} aria-keyshortcuts="Control+Delete" className={item}>

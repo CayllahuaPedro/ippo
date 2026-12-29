@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { CardEditor } from "./card-editor";
 
-const card = { word: "猫", reading: "ねこ", gloss: "cat", sentence: "猫が好きです" };
+const card = { word: "猫", reading: "ねこ", gloss: "cat", sentence: "猫が好きです", translation: "", notes: "" };
 
 describe("CardEditor", () => {
   it("starts from the card's reading, meaning and sentence", () => {
@@ -22,6 +22,15 @@ describe("CardEditor", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(onSave).toHaveBeenCalledWith({ gloss: "feline" });
+  });
+
+  it("adds a translation and notes", async () => {
+    const onSave = vi.fn();
+    render(<CardEditor card={card} onSave={onSave} onCancel={vi.fn()} />);
+    await userEvent.type(screen.getByLabelText("Translation"), "I like cats");
+    await userEvent.type(screen.getByLabelText("Notes"), "ep. 3");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(onSave).toHaveBeenCalledWith({ translation: "I like cats", notes: "ep. 3" });
   });
 
   it("cancels instead of saving when nothing changed", async () => {

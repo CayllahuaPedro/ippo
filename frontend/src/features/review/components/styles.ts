@@ -6,6 +6,12 @@ export const primary =
 export const outline =
   "flex cursor-pointer items-center justify-center rounded-[var(--radius-control)] border border-accent bg-ground px-5 py-2.5 text-[15px] text-accent no-underline transition-colors hover:bg-tint";
 
+export const field =
+  "rounded-[var(--radius-control)] border border-hairline bg-ground px-3 py-2 text-[16px] text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent";
+
+export const textLink =
+  "text-[15px] text-muted no-underline transition-colors hover:text-accent";
+
 export const backLink =
   "-ml-1 flex w-fit items-center gap-1 rounded-[var(--radius-control)] py-1 pr-2 text-[15px] text-muted no-underline transition-colors hover:text-accent";
 

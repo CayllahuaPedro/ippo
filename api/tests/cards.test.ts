@@ -78,6 +78,57 @@ describe("POST /api/cards", () => {
   });
 });
 
+describe("the richer card fields", () => {
+  const RUBY = [{ base: "猫", reading: "ねこ" }, { base: "が" }, { base: "好", reading: "す" }, { base: "きです" }];
+  const rich = { pitchAccent: 1, sentenceRuby: RUBY, translation: "I like cats" };
+
+  async function mined(override: Record<string, unknown>) {
+    const { app, db } = await createTestEnvironment();
+    const alice = await createUserWithSession(db);
+    const res = await app.request("/api/cards", post(minedWord(override), authAs(alice)));
+    const edit = async (id: string, body: unknown) =>
+      (await app.request(`/api/cards/${id}`, { ...post(body, authAs(alice)), method: "PATCH" })).json();
+    return { app, alice, res, card: (await res.json()).card, edit };
+  }
+
+  it("keeps pitch, furigana and translation from mining", async () => {
+    const { card } = await mined(rich);
+    expect(card).toMatchObject({ ...rich, notes: "" });
+  });
+
+  it("still takes a card from an extension that doesn't send them", async () => {
+    const { res, card } = await mined({});
+    expect(res.status).toBe(201);
+    expect(card).toMatchObject({ pitchAccent: null, sentenceRuby: null, translation: "", notes: "" });
+  });
+
+  it("drops furigana that doesn't spell the sentence, but keeps the card", async () => {
+    const { res, card } = await mined({ ...rich, sentenceRuby: [{ base: "犬" }] });
+    expect(res.status).toBe(201);
+    expect(card.sentenceRuby).toBeNull();
+  });
+
+  it("forgets furigana or pitch only when the text under it changes", async () => {
+    const { card, edit } = await mined(rich);
+    expect((await edit(card.id, { notes: "from ep. 3", translation: "Cats!" })).card).toMatchObject({
+      ...rich,
+      translation: "Cats!",
+      notes: "from ep. 3",
+    });
+    expect((await edit(card.id, { sentence: "猫だ" })).card).toMatchObject({ sentenceRuby: null, pitchAccent: 1 });
+    expect((await edit(card.id, { reading: "ネコ" })).card.pitchAccent).toBeNull();
+  });
+
+  it("finds a card by its translation or its notes", async () => {
+    const { app, alice, card, edit } = await mined(rich);
+    await edit(card.id, { notes: "sounds like necktie" });
+    for (const q of ["like%20cats", "necktie"]) {
+      const found = await (await app.request(`/api/cards?q=${q}`, { headers: authAs(alice) })).json();
+      expect(found.total).toBe(1);
+    }
+  });
+});
+
 describe("GET /api/cards", () => {
   it("finds the card for an item, or nothing", async () => {
     const { app, db } = await createTestEnvironment();
@@ -93,6 +144,82 @@ describe("GET /api/cards", () => {
 
     expect(found.cards.map((c: { word: string }) => c.word)).toEqual(["猫"]);
     expect(missing.cards).toEqual([]);
+  });
+});
+
+describe("GET /api/cards as the card browser", () => {
+  const VIDEO_B = { kind: "youtube", title: "Dogs", url: "https://www.youtube.com/watch?v=dogs", position: null };
+
+  async function threeCards() {
+    let at = new Date("2026-12-14T10:00:00Z");
+    const { app, db } = await createTestEnvironment({ now: () => at });
+    const alice = await createUserWithSession(db);
+    const words = [
+      minedWord(),
+      minedWord({ itemId: "jmdict:2", word: "犬", reading: "いぬ", gloss: "Dog", sentence: "犬だ", source: VIDEO_B }),
+      minedWord({ itemId: "jmdict:3", word: "割合", reading: "わりあい", gloss: "100% ratio", sentence: "", source: VIDEO_B }),
+    ];
+    for (const word of words) {
+      await app.request("/api/cards", post(word, authAs(alice)));
+      at = new Date(at.getTime() + 60_000);
+    }
+    const list = async (query = "", user = alice) =>
+      (await app.request(`/api/cards${query}`, { headers: authAs(user) })).json();
+    const wordsOf = async (query = "") => (await list(query)).cards.map((c: { word: string }) => c.word);
+    return { app, db, alice, list, wordsOf };
+  }
+
+  it("lists the newest first with deck, due date and state", async () => {
+    const { list, wordsOf } = await threeCards();
+    expect(await wordsOf()).toEqual(["割合", "犬", "猫"]);
+    const { cards, total } = await list();
+    expect(total).toBe(3);
+    expect(cards[2]).toMatchObject({ state: "new", flag: 0, due: "2026-12-14T10:00:00.000Z" });
+    expect(cards[0].deckId).toBe(cards[1].deckId);
+    expect(cards[0].deckId).not.toBe(cards[2].deckId);
+  });
+
+  it.each([
+    ["the word", "犬", ["犬"]],
+    ["the reading", "ねこ", ["猫"]],
+    ["the meaning, in any case", "dOG", ["犬"]],
+    ["the sentence", "好き", ["猫"]],
+    ["a literal percent sign", "%", ["割合"]],
+    ["a literal underscore", "_", []],
+    ["a literal backslash", "\\", []],
+  ])("searches %s", async (_, q, expected) => {
+    const { wordsOf } = await threeCards();
+    expect(await wordsOf(`?q=${encodeURIComponent(q)}`)).toEqual(expected);
+  });
+
+  it("filters by deck and by flag, together with the search", async () => {
+    const { app, alice, list, wordsOf } = await threeCards();
+    const [ratio] = (await list()).cards;
+    await app.request(`/api/cards/${ratio.id}`, { ...post({ flag: 3 }, authAs(alice)), method: "PATCH" });
+    expect(await wordsOf(`?deck=${ratio.deckId}`)).toEqual(["割合", "犬"]);
+    expect(await wordsOf("?flag=3")).toEqual(["割合"]);
+    expect(await wordsOf("?flag=0")).toEqual(["犬", "猫"]);
+    expect(await wordsOf(`?deck=${ratio.deckId}&flag=0&q=dog`)).toEqual(["犬"]);
+  });
+
+  it("pages, and still counts everything that matches", async () => {
+    const { list, wordsOf } = await threeCards();
+    expect(await wordsOf("?limit=2")).toEqual(["割合", "犬"]);
+    expect(await wordsOf("?limit=2&offset=2")).toEqual(["猫"]);
+    expect((await list("?limit=1")).total).toBe(3);
+  });
+
+  it("leaves out deleted cards and other users' cards", async () => {
+    const { app, db, alice, list } = await threeCards();
+    const [first] = (await list()).cards;
+    await app.request(`/api/cards/${first.id}`, { method: "DELETE", headers: authAs(alice) });
+    expect((await list()).total).toBe(2);
+    expect((await list("", await createUserWithSession(db, "Bob"))).total).toBe(0);
+  });
+
+  it.each(["?flag=8", "?limit=0", "?offset=-1"])("rejects %s", async (query) => {
+    const { app, alice } = await threeCards();
+    expect((await app.request(`/api/cards${query}`, { headers: authAs(alice) })).status).toBe(400);
   });
 });
 

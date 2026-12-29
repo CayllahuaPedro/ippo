@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { applyEdit } from "../model/apply-edit";
 import { progressOf, queueCounts, queueOf } from "../model/queue";
 import { createReviewClient } from "../model/review-client";
 import type { CardEdit, DeckInfo, Rating, ReviewCard, ReviewClient, SessionStatus } from "../types";
@@ -104,7 +105,7 @@ export function useReviewSession(client: ReviewClient = defaultClient, deckId?: 
     async (changes: CardEdit) => {
       if (!current) return;
       await client.edit(current.id, changes);
-      const patch = (card: ReviewCard) => (card.id === current.id ? { ...card, ...changes } : card);
+      const patch = (card: ReviewCard) => (card.id === current.id ? applyEdit(card, changes) : card);
       setQueue((cards) => cards.map(patch));
       setUndoStack((stack) => stack.map((entry) => ({ ...entry, card: patch(entry.card) })));
     },
