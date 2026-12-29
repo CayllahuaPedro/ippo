@@ -64,7 +64,7 @@ class TutorAsk(BaseModel):
     #  Word the learner tapped in the reader, when the question came from there.
     focus_word: str | None = Field(default=None, max_length=100)
     #  The sentence that word sits in; the conversation is about it.
-    sentence: str | None = Field(default=None, max_length=300)
+    sentence: str | None = Field(default=None, max_length=1000)
     book_title: str | None = Field(default=None, max_length=200)
     explain_in: Literal["es", "en"] = "es"
     history: list[TutorMessage] = Field(default_factory=list, max_length=20)

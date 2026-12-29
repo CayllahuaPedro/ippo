@@ -137,7 +137,7 @@ describe("POST /api/tutor", () => {
     const invalid: [string, Record<string, unknown>][] = [
       ["a question over 500 characters", { question: "a".repeat(501) }],
       ["an unknown level", { level: "N9" }],
-      ["a sentence over 300 characters", { sentence: "あ".repeat(301) }],
+      ["a sentence over 1,000 characters", { sentence: "あ".repeat(1_001) }],
       ["a focus word over 100 characters", { focus_word: "あ".repeat(101) }],
       ["a book title over 200 characters", { book_title: "あ".repeat(201) }],
       [
@@ -180,6 +180,16 @@ describe("POST /api/tutor", () => {
       const history = [{ role: "learner", text: "あ".repeat(6_000) }, { role: "tutor", text: "あ".repeat(6_000) }];
 
       expect((await app.request("/api/tutor", ask(authAs(alice), { history }))).status).toBe(200);
+    });
+
+    it("takes a long sentence from a novel", async () => {
+      const { tutor } = upstream();
+      const { app, db } = await createTestEnvironment({ tutor });
+      const alice = await createUserWithSession(db);
+
+      const res = await app.request("/api/tutor", ask(authAs(alice), { sentence: "あ".repeat(1_000) }));
+
+      expect(res.status).toBe(200);
     });
 
     it("does not forward fields it does not know", async () => {

@@ -6,7 +6,7 @@ const quoted = (max: number) => z.string().max(max).nullable().default(null);
 
 export const tutorAsk = z.object({
   question: z.string().trim().min(1).max(500),
-  sentence: quoted(300),
+  sentence: quoted(1_000),
   focus_word: quoted(100),
   book_title: quoted(200),
   level: z.enum(["N5", "N4", "N3", "N2", "N1"]),

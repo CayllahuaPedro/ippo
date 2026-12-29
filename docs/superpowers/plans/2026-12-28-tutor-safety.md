@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - 50 tutor questions per learner, over 24 hours from their first one. Failed requests are not counted.
-- `question` 1–500 characters, `sentence` up to 300, `focus_word` up to 100, `book_title` up to 200.
+- `question` 1–500 characters, `sentence` up to 1,000 (300 is only the limit for a selection; tapping a word sends its whole sentence), `focus_word` up to 100, `book_title` up to 200.
 - `level` is one of `N5 N4 N3 N2 N1`; `explain_in` is `es` or `en`.
 - History: at most 20 messages and 12,000 characters in total, oldest dropped first.
 - Answers are limited to 2,000 tokens.
@@ -102,7 +102,7 @@ it("never refunds below zero", async () => {
   - the 51st question in a day answers 429 with `{ error: "rate_limited", retryAfter: 86400 }` and never reaches the tutor; another learner still gets 200
   - the first answer carries `x-tutor-remaining: 49`
   - after an unreachable tutor (502), an upstream 500, and a 200 stream containing `event: error`, the next answer still says `49`
-  - answers 400 without calling the tutor or using a question for: a 501-character question, `level: "N9"`, a 301-character sentence, and history adding up to 12,001 characters
+  - answers 400 without calling the tutor or using a question for: a 501-character question, `level: "N9"`, a 1,001-character sentence, and history adding up to 12,001 characters
   - a body over 64 KB answers 413
   - an unknown field in the body is not forwarded
   - update the existing forwarding test to expect `focus_word: null, book_title: null`

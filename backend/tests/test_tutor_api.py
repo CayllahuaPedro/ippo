@@ -153,7 +153,7 @@ def test_rejects_too_long_a_history():
     "body",
     [
         {"question": "a" * 501},
-        {"sentence": "あ" * 301},
+        {"sentence": "あ" * 1_001},
         {"focus_word": "あ" * 101},
         {"book_title": "あ" * 201},
         {"level": "N9"},
@@ -170,6 +170,14 @@ def test_rejects_what_is_out_of_bounds(body):
     response = client_with(FakeAnthropic([PROSE])).post("/tutor", json={**ASK, **body})
 
     assert response.status_code == 422
+
+
+def test_takes_a_long_sentence_from_a_novel():
+    response = client_with(FakeAnthropic([PROSE])).post(
+        "/tutor", json={**ASK, "sentence": "あ" * 1_000}
+    )
+
+    assert response.status_code == 200
 
 
 class TestSharedSecret:
