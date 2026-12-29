@@ -26,6 +26,7 @@
     "ippo-extension": "workspace:*",
     "jszip": "^3.10.1",
     "next": "15.5.29",
+    "radix-ui": "1.10.1",
     "react": "19.1.10",
     "react-dom": "19.1.10"
   },

@@ -2,15 +2,15 @@
 
 import Link from "next/link";
 import { IconBack } from "@/components/ui/icons";
-import { cn } from "@/lib/cn";
 import { useDeckList } from "../hooks/use-deck-list";
 import { useStats } from "../hooks/use-stats";
 import type { DeckClient, StatsClient } from "../types";
+import { DeckSelect } from "./deck-select";
 import { DueForecast } from "./due-forecast";
 import { RetentionTable } from "./retention-table";
 import { ReviewHeatmap } from "./review-heatmap";
 import { SessionMessage } from "./session-message";
-import { backLink, field, pageTitle, primary } from "./styles";
+import { backLink, pageTitle, primary } from "./styles";
 
 type StatsScreenProps = { client?: StatsClient; deckClient?: DeckClient };
 
@@ -28,19 +28,7 @@ export function StatsScreen({ client, deckClient }: StatsScreenProps) {
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
           <h1 className={pageTitle}>Statistics</h1>
           {status === "ready" && decks.length > 1 ? (
-            <select
-              aria-label="Deck"
-              value={deck ?? ""}
-              onChange={(event) => setDeck(event.target.value || null)}
-              className={cn(field, "w-full cursor-pointer sm:w-[260px]")}
-            >
-              <option value="">All decks</option>
-              {decks.map(({ id, title }) => (
-                <option key={id} value={id}>
-                  {title}
-                </option>
-              ))}
-            </select>
+            <DeckSelect decks={decks} value={deck} onChange={setDeck} className="w-full sm:w-[260px]" />
           ) : null}
         </div>
       </header>

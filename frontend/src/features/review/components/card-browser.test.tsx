@@ -47,14 +47,32 @@ describe("CardBrowser", () => {
   it("filters by deck and by flag", async () => {
     const client = fakeClient();
     render(<CardBrowser client={client} deckClient={deckClient} />);
-    await screen.findByRole("option", { name: "Cats of Tokyo" });
+    await screen.findByRole("button", { name: "猫" });
 
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Deck" }), "Cats of Tokyo");
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Flag" }), "Red");
+    await userEvent.click(screen.getByRole("combobox", { name: "Deck" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Cats of Tokyo" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Flag" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Red" }));
 
     await waitFor(() =>
       expect(client.cards).toHaveBeenLastCalledWith({ text: "", deck: "d1", flag: 1 }, 0),
     );
+  });
+
+  it("tells cards without a flag from cards with any flag", async () => {
+    const client = fakeClient();
+    render(<CardBrowser client={client} deckClient={deckClient} />);
+    await screen.findByRole("button", { name: "猫" });
+    const pick = async (name: string) => {
+      await userEvent.click(screen.getByRole("combobox", { name: "Flag" }));
+      await userEvent.click(await screen.findByRole("option", { name }));
+    };
+
+    await pick("No flag");
+    await waitFor(() => expect(client.cards).toHaveBeenLastCalledWith({ text: "", deck: null, flag: 0 }, 0));
+
+    await pick("Any flag");
+    await waitFor(() => expect(client.cards).toHaveBeenLastCalledWith({ text: "", deck: null, flag: null }, 0));
   });
 
   it("opens a card to edit it, and lists the change", async () => {

@@ -110,6 +110,14 @@ export function IconCheck({ className }: IconProps) {
   );
 }
 
+export function IconChevronDown({ className }: IconProps) {
+  return (
+    <svg aria-hidden viewBox="0 0 20 20" className={className} {...stroke}>
+      <path d="M6 8l4 4 4-4" />
+    </svg>
+  );
+}
+
 export function IconUndo({ className }: IconProps) {
   return (
     <svg aria-hidden data-icon="undo" viewBox="0 0 20 20" className={className} {...stroke}>
