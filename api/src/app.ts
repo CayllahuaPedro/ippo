@@ -5,7 +5,7 @@ import { cardRoutes } from "./routes/cards";
 import { deckRoutes } from "./routes/decks";
 import { reviewRoutes } from "./routes/reviews";
 import { statsRoutes } from "./routes/stats";
-import { type TutorUpstream, tutorRoutes } from "./routes/tutor";
+import { TUTOR_REMAINING_HEADER, type TutorUpstream, tutorRoutes } from "./routes/tutor";
 import { waitlistRoutes } from "./routes/waitlist";
 import type { RouteDeps } from "./routes/deps";
 
@@ -46,6 +46,7 @@ const createApp = ({
         credentials: true,
         allowHeaders: ["Content-Type", "Authorization"],
         allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        exposeHeaders: [TUTOR_REMAINING_HEADER],
       }),
     )
     .on(["GET", "POST"], "/auth/*", (c) => auth.handler(c.req.raw))
@@ -78,7 +79,7 @@ const createApp = ({
     .route("/decks", deckRoutes({ auth, db, now }))
     .route("/reviews", reviewRoutes({ auth, db, now }))
     .route("/stats", statsRoutes({ auth, db, now }))
-    .route("/tutor", tutorRoutes({ auth, tutor }))
+    .route("/tutor", tutorRoutes({ auth, db, now, tutor }))
     .route("/waitlist", waitlistRoutes({
         db,
         now,
