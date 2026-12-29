@@ -1,4 +1,4 @@
-import { lt, sql } from "drizzle-orm";
+import { eq, lt, sql } from "drizzle-orm";
 import { rateLimit } from "./db/schema";
 import type { AppDatabase } from "./routes/deps";
 
@@ -8,25 +8,49 @@ const DAY_MS = 86_400_000;
 
 const at = (date: Date) => sql`${date.toISOString()}::timestamp`;
 
+/** `retryAfter` is the whole seconds left until the window ends. */
+export type Usage = { allowed: boolean; remaining: number; retryAfter: number };
+
 /**
- * Counts one hit against `key` and says whether it is within `limit`.
+ * Counts one hit against `key` and says whether it is within `limit`. A refused
+ * hit is not counted, so a refund always opens a place.
  * One atomic upsert, so concurrent serverless instances share the count:
  * an in-memory counter would reset on every cold start.
  */
-export async function consume(db: AppDatabase, key: string, limit: Limit, now: Date) {
-  const windowOpenedBefore = new Date(now.getTime() - limit.windowMs);
-  const [row] = await db
+export async function consume(db: AppDatabase, key: string, limit: Limit, now: Date): Promise<Usage> {
+  const expired = sql`${rateLimit.windowStart} <= ${at(new Date(now.getTime() - limit.windowMs))}`;
+  const retryAfter = (windowStart: Date) =>
+    Math.max(0, Math.ceil((windowStart.getTime() + limit.windowMs - now.getTime()) / 1000));
+
+  const [counted] = await db
     .insert(rateLimit)
     .values({ key, windowStart: now, count: 1 })
     .onConflictDoUpdate({
       target: rateLimit.key,
       set: {
-        count: sql`case when ${rateLimit.windowStart} <= ${at(windowOpenedBefore)} then 1 else ${rateLimit.count} + 1 end`,
-        windowStart: sql`case when ${rateLimit.windowStart} <= ${at(windowOpenedBefore)} then ${at(now)} else ${rateLimit.windowStart} end`,
+        count: sql`case when ${expired} then 1 else ${rateLimit.count} + 1 end`,
+        windowStart: sql`case when ${expired} then ${at(now)} else ${rateLimit.windowStart} end`,
       },
+      setWhere: sql`${expired} or ${rateLimit.count} < ${limit.max}`,
     })
-    .returning({ count: rateLimit.count });
-  return row.count <= limit.max;
+    .returning({ count: rateLimit.count, windowStart: rateLimit.windowStart });
+  if (counted) {
+    return { allowed: true, remaining: limit.max - counted.count, retryAfter: retryAfter(counted.windowStart) };
+  }
+
+  const [full] = await db
+    .select({ windowStart: rateLimit.windowStart })
+    .from(rateLimit)
+    .where(eq(rateLimit.key, key));
+  return { allowed: false, remaining: 0, retryAfter: full ? retryAfter(full.windowStart) : 0 };
+}
+
+/** Gives back one hit that turned out not to count. */
+export async function refund(db: AppDatabase, key: string) {
+  await db
+    .update(rateLimit)
+    .set({ count: sql`greatest(${rateLimit.count} - 1, 0)` })
+    .where(eq(rateLimit.key, key));
 }
 
 /** Drops counters older than a day, so the table only ever holds recent keys. */

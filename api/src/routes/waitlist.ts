@@ -67,7 +67,7 @@ export const waitlistRoutes = ({
       if (!open) return c.json({ error: "closed" } as const, 403);
       const at = now();
       const ipKey = `waitlist:ip:${await hashIp(clientIp(c.req.raw.headers), ipHashSecret)}`;
-      if (!(await consume(db, ipKey, PER_IP, at))) {
+      if (!(await consume(db, ipKey, PER_IP, at)).allowed) {
         return c.json({ error: "rate_limited" } as const, 429);
       }
       await pruneRateLimits(db, at);
@@ -82,7 +82,7 @@ export const waitlistRoutes = ({
       if (!captchaToken || !(await verifyCaptcha(captchaToken, clientIp(c.req.raw.headers)))) {
         return c.json({ error: "captcha" } as const, 403);
       }
-      if (!(await consume(db, "waitlist:global", GLOBAL, now()))) {
+      if (!(await consume(db, "waitlist:global", GLOBAL, now())).allowed) {
         return c.json({ error: "rate_limited" } as const, 429);
       }
       await db
