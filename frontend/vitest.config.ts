@@ -10,6 +10,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     globals: true,
+    setupFiles: ["./src/test-setup.ts"],
     // Tests live beside the code they cover, the way the feature folders do.
     include: ["src/**/*.test.{ts,tsx}"],
     restoreMocks: true,

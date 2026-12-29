@@ -254,6 +254,7 @@ Two radii. Controls (buttons, inputs, chips, segmented groups, icon buttons) are
 - **Style:** composer is a ground-filled, 1px hairline, 8px container wrapping a 16px borderless input and a 40px violet send button.
 - **Focus:** the container border turns violet with a 1px violet ring (`focus-within`); placeholder is faint.
 - **Segmented control:** hairline 8px group with 2px inner padding; the selected segment gets tint fill, medium weight and a 1px inset violet ring; unselected segments are muted, ink on hover.
+- **Select:** shadcn/ui Select on Radix (`components/ui/select.tsx`), never the native control. Hairline 8px trigger, 42px tall, with a muted chevron; the list floats on the ground colour with the `float` shadow, the highlighted option gets the tint fill and the chosen one a violet check. New shadcn components come in with `bunx shadcn add` and are mapped to our tokens: its `accent` and `muted` are backgrounds, ours are violet and secondary text.
 
 ### Navigation
 - **Desktop:** Figtree 15px links in the header; current is ink at 500 with a 2px violet underline sitting on the header hairline; others muted, ink on hover.

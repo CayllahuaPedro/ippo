@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { IconBack } from "@/components/ui/icons";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet } from "@/components/ui/sheet";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { cn } from "@/lib/cn";
@@ -12,9 +13,11 @@ import { FLAGS } from "../model/flags";
 import type { BrowseClient, DeckClient, Flag } from "../types";
 import { CardPanel } from "./card-panel";
 import { CardTable } from "./card-table";
+import { DeckSelect } from "./deck-select";
 import { SessionMessage } from "./session-message";
 import { backLink, field, outline, pageTitle, primary } from "./styles";
 
+const ANY_FLAG = "any";
 const count = (n: number) => `${n} ${n === 1 ? "card" : "cards"}`;
 
 type CardBrowserProps = { client?: BrowseClient; deckClient?: DeckClient };
@@ -94,35 +97,29 @@ export function CardBrowser({ client, deckClient }: CardBrowserProps) {
               onChange={(event) => setFilter({ ...filter, text: event.target.value })}
               className={cn(field, "min-w-0 flex-[1_1_260px] placeholder:text-faint")}
             />
-            <select
-              aria-label="Deck"
-              value={filter.deck ?? ""}
-              onChange={(event) => setFilter({ ...filter, deck: event.target.value || null })}
-              className={cn(field, "min-w-0 flex-[1_1_160px] cursor-pointer sm:max-w-[280px]")}
+            <DeckSelect
+              decks={decks}
+              value={filter.deck}
+              onChange={(deck) => setFilter({ ...filter, deck })}
+              className="flex-[1_1_160px] sm:max-w-[280px]"
+            />
+            <Select
+              value={filter.flag === null ? ANY_FLAG : String(filter.flag)}
+              onValueChange={(next) => setFilter({ ...filter, flag: next === ANY_FLAG ? null : (Number(next) as Flag) })}
             >
-              <option value="">All decks</option>
-              {decks.map((deck) => (
-                <option key={deck.id} value={deck.id}>
-                  {deck.title}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label="Flag"
-              value={filter.flag ?? ""}
-              onChange={(event) =>
-                setFilter({ ...filter, flag: event.target.value === "" ? null : (Number(event.target.value) as Flag) })
-              }
-              className={cn(field, "flex-[1_1_120px] cursor-pointer sm:max-w-[160px]")}
-            >
-              <option value="">Any flag</option>
-              {FLAGS.map(({ flag, name }) => (
-                <option key={flag} value={flag}>
-                  {name}
-                </option>
-              ))}
-              <option value="0">No flag</option>
-            </select>
+              <SelectTrigger aria-label="Flag" className="flex-[1_1_120px] sm:max-w-[160px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ANY_FLAG}>Any flag</SelectItem>
+                {FLAGS.map(({ flag, name }) => (
+                  <SelectItem key={flag} value={String(flag)}>
+                    {name}
+                  </SelectItem>
+                ))}
+                <SelectItem value="0">No flag</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
           <p role="status" className="text-[14px] text-muted tabular-nums">

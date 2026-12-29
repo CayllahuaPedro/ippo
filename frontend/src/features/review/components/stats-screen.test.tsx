@@ -59,8 +59,16 @@ describe("StatsScreen", () => {
   it("narrows everything to one deck", async () => {
     const client = clientOf();
     render(<StatsScreen client={client} deckClient={deckClient} />);
-    await userEvent.selectOptions(await screen.findByRole("combobox", { name: "Deck" }), "Dogs");
+    const pick = async (name: string) => {
+      await userEvent.click(await screen.findByRole("combobox", { name: "Deck" }));
+      await userEvent.click(await screen.findByRole("option", { name }));
+    };
+
+    await pick("Dogs");
     await waitFor(() => expect(client.stats).toHaveBeenLastCalledWith("d2"));
+
+    await pick("All decks");
+    await waitFor(() => expect(client.stats).toHaveBeenLastCalledWith(null));
   });
 
   it("asks a signed-out learner to sign in", async () => {

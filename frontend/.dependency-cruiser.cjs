@@ -77,7 +77,7 @@ module.exports = {
       severity: "warn",
       from: {
         orphan: true,
-        pathNot: ["\\.d\\.ts$", "(next|vitest|postcss)\\.config", "^src/app/"],
+        pathNot: ["\\.d\\.ts$", "(next|vitest|postcss)\\.config", "^src/test-setup\\.ts$", "^src/app/"],
       },
       to: {},
     },
