@@ -1,15 +1,8 @@
 import type { Viewport } from "next";
-import { Shippori_Mincho, Zen_Kaku_Gothic_New } from "next/font/google";
+import { Zen_Kaku_Gothic_New } from "next/font/google";
 import { cn } from "@/lib/cn";
 import { themeBootScript } from "@/lib/theme";
 import "@/app/globals.css";
-
-const shippori = Shippori_Mincho({
-  subsets: ["latin"],
-  weight: "500",
-  variable: "--font-shippori-display",
-  display: "swap",
-});
 
 const zenKaku = Zen_Kaku_Gothic_New({
   subsets: ["latin"],
@@ -32,15 +25,18 @@ export const rootViewport: Viewport = {
 
 export function RootDocument({
   lang,
+  headings,
   children,
 }: {
   lang: "en" | "es";
+  /** Class from `components/fonts` that sets the heading face. */
+  headings: string;
   children: React.ReactNode;
 }) {
   return (
     <html
       lang={lang}
-      className={cn(shippori.variable, zenKaku.variable)}
+      className={cn(headings, zenKaku.variable)}
       suppressHydrationWarning
     >
       <head>

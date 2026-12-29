@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { roundedHeadings } from "@/components/fonts/rounded-headings";
 import { RootDocument, rootViewport } from "@/components/root-document";
 
 export const metadata: Metadata = {
@@ -9,5 +10,5 @@ export const metadata: Metadata = {
 export const viewport = rootViewport;
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
-  return <RootDocument lang="en">{children}</RootDocument>;
+  return <RootDocument lang="en" headings={roundedHeadings.variable}>{children}</RootDocument>;
 }

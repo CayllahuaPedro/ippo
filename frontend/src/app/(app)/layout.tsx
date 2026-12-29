@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AppShell } from "@/components/app-shell";
+import { roundedHeadings } from "@/components/fonts/rounded-headings";
 import { RootDocument, rootViewport } from "@/components/root-document";
 import { ReaderSettingsProvider } from "@/features/reader";
 
@@ -17,7 +18,7 @@ export default function AppLayout({
   children: React.ReactNode;
 }) {
   return (
-    <RootDocument lang="en">
+    <RootDocument lang="en" headings={roundedHeadings.variable}>
       <ReaderSettingsProvider>
         <AppShell>{children}</AppShell>
       </ReaderSettingsProvider>

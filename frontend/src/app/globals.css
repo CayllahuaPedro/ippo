@@ -118,7 +118,8 @@
 /* The faces arrive as CSS variables from next/font in the root layout. */
 @theme inline {
   --font-sans: var(--font-zen-kaku), system-ui, sans-serif;
-  --font-display: var(--font-shippori-display), "Hiragino Mincho ProN", "Noto Serif JP", serif;
+  /* Mincho on public pages, rounded in the app; each root layout chooses. */
+  --font-display: var(--font-heading), var(--font-zen-kaku), sans-serif;
   --font-jp: var(--font-zen-kaku), "Hiragino Sans", "Noto Sans JP", sans-serif;
   /* The reader sets --font-reader-jp to the learner's chosen face. */
   --font-reader: var(--font-reader-jp, var(--font-zen-kaku)), "Hiragino Sans", "Noto Sans JP", sans-serif;
