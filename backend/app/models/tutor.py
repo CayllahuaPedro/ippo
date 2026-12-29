@@ -7,9 +7,12 @@ learner, so a malformed or creatively-extended block is rejected at one place
 rather than rendered broken three layers up.
 """
 
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
+
+# Every question pays again for its history, so its total size is what costs.
+MAX_HISTORY_CHARACTERS = 12_000
 
 _Text = Annotated[str, Field(min_length=1)]
 
@@ -55,12 +58,19 @@ class TutorMessage(BaseModel):
 class TutorAsk(BaseModel):
     """One question, plus what the learner model knows about who is asking."""
 
-    question: str = Field(min_length=1, max_length=2000)
-    level: str = "N5"
-    known_words: int = Field(default=0, ge=0)
+    question: str = Field(min_length=1, max_length=500)
+    level: Literal["N5", "N4", "N3", "N2", "N1"] = "N5"
+    known_words: int = Field(default=0, ge=0, le=100_000)
     #  Word the learner tapped in the reader, when the question came from there.
-    focus_word: str | None = None
+    focus_word: str | None = Field(default=None, max_length=100)
     #  The sentence that word sits in; the conversation is about it.
-    sentence: str | None = Field(default=None, max_length=1000)
+    sentence: str | None = Field(default=None, max_length=300)
+    book_title: str | None = Field(default=None, max_length=200)
     explain_in: Literal["es", "en"] = "es"
     history: list[TutorMessage] = Field(default_factory=list, max_length=20)
+
+    @model_validator(mode="after")
+    def _history_fits(self) -> Self:
+        if sum(len(turn.text) for turn in self.history) > MAX_HISTORY_CHARACTERS:
+            raise ValueError(f"history is over {MAX_HISTORY_CHARACTERS} characters")
+        return self

@@ -149,6 +149,29 @@ def test_rejects_too_long_a_history():
     assert response.status_code == 422
 
 
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"question": "a" * 501},
+        {"sentence": "あ" * 301},
+        {"focus_word": "あ" * 101},
+        {"book_title": "あ" * 201},
+        {"level": "N9"},
+        {"known_words": 100_001},
+        {
+            "history": [
+                {"role": "learner", "text": "a" * 6_000},
+                {"role": "tutor", "text": "a" * 6_001},
+            ]
+        },
+    ],
+)
+def test_rejects_what_is_out_of_bounds(body):
+    response = client_with(FakeAnthropic([PROSE])).post("/tutor", json={**ASK, **body})
+
+    assert response.status_code == 422
+
+
 class TestSharedSecret:
     @pytest.fixture(autouse=True)
     def _secret(self, monkeypatch):
