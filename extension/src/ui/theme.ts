@@ -31,29 +31,29 @@ export const FONTS_CSS_PATH = '/fonts/fonts.css' as const;
 const LIGHT_VARS = `
   --mjp-ground: #ffffff;
   --mjp-wash: #f7f7fa;
-  --mjp-ink: #1b1547;
-  --mjp-muted: #4b5165;
-  --mjp-faint: #636880;
+  --mjp-ink: #17241d;
+  --mjp-muted: #4c574f;
+  --mjp-faint: #656f67;
   --mjp-hairline: #e6e7ee;
-  --mjp-accent: #6b5ce7;
-  --mjp-accent-hover: #5a4bd6;
-  --mjp-tint: #efedfc;
+  --mjp-accent: #0f6e4f;
+  --mjp-accent-hover: #0a573e;
+  --mjp-tint: #e4f2ea;
   --mjp-on-accent: #ffffff;
   --mjp-error: #b42318;
-  --mjp-shadow-float: 0 12px 32px -12px rgb(27 21 71 / 0.18);
+  --mjp-shadow-float: 0 12px 32px -12px rgb(23 36 29 / 0.18);
 `;
 
 export const DARK_VARS = `
-  --mjp-ground: #14122b;
-  --mjp-wash: #1c1a38;
-  --mjp-ink: #e8e6f5;
-  --mjp-muted: #a5a3bd;
-  --mjp-faint: #8f8daa;
-  --mjp-hairline: #2c2948;
-  --mjp-accent: #8b7ff0;
-  --mjp-accent-hover: #a296f5;
-  --mjp-tint: #252050;
-  --mjp-on-accent: #14122b;
+  --mjp-ground: #101a15;
+  --mjp-wash: #17231d;
+  --mjp-ink: #e4ede7;
+  --mjp-muted: #a1b0a7;
+  --mjp-faint: #87978d;
+  --mjp-hairline: #25342c;
+  --mjp-accent: #5cc496;
+  --mjp-accent-hover: #7ad4ab;
+  --mjp-tint: #173a2b;
+  --mjp-on-accent: #101a15;
   --mjp-error: #ff8f85;
   --mjp-shadow-float: 0 16px 40px -12px rgb(0 0 0 / 0.55);
 `;
@@ -61,7 +61,7 @@ export const DARK_VARS = `
 const SHAPE_AND_TYPE_VARS = `
   --mjp-radius-panel: 12px;
   --mjp-radius-control: 8px;
-  --mjp-font-ui: 'Ippo Figtree', Figtree, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mjp-font-ui: 'Ippo Zen Kaku Gothic New', 'Zen Kaku Gothic New', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mjp-font-jp: 'Ippo Zen Kaku Gothic New', 'Zen Kaku Gothic New', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic', sans-serif;
 `;
 
