@@ -6,13 +6,15 @@ import { type ConversationStore, openConversations } from "../model/conversation
 
 const streamTutor = vi.fn();
 
-vi.mock("@/features/tutor/model/stream", () => ({
+vi.mock("@/features/tutor/model/stream", async (original) => ({
+  ...(await original<typeof import("../model/stream")>()),
   streamTutor: (...args: unknown[]) => streamTutor(...args),
   turnId: (role: string) => `${role}-${(turnId.n += 1)}`,
 }));
 const turnId = { n: 0 };
 
 const { explainQuestion, useTutorChat } = await import("./use-tutor-chat");
+const { TutorLimitError } = await import("../model/stream");
 const { useConversationStore } = await import("./use-conversation-store");
 
 const LEARNER = { level: "N4", knownWords: 1842, explainIn: "es" as const };
@@ -128,6 +130,23 @@ describe("useTutorChat", () => {
     expect(result.current.thinking).toBe(false);
   });
 
+  it("offers a retry after a failure, but not after the daily limit", async () => {
+    streamTutor.mockImplementation(async function* () {
+      throw new Error("Can't reach the tutor.");
+    });
+    const { result } = setup();
+    act(() => result.current.send("Why?"));
+    await waitFor(() => expect(result.current.error).not.toBeNull());
+    expect(result.current.canRetry).toBe(true);
+
+    streamTutor.mockImplementation(async function* () {
+      throw new TutorLimitError(21_000);
+    });
+    act(() => result.current.send("Why?"));
+    await waitFor(() => expect(result.current.error).toContain("in 6 hours"));
+    expect(result.current.canRetry).toBe(false);
+  });
+
   it("asks the same question again on retry", async () => {
     streamTutor.mockImplementation(async function* () {
       throw new Error("nope");
@@ -173,6 +192,7 @@ describe("useTutorChat", () => {
       question: explainQuestion.es,
       sentence: "今しかない。",
       focusWord: "しか",
+      bookTitle: "こころ",
       explainIn: "es",
       history: [],
     });

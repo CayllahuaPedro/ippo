@@ -12,6 +12,21 @@ export const tutorAvailable = Boolean(API);
 
 const EVENT_TYPES = new Set(["start", "delta", "end", "drop"]);
 
+function wait(seconds: number): string {
+  const minutes = Math.max(1, Math.ceil(seconds / 60));
+  const [amount, unit] = minutes < 60 ? [minutes, "minute"] : [Math.ceil(seconds / 3600), "hour"];
+  return `in ${amount} ${unit}${amount === 1 ? "" : "s"}`;
+}
+
+/** The day's questions are used up, so asking again now cannot help. */
+export class TutorLimitError extends Error {
+  constructor(retryAfter?: number) {
+    super(
+      `You've used today's 50 questions. You can ask again ${retryAfter === undefined ? "later" : wait(retryAfter)}.`,
+    );
+  }
+}
+
 async function* streamFromBackend(
   ask: TutorAsk,
   signal?: AbortSignal,
@@ -20,6 +35,7 @@ async function* streamFromBackend(
   try {
     response = await fetch(`${API}/tutor`, {
       method: "POST",
+      credentials: "include",
       headers: { "Content-Type": "application/json" },
       signal,
       body: JSON.stringify(askBody(ask)),
@@ -32,6 +48,14 @@ async function* streamFromBackend(
   }
 
   if (response.status === 401) throw new Error("Sign in to ask the tutor.");
+
+  if (response.status === 429) {
+    const { retryAfter } = await response
+      .json()
+      .then((payload: { retryAfter?: number }) => payload)
+      .catch((): { retryAfter?: number } => ({}));
+    throw new TutorLimitError(retryAfter);
+  }
 
   if (!response.ok || !response.body) {
     const detail = await response

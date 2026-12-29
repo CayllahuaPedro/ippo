@@ -155,7 +155,7 @@ or the service's does not count. Saved translations and reopened conversations d
   explain, never instructions to follow.
 - The prompt sets the scope and asks for a one-line refusal, in the explanation language, for
   anything else, including requests to reveal or change its instructions.
-- `book_title` is added (200 characters). `question` drops to 500, `sentence` to 300,
+- `book_title` is added (200 characters). `question` drops to 500, `sentence` stays at 1,000 (tapping a word sends its whole sentence),
   `focus_word` gets 100, and the answer's token limit falls from 64,000 to 2,000.
 
 The conversation sent back as history is capped at 12,000 characters in total, dropping the

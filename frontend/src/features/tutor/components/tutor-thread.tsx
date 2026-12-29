@@ -14,7 +14,8 @@ type TutorThreadProps = {
   thinking: boolean;
   waiting: boolean;
   error: string | null;
-  onRetry: () => void;
+  /** Null when trying again cannot help. */
+  onRetry: (() => void) | null;
   emptyHint: string;
 };
 
@@ -85,13 +86,15 @@ export function TutorThread({
           className="flex flex-wrap items-center gap-3 self-start rounded-[var(--radius-panel)] border border-hairline px-4 py-3 text-[15px]"
         >
           {error}
-          <button
-            type="button"
-            onClick={onRetry}
-            className="cursor-pointer rounded-[var(--radius-control)] border border-accent bg-ground px-3.5 py-1.5 text-[15px] text-accent transition-colors hover:bg-tint"
-          >
-            Try again
-          </button>
+          {onRetry ? (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="cursor-pointer rounded-[var(--radius-control)] border border-accent bg-ground px-3.5 py-1.5 text-[15px] text-accent transition-colors hover:bg-tint"
+            >
+              Try again
+            </button>
+          ) : null}
         </p>
       ) : null}
     </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { streamTutor, turnId } from "../model/stream";
+import { streamTutor, TutorLimitError, turnId } from "../model/stream";
 import { applyEvent } from "../model/apply-event";
 import type { ConversationStore } from "../model/conversation-store";
 import type { Conversation, ExplainLanguage, StreamingBlock, TutorEvent, TutorTurn } from "../types";
@@ -16,6 +16,8 @@ export type TutorChat = {
   /** True only before the first event of the current answer arrives. */
   waiting: boolean;
   error: string | null;
+  /** False when asking the same question again cannot help. */
+  canRetry: boolean;
   topic: TutorTopic | null;
   /** Shows the conversation already kept about `topic`, or starts a new one. */
   explain: (topic: TutorTopic) => void;
@@ -47,6 +49,7 @@ export function useTutorChat(learner: Learner, store: ConversationStore | null):
   const [thinking, setThinking] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [canRetry, setCanRetry] = useState(true);
 
   const inFlight = useRef<AbortController | null>(null);
   const lastQuestion = useRef<Question | null>(null);
@@ -107,6 +110,7 @@ export function useTutorChat(learner: Learner, store: ConversationStore | null):
             question: question.text,
             sentence: question.topic?.sentence,
             focusWord: question.topic?.focusWord,
+            bookTitle: question.topic?.bookTitle,
             level,
             knownWords,
             explainIn,
@@ -127,6 +131,7 @@ export function useTutorChat(learner: Learner, store: ConversationStore | null):
         // A half-written answer would sit above the retried one, and could be
         // sent back as history as if it were finished.
         setTurns((current) => current.filter((turn) => turn.id !== id));
+        setCanRetry(!(cause instanceof TutorLimitError));
         setError(cause instanceof Error ? cause.message : "The tutor didn't answer.");
       } finally {
         if (!controller.signal.aborted) {
@@ -231,5 +236,5 @@ export function useTutorChat(learner: Learner, store: ConversationStore | null):
     [clear],
   );
 
-  return { turns, thinking, waiting, error, topic, explain, open, forget, send, retry, clear };
+  return { turns, thinking, waiting, error, canRetry, topic, explain, open, forget, send, retry, clear };
 }

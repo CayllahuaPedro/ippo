@@ -43,7 +43,7 @@ const en: PrivacyCopy = {
     {
       title: "The tutor",
       paragraphs: [
-        "When you ask the tutor something, we send your question, the word you are asking about, your level and the list of words you know to our server. Our server passes them to Anthropic's Claude API to write the answer. We don't save your conversations with the tutor. Anthropic processes these requests under its commercial terms.",
+        "When you ask the tutor something, we send your question, the title of the book, the text and word you are asking about, the earlier messages of that conversation, your level and how many words you know to our server. Our server passes them to Anthropic's Claude API to write the answer. Your conversations are kept in your browser, not on our server. We count your questions to apply a daily limit. Anthropic processes these requests under its commercial terms.",
       ],
     },
     {
@@ -138,7 +138,7 @@ const es: PrivacyCopy = {
     {
       title: "El tutor",
       paragraphs: [
-        "Cuando le preguntas algo al tutor, enviamos a nuestro servidor tu pregunta, la palabra por la que preguntas, tu nivel y la lista de palabras que conoces. Nuestro servidor se lo pasa a la API de Claude, de Anthropic, para escribir la respuesta. No guardamos tus conversaciones con el tutor. Anthropic procesa estas solicitudes según sus condiciones comerciales.",
+        "Cuando le preguntas algo al tutor, enviamos a nuestro servidor tu pregunta, el título del libro, el texto y la palabra por los que preguntas, los mensajes anteriores de esa conversación, tu nivel y cuántas palabras conoces. Nuestro servidor se lo pasa a la API de Claude, de Anthropic, para escribir la respuesta. Tus conversaciones se guardan en tu navegador, no en nuestro servidor. Contamos tus preguntas para aplicar un límite diario. Anthropic procesa estas solicitudes según sus condiciones comerciales.",
       ],
     },
     {

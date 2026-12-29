@@ -61,7 +61,7 @@ export function TutorPanel({ chat, store, className }: TutorPanelProps) {
             thinking={chat.thinking}
             waiting={chat.waiting}
             error={chat.error}
-            onRetry={chat.retry}
+            onRetry={chat.canRetry ? chat.retry : null}
             emptyHint="Tap a word and choose “Explain this sentence”."
           />
 
