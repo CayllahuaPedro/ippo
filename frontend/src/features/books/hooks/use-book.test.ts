@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { IDBFactory } from "fake-indexeddb";
+import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
 import { openLibrary } from "../model/library-store";
 import type { ParsedBook } from "../types";
@@ -48,6 +49,20 @@ describe("useBook", () => {
     await waitFor(() => expect(result.current.chapter?.title).toBe("二"));
     await act(() => result.current.savePosition(1));
     expect(await library.get(book.id)).toMatchObject({ position: { chapter: 1, paragraph: 1 }, progress: 0.75 });
+  });
+
+  it("opens a book imported before names were kept with the names in its file", async () => {
+    const zip = new JSZip();
+    zip.file("META-INF/container.xml", '<container><rootfiles><rootfile full-path="b.opf"/></rootfiles></container>');
+    zip.file("b.opf", '<package><manifest><item id="c" href="c.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="c"/></spine></package>');
+    zip.file("c.xhtml", '<html xmlns="http://www.w3.org/1999/xhtml"><body><p><ruby>余接<rt>よつぎ</rt></ruby></p></body></html>');
+    const { library, open } = await setup();
+    const { names: _, ...old } = parsed;
+    const file = await zip.generateAsync({ type: "arraybuffer" });
+    const book = await library.add({ ...old, format: "epub" } as ParsedBook, file);
+    const { result } = renderHook(() => useBook(book.id, open));
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    expect(result.current.book?.names).toEqual({ 余接: "よつぎ" });
   });
 
   it("reports a book that is not on this device", async () => {

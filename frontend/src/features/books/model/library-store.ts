@@ -1,4 +1,5 @@
 import type { Book, ParsedBook, ReadingPosition, StoredChapter, StoredCover } from "../types";
+import type { BookNames } from "ippo-extension/core/properNames";
 import { done, request } from "@/lib/idb";
 
 const DB_NAME = "ippo-library";
@@ -16,6 +17,7 @@ export type Library = {
   remove(id: string): Promise<void>;
   markOpened(id: string): Promise<void>;
   savePosition(id: string, position: ReadingPosition, progress: number): Promise<void>;
+  saveNames(id: string, names: BookNames): Promise<void>;
 };
 
 type LibraryOptions = {
@@ -118,6 +120,8 @@ export async function openLibrary({
     markOpened: (id) => update(id, (book) => ({ ...book, lastOpenedAt: now() })),
 
     savePosition: (id, position, progress) => update(id, (book) => ({ ...book, position, progress })),
+
+    saveNames: (id, names) => update(id, (book) => ({ ...book, names })),
   };
 }
 
