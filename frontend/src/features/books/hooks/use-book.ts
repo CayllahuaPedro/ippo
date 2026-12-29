@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { withBookNames } from "../model/book-names";
 import { type Library, sharedLibrary } from "../model/library-store";
 import { readingProgress } from "../model/progress";
 import type { Book, StoredChapter } from "../types";
@@ -20,7 +21,9 @@ export function useBook(bookId: string, open: () => Promise<Library> = sharedLib
       if (!live) return;
       if (!found) return setStatus("missing");
       await library.markOpened(bookId);
-      setBook(found);
+      const named = await withBookNames(library, found);
+      if (!live) return;
+      setBook(named);
       setChapterIndex(Math.min(found.position.chapter, found.chapterTitles.length - 1));
       setStartParagraph(found.position.paragraph);
       setStatus("ready");
