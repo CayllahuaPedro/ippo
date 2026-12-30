@@ -208,6 +208,8 @@ ruby rt {
   color: var(--color-muted);
   opacity: 0;
   transition: opacity 0.14s ease;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 ruby:hover rt {
@@ -216,8 +218,24 @@ ruby:hover rt {
 
 /* A phone cannot hover, so the selected word reveals its own reading. Without
    this, "on hover" reads as "never" on touch. */
-[aria-pressed="true"] rt {
+[data-state="selected"] rt {
   opacity: 1;
+}
+
+/* A plain background would fill the whole line box and run under the furigana.
+   This one covers the text alone, with a solid rule at its foot. */
+.text-marked {
+  padding-bottom: 0.12em;
+  background:
+    linear-gradient(var(--color-accent), var(--color-accent)) 0 100% / 100% 3px no-repeat,
+    linear-gradient(var(--color-tint), var(--color-tint)) 0 100% / 100% 76% no-repeat;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* Once the text carries its own mark, the browser's would only cover the furigana. */
+[data-marked] ::selection {
+  background: transparent;
 }
 
 [data-furi="always"] rt {

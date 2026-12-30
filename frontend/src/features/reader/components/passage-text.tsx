@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/cn";
+import { placedTokens, type TextRange, tokenText } from "../model/text-selection";
 import type { Paragraph, ReaderMode, Token, WordState } from "../types";
 import { wordMark } from "./word-marks";
 
@@ -35,14 +36,19 @@ type PassageTextProps = {
   paragraphs: Paragraph[];
   mode: ReaderMode;
   selectedTokenId: string | null;
+  /** Text marked as selected, on top of any selected word. */
+  selection?: TextRange | null;
   onSelect: (pick: TokenPick) => void;
   labels?: Partial<PassageTextLabels>;
 };
+
+type Marked = { start: number; end: number };
 
 export function PassageText({
   paragraphs,
   mode,
   selectedTokenId,
+  selection = null,
   onSelect,
   labels,
 }: PassageTextProps) {
@@ -57,22 +63,44 @@ export function PassageText({
           data-pending={paragraph.pending ? "" : undefined}
           className="m-0"
         >
-          {paragraph.tokens.map((token) => {
-            const key = `${paragraph.id}-${token.id}`;
-            return (
-              <TokenSpan
-                key={key}
-                tokenKey={key}
-                token={token}
-                selected={key === selectedTokenId}
-                onSelect={onSelect}
-                lookUp={text.lookUp}
-              />
-            );
-          })}
+          {paragraph.plain ? (
+            <PlainText
+              text={paragraph.tokens.map(tokenText).join("")}
+              marked={selection?.paragraph === paragraph.id ? selection : null}
+            />
+          ) : (
+            placedTokens(paragraph).map(({ token, start, end }) => {
+              const key = `${paragraph.id}-${token.id}`;
+              const inside =
+                selection?.paragraph === paragraph.id && start < selection.end && end > selection.start;
+              return (
+                <TokenSpan
+                  key={key}
+                  tokenKey={key}
+                  token={token}
+                  selected={inside || key === selectedTokenId}
+                  onSelect={onSelect}
+                  lookUp={text.lookUp}
+                />
+              );
+            })
+          )}
         </p>
       ))}
     </div>
+  );
+}
+
+function PlainText({ text, marked }: { text: string; marked: Marked | null }) {
+  if (!marked) return <span>{text}</span>;
+  return (
+    <>
+      <span>{text.slice(0, marked.start)}</span>
+      <span data-state="selected" className={wordMark.selected}>
+        {text.slice(marked.start, marked.end)}
+      </span>
+      <span>{text.slice(marked.end)}</span>
+    </>
   );
 }
 
@@ -101,31 +129,36 @@ function TokenSpan({
   );
 
   if (!token.entryId && !token.name) {
-    return <>{body}</>;
+    return (
+      <span data-state={selected ? "selected" : undefined} className={selected ? wordMark.selected : undefined}>
+        {body}
+      </span>
+    );
   }
 
   const state: WordState = selected ? "selected" : token.name ? "known" : (token.state ?? "known");
-  const plain = token.segments.map((segment) => segment.base).join("");
+  const choose = (element: Element) => onSelect({ key: tokenKey, token, rect: element.getBoundingClientRect() });
 
+  // A span and not a <button>: browsers cannot start or end a text selection inside a button.
   return (
-    <button
-      type="button"
-      onClick={(event) =>
-        onSelect({
-          key: tokenKey,
-          token,
-          rect: event.currentTarget.getBoundingClientRect(),
-        })
-      }
+    <span
+      role="button"
+      tabIndex={0}
+      onClick={(event) => {
+        if (getSelection()?.isCollapsed === false) return;
+        choose(event.currentTarget);
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        choose(event.currentTarget);
+      }}
       aria-pressed={selected}
       data-state={state}
-      aria-label={lookUp(plain)}
-      className={cn(
-        "cursor-pointer rounded-[3px] transition-colors hover:bg-tint",
-        wordMark[state],
-      )}
+      aria-label={lookUp(tokenText(token))}
+      className={cn("cursor-pointer transition-colors", !selected && "rounded-[3px] hover:bg-tint", wordMark[state])}
     >
       {body}
-    </button>
+    </span>
   );
 }

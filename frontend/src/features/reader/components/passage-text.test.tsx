@@ -1,5 +1,6 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseTokens } from "../model/tokenize";
 import { PassageText } from "./passage-text";
 
@@ -92,5 +93,85 @@ describe("PassageText proper names", () => {
       />,
     );
     expect(screen.getByRole("button", { name: "Look up 乃木" }).getAttribute("data-state")).toBe("known");
+  });
+});
+
+describe("PassageText words as part of the text", () => {
+  afterEach(() => getSelection()?.removeAllRanges());
+
+  function renderWords() {
+    const onSelect = vi.fn();
+    render(<PassageText paragraphs={paragraphs} mode="learn" selectedTokenId={null} onSelect={onSelect} />);
+    return { onSelect, word: screen.getByRole("button", { name: "Look up 駅" }) };
+  }
+
+  it("makes a word text the browser can select, still reachable by keyboard", async () => {
+    const { onSelect, word } = renderWords();
+
+    expect(word.tagName).toBe("SPAN");
+    await userEvent.tab();
+    expect(document.activeElement).toBe(word);
+    await userEvent.keyboard("{Enter}");
+    expect(onSelect).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens a word with Space without scrolling the page", () => {
+    const { onSelect, word } = renderWords();
+
+    const scrolls = fireEvent.keyDown(word, { key: " " });
+
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(scrolls).toBe(false);
+  });
+
+  it("leaves the selection alone when a drag ends on a word", () => {
+    const { onSelect, word } = renderWords();
+    getSelection()!.selectAllChildren(word);
+
+    fireEvent.click(word);
+    expect(onSelect).not.toHaveBeenCalled();
+
+    getSelection()!.removeAllRanges();
+    fireEvent.click(word);
+    expect(onSelect).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("PassageText selection", () => {
+  const marked = (container: HTMLElement) =>
+    [...container.querySelectorAll('[data-state="selected"]')].map((element) => {
+      const copy = element.cloneNode(true) as Element;
+      copy.querySelectorAll("rt").forEach((reading) => reading.remove());
+      return copy.textContent;
+    });
+
+  it("marks every token inside it, punctuation included, and no other", () => {
+    const { container } = render(
+      <PassageText
+        paragraphs={[
+          { id: "p0", tokens: parseTokens("駅|えき#known@eki 、 前|まえ#known@mae の") },
+          { id: "p1", tokens: parseTokens("駅|えき#known@eki 、") },
+        ]}
+        mode="learn"
+        selectedTokenId={null}
+        selection={{ paragraph: "p0", start: 0, end: 3 }}
+        onSelect={() => {}}
+      />,
+    );
+    expect(marked(container)).toEqual(["駅", "、", "前"]);
+  });
+
+  it("marks only the selected characters of text not split into words", () => {
+    const { container } = render(
+      <PassageText
+        paragraphs={[{ id: "p0", plain: true, tokens: [{ id: "t0", segments: [{ base: "駅前の古本屋" }] }] }]}
+        mode="learn"
+        selectedTokenId={null}
+        selection={{ paragraph: "p0", start: 3, end: 5 }}
+        onSelect={() => {}}
+      />,
+    );
+    expect(marked(container)).toEqual(["古本"]);
+    expect(container.textContent).toBe("駅前の古本屋");
   });
 });
