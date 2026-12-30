@@ -45,6 +45,29 @@ describe("useSelection", () => {
     expect(result.current.state).toMatchObject({ view: "bar" });
   });
 
+  it("selects the whole paragraph on a triple click, which Chrome stops at the first furigana", () => {
+    const { result } = setUp();
+    act(() => browserSelects(0, 1));
+    act(() => {
+      fireEvent.click(document.querySelector("p")!, { detail: 3 });
+      fireEvent(document, new Event("selectionchange"));
+      vi.advanceTimersByTime(350);
+    });
+    expect(result.current.selected?.text).toBe(TEXT);
+  });
+
+  it("does not wait when Chrome reports the change after the mouse is released", () => {
+    const { result } = setUp();
+    pointer("pointerdown", "mouse");
+    act(() => browserSelects(1, 3));
+    pointer("pointerup", "mouse");
+    act(() => browserSelects(1, 3));
+    act(() => vi.advanceTimersByTime(5));
+
+    expect(result.current.selected?.text).toBe("古本屋");
+    expect(result.current.selecting).toBe(false);
+  });
+
   it("waits for a phone's handles to settle", () => {
     const { result } = setUp();
     act(() => browserSelects(0, 2));

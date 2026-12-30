@@ -101,7 +101,7 @@ function PhonePanel({ text, view, onShow, onExplain, onClose, children }: Select
         <div
           role="dialog"
           aria-label={LABEL}
-          className="fixed inset-x-0 bottom-[var(--tabbar-h)] z-30 rounded-t-[var(--radius-panel)] border-t border-hairline bg-ground pt-1 text-ink shadow-float"
+          className="fixed inset-x-2 bottom-[calc(var(--tabbar-h)+0.5rem)] z-30 rounded-[var(--radius-panel)] border border-hairline bg-ground pt-1 text-ink shadow-float"
         >
           {view === "too-long" ? (
             <div className="flex items-start justify-between pr-2">

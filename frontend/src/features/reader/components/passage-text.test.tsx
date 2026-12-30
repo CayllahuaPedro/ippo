@@ -53,7 +53,7 @@ describe("PassageText paragraphs", () => {
 });
 
 describe("PassageText word state", () => {
-  const stateOf = (name: string) => screen.getByRole("button", { name }).getAttribute("data-state");
+  const stateOf = (name: string) => screen.getByRole("button", { name }).closest("[data-state]")?.getAttribute("data-state");
 
   it("marks each word with its own state", () => {
     render(
@@ -92,7 +92,7 @@ describe("PassageText proper names", () => {
         onSelect={() => {}}
       />,
     );
-    expect(screen.getByRole("button", { name: "Look up 乃木" }).getAttribute("data-state")).toBe("known");
+    expect(screen.getByRole("button", { name: "Look up 乃木" }).closest("[data-state]")?.getAttribute("data-state")).toBe("known");
   });
 });
 
@@ -105,34 +105,50 @@ describe("PassageText words as part of the text", () => {
     return { onSelect, word: screen.getByRole("button", { name: "Look up 駅" }) };
   }
 
-  it("makes a word text the browser can select, still reachable by keyboard", async () => {
-    const { onSelect, word } = renderWords();
+  it("keeps the text outside anything focusable, or Chrome drops a drag from its first letter", () => {
+    renderWords();
+    expect(screen.getByText("駅").closest("button, [tabindex]")).toBeNull();
+  });
 
-    expect(word.tagName).toBe("SPAN");
+  it("opens a word from the keyboard, even with text selected", async () => {
+    const { onSelect, word } = renderWords();
+    getSelection()!.selectAllChildren(screen.getByText("駅"));
+
     await userEvent.tab();
     expect(document.activeElement).toBe(word);
     await userEvent.keyboard("{Enter}");
-    expect(onSelect).toHaveBeenCalledTimes(1);
-  });
+    await userEvent.keyboard(" ");
 
-  it("opens a word with Space without scrolling the page", () => {
-    const { onSelect, word } = renderWords();
-
-    const scrolls = fireEvent.keyDown(word, { key: " " });
-
-    expect(onSelect).toHaveBeenCalledTimes(1);
-    expect(scrolls).toBe(false);
+    expect(onSelect).toHaveBeenCalledTimes(2);
   });
 
   it("leaves the selection alone when a drag ends on a word", () => {
-    const { onSelect, word } = renderWords();
-    getSelection()!.selectAllChildren(word);
+    const { onSelect } = renderWords();
+    const text = screen.getByText("駅");
+    fireEvent.pointerDown(text);
+    getSelection()!.selectAllChildren(text);
 
-    fireEvent.click(word);
+    fireEvent.click(text, { detail: 1 });
     expect(onSelect).not.toHaveBeenCalled();
+  });
 
-    getSelection()!.removeAllRanges();
-    fireEvent.click(word);
+  it("opens a word tapped inside text that was already selected", () => {
+    const { onSelect } = renderWords();
+    const text = screen.getByText("駅");
+    getSelection()!.selectAllChildren(text);
+
+    // Chrome only drops the old selection after the click.
+    fireEvent.pointerDown(text);
+    fireEvent.click(text, { detail: 1 });
+    expect(onSelect).toHaveBeenCalledTimes(1);
+  });
+
+  it("takes a double click as one tap, leaving the rest to the text selection", () => {
+    const { onSelect } = renderWords();
+    const text = screen.getByText("駅");
+    fireEvent.click(text, { detail: 1 });
+    fireEvent.click(text, { detail: 2 });
+    fireEvent.click(text, { detail: 3 });
     expect(onSelect).toHaveBeenCalledTimes(1);
   });
 });

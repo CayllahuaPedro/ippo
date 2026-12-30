@@ -14,6 +14,7 @@ import {
   tokenText,
   useReaderSettings,
   WordLegend,
+  useSelectingClick,
 } from "@/features/reader";
 import { useBook } from "../hooks/use-book";
 import { useChapterAnalysis } from "../hooks/use-chapter-analysis";
@@ -104,16 +105,17 @@ export function BookReader({ bookId }: { bookId: string }) {
     paragraphs: texts?.length ?? 0,
   });
   const toast = useFlash(TOAST_MS);
+  const press = useSelectingClick();
   const onTextClick = useCallback(
     (event: React.MouseEvent) => {
       const target = event.target as Element;
       const waiting = target.closest("[data-pending]");
       const unavailable = analysis.status === "failed" && target.closest("[data-paragraph]");
-      if (getSelection()?.isCollapsed === false) return;
+      if (press.selected()) return;
       if (waiting || unavailable) toast.flash();
-      if (!target.closest('[role="button"]') && view !== "tutor") clear();
+      if (!target.closest("[data-word]") && view !== "tutor") clear();
     },
-    [analysis.status, toast, view, clear],
+    [analysis.status, toast, view, clear, press],
   );
 
   const chapterKey = chapter ? `${chapter.bookId}:${chapter.index}` : null;
@@ -289,6 +291,7 @@ export function BookReader({ bookId }: { bookId: string }) {
 
           <div
             ref={textRef}
+            onPointerDown={press.onPointerDown}
             onClick={onTextClick}
             data-marked={selected && !selection.selecting ? "" : undefined}
             className={cn(mode !== "dense" && "[&>div]:mx-auto")}

@@ -51,7 +51,7 @@ function Result({ translation, to, onRetry }: Pick<TranslateViewProps, "translat
       );
     case "done":
       return (
-        <p lang={to} dir="auto" aria-live="polite" className="m-0 text-[18px] leading-[1.5]">
+        <p lang={to} dir="auto" aria-live="polite" className="m-0 text-[16px] leading-[1.6]">
           {translation.text}
         </p>
       );

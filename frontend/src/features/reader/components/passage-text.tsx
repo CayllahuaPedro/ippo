@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/cn";
+import { useSelectingClick } from "../hooks/use-selecting-click";
 import { placedTokens, type TextRange, tokenText } from "../model/text-selection";
 import type { Paragraph, ReaderMode, Token, WordState } from "../types";
 import { wordMark } from "./word-marks";
@@ -53,9 +54,14 @@ export function PassageText({
   labels,
 }: PassageTextProps) {
   const text = { ...passageTextLabels, ...labels };
+  const press = useSelectingClick();
 
   return (
-    <div lang="ja" className={cn("flex flex-col gap-[1.1em] font-reader", modeClass[mode])}>
+    <div
+      lang="ja"
+      onPointerDown={press.onPointerDown}
+      className={cn("flex flex-col gap-[1.1em] font-reader", modeClass[mode])}
+    >
       {paragraphs.map((paragraph) => (
         <p
           key={paragraph.id}
@@ -80,6 +86,7 @@ export function PassageText({
                   token={token}
                   selected={inside || key === selectedTokenId}
                   onSelect={onSelect}
+                  endsSelection={press.selected}
                   lookUp={text.lookUp}
                 />
               );
@@ -109,12 +116,14 @@ function TokenSpan({
   token,
   selected,
   onSelect,
+  endsSelection,
   lookUp,
 }: {
   tokenKey: string;
   token: Token;
   selected: boolean;
   onSelect: (pick: TokenPick) => void;
+  endsSelection: () => boolean;
   lookUp: PassageTextLabels["lookUp"];
 }) {
   const body = token.segments.map((segment, index) =>
@@ -137,27 +146,25 @@ function TokenSpan({
   }
 
   const state: WordState = selected ? "selected" : token.name ? "known" : (token.state ?? "known");
-  const choose = (element: Element) => onSelect({ key: tokenKey, token, rect: element.getBoundingClientRect() });
 
-  // A span and not a <button>: browsers cannot start or end a text selection inside a button.
+  // The button sits beside the text, not around it: Chrome drops a drag that starts
+  // on the first letter of anything focusable.
   return (
     <span
-      role="button"
-      tabIndex={0}
-      onClick={(event) => {
-        if (getSelection()?.isCollapsed === false) return;
-        choose(event.currentTarget);
-      }}
-      onKeyDown={(event) => {
-        if (event.key !== "Enter" && event.key !== " ") return;
-        event.preventDefault();
-        choose(event.currentTarget);
-      }}
-      aria-pressed={selected}
+      data-word=""
       data-state={state}
-      aria-label={lookUp(tokenText(token))}
-      className={cn("cursor-pointer transition-colors", !selected && "rounded-[3px] hover:bg-tint", wordMark[state])}
+      onClick={(event) => {
+        const fromKeyboard = event.detail === 0;
+        if (event.detail > 1 || (!fromKeyboard && endsSelection())) return;
+        onSelect({ key: tokenKey, token, rect: event.currentTarget.getBoundingClientRect() });
+      }}
+      className={cn(
+        "relative cursor-pointer transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent",
+        !selected && "rounded-[3px] hover:bg-tint",
+        wordMark[state],
+      )}
     >
+      <button type="button" aria-pressed={selected} aria-label={lookUp(tokenText(token))} className="sr-only" />
       {body}
     </span>
   );
