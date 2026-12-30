@@ -4,6 +4,7 @@ import type { Database } from "../src/db/client";
 import { createTestDb } from "../src/db/test-db";
 import * as schema from "../src/db/schema";
 import type { TutorUpstream } from "../src/routes/tutor";
+import type { Translate } from "../src/translator";
 import type { VerifyCaptcha } from "../src/captcha";
 const WEB_ORIGIN = "http://localhost:3000";
 const EXTENSION_ORIGIN = "chrome-extension://abcdefghijklmnop";
@@ -19,6 +20,7 @@ export async function createTestEnvironment({
   waitlistOpen = false,
   verifyCaptcha = async (token) => token === PASSING_CAPTCHA,
   tutor,
+  translate,
   database,
 }: {
   checkDatabase?: () => Promise<boolean>;
@@ -26,6 +28,7 @@ export async function createTestEnvironment({
   waitlistOpen?: boolean;
   verifyCaptcha?: VerifyCaptcha;
   tutor?: TutorUpstream;
+  translate?: Translate;
   database?: Database;
 } = {}) {
   const db = database ?? (await createTestDb());
@@ -49,6 +52,7 @@ export async function createTestEnvironment({
       ipHashSecret: "test-ip-hash-secret",
       verifyCaptcha,
       tutor,
+      translate,
     }),
   };
 }

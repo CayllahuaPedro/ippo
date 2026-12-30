@@ -1,6 +1,6 @@
 import { describe, expect, it, spyOn } from "bun:test";
 import { parseEnv } from "../src/env";
-import { createAppFromEnv, tutorFromEnv } from "../src/runtime";
+import { createAppFromEnv, translateFromEnv, tutorFromEnv } from "../src/runtime";
 
 const env = {
   DATABASE_URL: "postgres://ippo:ippo@localhost:1/ippo",
@@ -47,5 +47,12 @@ describe("tutorFromEnv", () => {
 
   it("refuses a secret too short to be one", () => {
     expect(() => parseEnv({ ...env, TUTOR_URL: "https://tutor.test", TUTOR_SECRET: "short" })).toThrow(/TUTOR_SECRET/);
+  });
+});
+
+describe("translateFromEnv", () => {
+  it("translates only when a Google key is set", () => {
+    expect(translateFromEnv(parseEnv(env))).toBeUndefined();
+    expect(translateFromEnv(parseEnv({ ...env, GOOGLE_TRANSLATE_API_KEY: "key" }))).toBeFunction();
   });
 });
