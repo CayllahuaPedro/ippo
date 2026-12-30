@@ -10,6 +10,7 @@ export function plainParagraph(index: number, text: string, pending = false): Pa
   return {
     id: paragraphId(index),
     tokens: [{ id: "t0", segments: [{ base: text }], start: 0 }],
+    plain: true,
     ...(pending && { pending }),
   };
 }

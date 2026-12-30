@@ -15,6 +15,7 @@ describe("plainParagraph", () => {
     expect(plainParagraph(3, "猫が鳴いた。")).toEqual({
       id: "p3",
       tokens: [{ id: "t0", segments: [{ base: "猫が鳴いた。" }], start: 0 }],
+      plain: true,
     });
   });
 
