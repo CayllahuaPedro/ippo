@@ -101,5 +101,10 @@ export type LandingMetadata = {
     canonical: string;
     languages: Record<"en" | "es" | "x-default", string>;
   };
-  openGraph: { title: string; description: string; locale: string };
+  openGraph: {
+    title: string;
+    description: string;
+    locale: string;
+    images: { url: string; width: number; height: number; alt: string }[];
+  };
 };

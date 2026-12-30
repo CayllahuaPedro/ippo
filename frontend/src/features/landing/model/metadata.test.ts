@@ -40,6 +40,18 @@ describe("privacyMetadata", () => {
   });
 });
 
+describe("share image", () => {
+  it("gives every public page an image in its own locale", () => {
+    for (const locale of ["en", "es"] as const) {
+      for (const meta of [landingMetadata(locale), privacyMetadata(locale)]) {
+        expect(meta.openGraph.images).toEqual([
+          { url: `/og/${locale}.png`, width: 1200, height: 630, alt: copy[locale].meta.title },
+        ]);
+      }
+    }
+  });
+});
+
 describe("landingMetadata site url", () => {
   afterEach(() => vi.unstubAllEnvs());
 

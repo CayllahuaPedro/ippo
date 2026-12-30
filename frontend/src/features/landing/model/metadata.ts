@@ -8,6 +8,10 @@ const openGraphLocale: Record<Locale, string> = {
   es: "es_ES",
 };
 
+function shareImages(locale: Locale) {
+  return [{ url: `/og/${locale}.png`, width: 1200, height: 630, alt: copy[locale].meta.title }];
+}
+
 export function privacyMetadata(locale: Locale): LandingMetadata {
   const { title, description } = privacyCopy[locale].meta;
   return {
@@ -20,7 +24,12 @@ export function privacyMetadata(locale: Locale): LandingMetadata {
       canonical: privacyPaths[locale],
       languages: { en: privacyPaths.en, es: privacyPaths.es, "x-default": privacyPaths.en },
     },
-    openGraph: { title, description, locale: openGraphLocale[locale] },
+    openGraph: {
+      title,
+      description,
+      locale: openGraphLocale[locale],
+      images: shareImages(locale),
+    },
   };
 }
 
@@ -36,6 +45,11 @@ export function landingMetadata(locale: Locale): LandingMetadata {
       canonical: locale === "en" ? "/" : "/es",
       languages: { en: "/", es: "/es", "x-default": "/" },
     },
-    openGraph: { title, description, locale: openGraphLocale[locale] },
+    openGraph: {
+      title,
+      description,
+      locale: openGraphLocale[locale],
+      images: shareImages(locale),
+    },
   };
 }

@@ -18,7 +18,6 @@
     "postinstall": "node scripts/copy-kuromoji.mjs && node scripts/copy-fonts.mjs && wxt prepare"
   },
   "dependencies": {
-    "@fontsource/figtree": "^5.3.0",
     "@fontsource/zen-kaku-gothic-new": "^5.3.1",
     "@ippo/api": "workspace:*",
     "hono": "4.13.23",

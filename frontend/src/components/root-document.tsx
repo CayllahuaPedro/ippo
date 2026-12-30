@@ -1,22 +1,14 @@
 import type { Viewport } from "next";
-import { Figtree, Zen_Kaku_Gothic_New } from "next/font/google";
+import { Zen_Kaku_Gothic_New } from "next/font/google";
 import { cn } from "@/lib/cn";
 import { themeBootScript } from "@/lib/theme";
 import "@/app/globals.css";
-
-const figtree = Figtree({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-figtree",
-  display: "swap",
-});
 
 const zenKaku = Zen_Kaku_Gothic_New({
   subsets: ["latin"],
   weight: ["400", "500"],
   variable: "--font-zen-kaku",
   display: "swap",
-  preload: false,
 });
 
 /* `viewport-fit=cover` lets the tab bar and sheets paint into the home-indicator
@@ -27,21 +19,24 @@ export const rootViewport: Viewport = {
   viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#14122b" },
+    { media: "(prefers-color-scheme: dark)", color: "#101a15" },
   ],
 };
 
 export function RootDocument({
   lang,
+  headings,
   children,
 }: {
   lang: "en" | "es";
+  /** Class from `components/fonts` that sets the heading face. */
+  headings: string;
   children: React.ReactNode;
 }) {
   return (
     <html
       lang={lang}
-      className={cn(figtree.variable, zenKaku.variable)}
+      className={cn(headings, zenKaku.variable)}
       suppressHydrationWarning
     >
       <head>
