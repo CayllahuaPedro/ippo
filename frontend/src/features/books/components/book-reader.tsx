@@ -27,6 +27,7 @@ import { useReaderLoader } from "../hooks/use-reader-loader";
 import { useReadingPosition } from "../hooks/use-reading-position";
 import { useScrolledPast } from "../hooks/use-scrolled-past";
 import { useSelection } from "../hooks/use-selection";
+import { useTranslation } from "../hooks/use-translation";
 import { useWordEntry } from "../hooks/use-word-entry";
 import { annotateJapanese } from "../model/annotate-japanese";
 import { chapterName } from "../model/book-meta";
@@ -45,6 +46,7 @@ import { readerFontFaces } from "./reader-font-faces";
 import { ReaderMessage } from "./reader-message";
 import { ReadingBar } from "./reading-bar";
 import { SelectionPanel } from "./selection-panel";
+import { TranslateView } from "./translate-view";
 
 const DESKTOP = "(min-width: 1024px)";
 /** The site header (72px on desktop) plus the 48px reading bar. */
@@ -54,6 +56,7 @@ const TOAST_MS = 2600;
 export function BookReader({ bookId }: { bookId: string }) {
   const settings = useReaderSettings();
   const { furigana, mode, textSize, font, explainIn } = settings;
+  const translateTo = settings.translateTo ?? explainIn;
   const isDesktop = useMediaQuery(DESKTOP);
   const paneRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
@@ -76,6 +79,11 @@ export function BookReader({ bookId }: { bookId: string }) {
   const lookup = useLookup(selected);
   const lookedUp = lookup.kind === "word" ? lookup.token : null;
   const paragraph = selected?.range.paragraph;
+  const { translation, retry, kept } = useTranslation({
+    text: selected && !selected.tooLong ? selected.text : null,
+    to: translateTo,
+    active: view === "translate",
+  });
   const pick = useMemo(
     () => (paragraph && lookedUp ? { key: `${paragraph}-${lookedUp.id}`, token: lookedUp } : null),
     [paragraph, lookedUp],
@@ -118,6 +126,7 @@ export function BookReader({ bookId }: { bookId: string }) {
   );
   useReadingPosition(textRef, chapterKey, startParagraph, onPositionChange);
 
+  const keptTranslation = useCallback((sentence: string) => kept(sentence, translateTo), [kept, translateTo]);
   const word = useWordEntry(pick, {
     book: { id: bookId, title: book?.title ?? "" },
     chapter: chapterIndex,
@@ -125,6 +134,7 @@ export function BookReader({ bookId }: { bookId: string }) {
     deck,
     known,
     onMined: add,
+    keptTranslation,
   });
 
   const pickedItem = pick?.token.entryId ?? null;
@@ -324,6 +334,14 @@ export function BookReader({ bookId }: { bookId: string }) {
                 mineState={word.mineState}
                 onMine={() => void word.mine()}
                 onToggleKnown={toggleKnown}
+              />
+            ) : null}
+            {panelView === "translate" ? (
+              <TranslateView
+                translation={translation}
+                to={translateTo}
+                onTo={settings.setTranslateTo}
+                onRetry={retry}
               />
             ) : null}
           </SelectionPanel>

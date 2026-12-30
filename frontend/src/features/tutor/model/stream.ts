@@ -1,3 +1,4 @@
+import { waitText } from "@/lib/wait";
 import { askBody } from "./ask-body";
 import { frames } from "./sse";
 import type { TutorAsk, TutorEvent } from "../types";
@@ -12,17 +13,11 @@ export const tutorAvailable = Boolean(API);
 
 const EVENT_TYPES = new Set(["start", "delta", "end", "drop"]);
 
-function wait(seconds: number): string {
-  const minutes = Math.max(1, Math.ceil(seconds / 60));
-  const [amount, unit] = minutes < 60 ? [minutes, "minute"] : [Math.ceil(seconds / 3600), "hour"];
-  return `in ${amount} ${unit}${amount === 1 ? "" : "s"}`;
-}
-
 /** The day's questions are used up, so asking again now cannot help. */
 export class TutorLimitError extends Error {
   constructor(retryAfter?: number) {
     super(
-      `You've used today's 50 questions. You can ask again ${retryAfter === undefined ? "later" : wait(retryAfter)}.`,
+      `You've used today's 50 questions. You can ask again ${retryAfter === undefined ? "later" : waitText(retryAfter)}.`,
     );
   }
 }

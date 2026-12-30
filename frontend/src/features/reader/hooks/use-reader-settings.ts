@@ -10,11 +10,13 @@ export type ReaderSettings = {
   textSize: TextSize;
   font: ReaderFont;
   explainIn: ExplainLanguage;
+  translateTo: string | null;
   setFurigana: (value: FuriganaMode) => void;
   setMode: (value: ReaderMode) => void;
   setTextSize: (value: TextSize) => void;
   setFont: (value: ReaderFont) => void;
   setExplainIn: (value: ExplainLanguage) => void;
+  setTranslateTo: (value: string | null) => void;
 };
 
 /** Exported for the provider only; consumers go through the hook. */

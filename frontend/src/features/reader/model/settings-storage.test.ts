@@ -17,6 +17,13 @@ describe("parseSettings", () => {
     expect(parseSettings('{"explainIn":"fr"}').explainIn).toBe("es");
   });
 
+  it("translates to the language of explanations until another is chosen", () => {
+    expect(parseSettings('{"explainIn":"en"}').translateTo).toBeNull();
+    expect(parseSettings('{"translateTo":"fr"}').translateTo).toBe("fr");
+    expect(parseSettings('{"translateTo":"klingon"}').translateTo).toBeNull();
+    expect(parseSettings('{"translateTo":"ja"}').translateTo).toBeNull();
+  });
+
   it("falls back when nothing is stored", () => {
     expect(parseSettings(null)).toEqual(defaultSettings);
   });
@@ -30,7 +37,7 @@ describe("parseSettings", () => {
   });
 
   it("reads a complete set of settings", () => {
-    const stored = { furigana: "off", mode: "dense", textSize: 26, font: "mincho", explainIn: "en" };
+    const stored = { furigana: "off", mode: "dense", textSize: 26, font: "mincho", explainIn: "en", translateTo: "pt" };
 
     expect(parseSettings(JSON.stringify(stored))).toEqual(stored);
   });
@@ -42,7 +49,7 @@ describe("parseSettings", () => {
   it("upgrades settings saved before size and font existed", () => {
     const raw = JSON.stringify({ furigana: "off", mode: "book" });
 
-    expect(parseSettings(raw)).toEqual({ furigana: "off", mode: "book", textSize: 23, font: "gothic", explainIn: "es" });
+    expect(parseSettings(raw)).toEqual({ furigana: "off", mode: "book", textSize: 23, font: "gothic", explainIn: "es", translateTo: null });
   });
 
   it("rejects a size that is not one of the steps", () => {
@@ -83,7 +90,7 @@ describe("readSettings / writeSettings", () => {
   beforeEach(() => window.localStorage.clear());
 
   it("round-trips through storage", () => {
-    const values = { furigana: "always", mode: "book", textSize: 18, font: "textbook", explainIn: "en" } as const;
+    const values = { furigana: "always", mode: "book", textSize: 18, font: "textbook", explainIn: "en", translateTo: "pt" } as const;
     writeSettings(values);
 
     expect(readSettings()).toEqual(values);

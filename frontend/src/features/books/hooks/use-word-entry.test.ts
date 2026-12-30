@@ -63,12 +63,12 @@ describe("useWordEntry mining a word", () => {
   };
   const entry = { id: "1467640", kanji: ["猫"], kana: ["ねこ"], forms: ["猫"], common: true, senses: [{ pos: ["n"], gloss: ["cat"] }] };
 
-  async function mineWith(analyze: JpEngine["analyze"]) {
+  async function mineWith(analyze: JpEngine["analyze"], keptTranslation?: (sentence: string) => Promise<string | null>) {
     const client = { status: vi.fn(async () => "idle"), mine: vi.fn(async () => "mined"), deck: vi.fn() };
     const engine: JpEngine = { analyze, lookup: async () => ({ entries: [entry], accentPos: 1, posTags: {} }) };
     const load = async () => engine;
     const { result } = renderHook(() =>
-      useWordEntry(pick, { ...context, paragraphs: ["猫だ。"] }, client as unknown as CardClient, load),
+      useWordEntry(pick, { ...context, paragraphs: ["猫だ。"], keptTranslation }, client as unknown as CardClient, load),
     );
     await waitFor(() => expect(result.current.mineState).toBe("idle"));
     await act(() => result.current.mine());
@@ -84,6 +84,17 @@ describe("useWordEntry mining a word", () => {
       pitchAccent: 1,
       sentenceRuby: [{ base: "猫", reading: "ねこ" }, { base: "だ。" }],
     });
+  });
+
+  it("gives the card the translation already kept for its sentence", async () => {
+    const keptTranslation = vi.fn(async (sentence: string) => (sentence === "猫だ。" ? "Es un gato." : null));
+    const [request] = await mineWith(async () => [], keptTranslation);
+    expect(request).toMatchObject({ sentence: "猫だ。", translation: "Es un gato." });
+  });
+
+  it("leaves the translation empty when none was kept", async () => {
+    const [request] = await mineWith(async () => [], async () => null);
+    expect(request).toMatchObject({ translation: "" });
   });
 
   it("still mines when the sentence can't be analysed", async () => {

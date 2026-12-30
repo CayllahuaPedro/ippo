@@ -31,9 +31,12 @@ export function SelectTrigger({ className, children, ...props }: ComponentProps<
   );
 }
 
-export function SelectContent({ className, children, ...props }: ComponentProps<typeof SelectPrimitive.Content>) {
+type SelectContentProps = ComponentProps<typeof SelectPrimitive.Content> &
+  Pick<ComponentProps<typeof SelectPrimitive.Portal>, "container">;
+
+export function SelectContent({ className, children, container, ...props }: SelectContentProps) {
   return (
-    <SelectPrimitive.Portal>
+    <SelectPrimitive.Portal container={container}>
       <SelectPrimitive.Content
         data-slot="select-content"
         position="popper"
