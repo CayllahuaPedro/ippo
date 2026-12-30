@@ -30,9 +30,11 @@ describe("readSelection", () => {
     expect(readSelection(root, select([textNode("が"), 0], [textNode("る"), 1]))).toEqual(range(1, 4));
   });
 
-  it("reads a selection that starts or ends inside furigana", () => {
+  it("takes the whole word when the selection starts or ends inside its furigana", () => {
     const root = page();
-    expect(readSelection(root, select([textNode("あめ"), 1], [textNode("る"), 1]))).toEqual(range(1, 4));
+    expect(readSelection(root, select([textNode("あめ"), 1], [textNode("る"), 1]))).toEqual(range(0, 4));
+    expect(readSelection(root, select([textNode("あめ"), 2], [textNode("る"), 1]))).toEqual(range(1, 4));
+    expect(readSelection(root, select([textNode("あめ"), 0], [textNode("あめ"), 2]))).toEqual(range(0, 1));
     expect(readSelection(root, select([textNode("雨"), 0], [textNode("ふ"), 1]))).toEqual(range(0, 3));
   });
 
@@ -63,6 +65,5 @@ describe("readSelection", () => {
     expect(readSelection(root, null)).toBeNull();
     expect(readSelection(root, select([textNode("が"), 1], [textNode("が"), 1]))).toBeNull();
     expect(readSelection(root, select([textNode("外"), 0], [textNode("外"), 1]))).toBeNull();
-    expect(readSelection(root, select([textNode("あめ"), 0], [textNode("あめ"), 2]))).toBeNull();
   });
 });

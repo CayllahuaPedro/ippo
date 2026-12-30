@@ -27,22 +27,21 @@ export function useSelection({ root, texts, tokens, awaiting }: SelectionSource)
   const text = index === null ? undefined : texts?.[index];
   const words = index === null ? null : tokens[index];
 
+  const pending = !words && awaiting;
+
   // Resolved from the analysis and not from the marked paragraphs, so marking a word known does not look it up again.
   const selected = useMemo<SelectedText | null>(() => {
     if (!range || index === null || text === undefined) return null;
     const paragraph = words ? analysedParagraph(index, words, NO_WORDS) : plainParagraph(index, text);
     const resolved = resolveSelection(paragraph, range);
-    return resolved.text ? { ...resolved, pending: !words && awaiting } : null;
-  }, [range, index, text, words, awaiting]);
+    return resolved.text ? { ...resolved, pending } : null;
+  }, [range, index, text, words, pending]);
 
   const onRead = useCallback(
     (read: ReadSelection) => {
       dispatch({ type: "select", read });
-      // Marking text not split into words rebuilds it, which would move the browser's selection.
-      const at = read?.kind === "range" ? paragraphIndexOf(`${read.range.paragraph}-`) : null;
-      if (at !== null && !tokens[at]) getSelection()?.removeAllRanges();
     },
-    [tokens],
+    [],
   );
   const selecting = useBrowserSelection(root, onRead);
 

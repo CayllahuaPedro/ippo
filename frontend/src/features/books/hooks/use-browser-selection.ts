@@ -39,11 +39,13 @@ export function useBrowserSelection(root: RefObject<HTMLElement | null>, onRead:
     const onPointerDown = (event: PointerEvent) => {
       mouseDown = event.pointerType === "mouse";
       mouseReleased = false;
+      root.current?.setAttribute("data-dragging", "");
     };
     const onKeyDown = () => {
       mouseReleased = false;
     };
     const onPointerEnd = () => {
+      root.current?.removeAttribute("data-dragging");
       mouseReleased = mouseDown;
       mouseDown = false;
       // The click that follows must still find the text selected, so it is not taken for a tap on a word.

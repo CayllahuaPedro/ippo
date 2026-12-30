@@ -27,11 +27,21 @@ function within(paragraph: Element, selected: Range): TextRange {
   };
 }
 
+/** The selection's range, widened to the word when it starts on a reading: in
+ *  the page a reading comes after its word, so the word would be left out. */
+function wordRange(selection: Selection): Range {
+  const range = selection.getRangeAt(0).cloneRange();
+  const { startContainer: node, startOffset } = range;
+  const ruby = node.parentElement?.closest("rt")?.closest("ruby");
+  if (ruby && startOffset < (node.textContent?.length ?? 0)) range.setStartBefore(ruby);
+  return range;
+}
+
 /** The browser's selection as offsets in the text of `root`, furigana left out. */
 export function readSelection(root: Element, selection: Selection | null): ReadSelection {
   if (!selection?.rangeCount || selection.isCollapsed || !root.contains(selection.anchorNode)) return null;
 
-  const selected = selection.getRangeAt(0);
+  const selected = wordRange(selection);
   const ranges = [...root.querySelectorAll("[data-paragraph]")]
     .filter((paragraph) => selected.intersectsNode(paragraph))
     .map((paragraph) => within(paragraph, selected))

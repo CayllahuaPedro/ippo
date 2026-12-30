@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { PLAIN_MARK } from "../hooks/use-plain-mark";
 import { parseTokens } from "../model/tokenize";
 import { PassageText } from "./passage-text";
 
@@ -177,17 +178,29 @@ describe("PassageText selection", () => {
     expect(marked(container)).toEqual(["駅", "、", "前"]);
   });
 
-  it("marks only the selected characters of text not split into words", () => {
-    const { container } = render(
+  it("marks text not split into words without touching it, so the browser's selection stays", () => {
+    const highlights = new Map<string, Set<Range>>();
+    vi.stubGlobal("CSS", { highlights });
+    vi.stubGlobal("Highlight", class extends Set<Range> { constructor(...ranges: Range[]) { super(ranges); } });
+    const text = (selection: { paragraph: string; start: number; end: number } | null) => (
       <PassageText
         paragraphs={[{ id: "p0", plain: true, tokens: [{ id: "t0", segments: [{ base: "駅前の古本屋" }] }] }]}
         mode="learn"
         selectedTokenId={null}
-        selection={{ paragraph: "p0", start: 3, end: 5 }}
+        selection={selection}
         onSelect={() => {}}
-      />,
+      />
     );
-    expect(marked(container)).toEqual(["古本"]);
-    expect(container.textContent).toBe("駅前の古本屋");
+    const { container, rerender } = render(text(null));
+    const node = container.querySelector("p span")!.firstChild;
+
+    rerender(text({ paragraph: "p0", start: 3, end: 5 }));
+    expect([...highlights.get(PLAIN_MARK)!].map(String)).toEqual(["古本"]);
+    expect(container.querySelector("p span")!.firstChild).toBe(node);
+    expect(node?.textContent).toBe("駅前の古本屋");
+
+    rerender(text(null));
+    expect(highlights.size).toBe(0);
+    vi.unstubAllGlobals();
   });
 });

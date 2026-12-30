@@ -172,7 +172,7 @@ export function BookReader({ bookId }: { bookId: string }) {
   const panelView = selection.tooLong ? "too-long" : !selected || view === "tutor" ? null : view;
   const placedFor = useMemo(
     () => (panelView && isDesktop ? { panelView, selected, paragraphs, mode, textSize, font } : null),
-    [panelView, isDesktop, selected, paragraphs, mode, textSize, font],
+    [panelView, isDesktop, selection.state, selected, paragraphs, mode, textSize, font],
   );
   const position = usePanelPosition(paneRef, panelRef, placedFor);
 
@@ -291,7 +291,7 @@ export function BookReader({ bookId }: { bookId: string }) {
             ref={textRef}
             onPointerDown={press.onPointerDown}
             onClick={onTextClick}
-            data-marked={selected && !selection.selecting ? "" : undefined}
+            data-marked={selected && !selection.tooLong && !selection.selecting ? "" : undefined}
             className={cn(mode !== "dense" && "[&>div]:mx-auto")}
           >
             {chapter ? (

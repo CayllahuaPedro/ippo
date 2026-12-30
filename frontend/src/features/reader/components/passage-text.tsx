@@ -1,6 +1,8 @@
 "use client";
 
+import { useRef } from "react";
 import { cn } from "@/lib/cn";
+import { usePlainMark } from "../hooks/use-plain-mark";
 import { useSelectingClick } from "../hooks/use-selecting-click";
 import { placedTokens, type TextRange, tokenText } from "../model/text-selection";
 import type { Paragraph, ReaderMode, Token, WordState } from "../types";
@@ -67,6 +69,7 @@ export function PassageText({
           key={paragraph.id}
           data-paragraph={paragraph.id}
           data-pending={paragraph.pending ? "" : undefined}
+          data-plain={paragraph.plain ? "" : undefined}
           className="m-0"
         >
           {paragraph.plain ? (
@@ -99,16 +102,9 @@ export function PassageText({
 }
 
 function PlainText({ text, marked }: { text: string; marked: Marked | null }) {
-  if (!marked) return <span>{text}</span>;
-  return (
-    <>
-      <span>{text.slice(0, marked.start)}</span>
-      <span data-state="selected" className={wordMark.selected}>
-        {text.slice(marked.start, marked.end)}
-      </span>
-      <span>{text.slice(marked.end)}</span>
-    </>
-  );
+  const ref = useRef<HTMLSpanElement>(null);
+  usePlainMark(ref, marked);
+  return <span ref={ref}>{text}</span>;
 }
 
 function TokenSpan({

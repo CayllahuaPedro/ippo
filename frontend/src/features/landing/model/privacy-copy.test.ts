@@ -33,6 +33,12 @@ describe("privacy copy", () => {
     }
   });
 
+  it("says that removing a book leaves its saved translations", () => {
+    const text = (locale: "en" | "es") => JSON.stringify(privacyCopy[locale]);
+    expect(text("en")).toContain("Saved translations stay until you clear this site's data");
+    expect(text("es")).toContain("Las traducciones guardadas se quedan hasta que borres los datos de este sitio");
+  });
+
   it("has no empty strings", () => {
     for (const locale of ["en", "es"] as const) {
       const strings = JSON.stringify(privacyCopy[locale]).match(/"([^"\\]|\\.)*"/g) ?? [];

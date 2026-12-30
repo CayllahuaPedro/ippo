@@ -106,6 +106,36 @@ describe("useSelection", () => {
     expect(result.current.selected).toMatchObject({ text: "古本屋", raw: "本屋", pending: false });
   });
 
+  it("leaves the phone's handles on text not analysed yet, so it can still be extended", () => {
+    const { result } = setUp([null]);
+    act(() => browserSelects(0, 2));
+    act(() => vi.advanceTimersByTime(350));
+    expect(getSelection()!.isCollapsed).toBe(false);
+
+    act(() => browserSelects(0, 5));
+    act(() => vi.advanceTimersByTime(350));
+    expect(result.current.selected?.text).toBe("古本屋は雨");
+  });
+
+  it("keeps the same selection when the rest of the chapter finishes", () => {
+    const { result, rerender } = setUp([TOKENS]);
+    rerender({ tokens: [TOKENS], awaiting: true });
+    act(() => result.current.tap({ paragraph: "p0", start: 0, end: 2 }));
+    const before = result.current.selected;
+
+    rerender({ tokens: [TOKENS], awaiting: false });
+    expect(result.current.selected).toBe(before);
+  });
+
+  it("lets a drag begin or end on furigana, only while it lasts", () => {
+    setUp();
+    const text = document.getElementById("text")!;
+    pointer("pointerdown", "mouse");
+    expect(text.hasAttribute("data-dragging")).toBe(true);
+    pointer("pointerup", "mouse");
+    expect(text.hasAttribute("data-dragging")).toBe(false);
+  });
+
   it("offers nothing for spaces alone", () => {
     const { result } = setUp([["　", "古"].map(token)]);
     act(() => result.current.tap({ paragraph: "p0", start: 0, end: 1 }));

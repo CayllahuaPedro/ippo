@@ -212,6 +212,16 @@ ruby rt {
   user-select: none;
 }
 
+/* Out of copied text, but a drag that starts or ends on a reading still counts. */
+[data-dragging] ruby rt {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+rt::selection {
+  background: transparent;
+}
+
 ruby:hover rt {
   opacity: 1;
 }
@@ -234,8 +244,13 @@ ruby:hover rt {
 }
 
 /* Once the text carries its own mark, the browser's would only cover the furigana. */
-[data-marked] ::selection {
+[data-marked] [data-paragraph]:not([data-plain]) ::selection {
   background: transparent;
+}
+
+::highlight(plain-mark) {
+  background-color: var(--color-tint);
+  text-decoration: underline 3px var(--color-accent);
 }
 
 [data-furi="always"] rt {

@@ -97,7 +97,7 @@ const en: PrivacyCopy = {
       paragraphs: [
         "To delete your account and everything stored with it, open the account menu, choose Account settings, then Delete account. It erases your account, sessions, cards and review history from our server right away, and signs Ippo for Chrome out. It can't be undone.",
         "If you can't sign in, email ipposupport2@gmail.com from the address on your account and we'll delete it for you.",
-        "To clear what's on your device, remove your books in the reader, clear this site's data in your browser, or uninstall the extension.",
+        "To clear what's on your device, remove your books in the reader, clear this site's data in your browser, or uninstall the extension. Saved translations stay until you clear this site's data, even after you remove the book.",
       ],
     },
     {
@@ -199,7 +199,7 @@ const es: PrivacyCopy = {
       paragraphs: [
         "Para borrar tu cuenta y todo lo que está guardado con ella, abre el menú de tu cuenta, elige Account settings y luego Delete account. Se borran al instante de nuestro servidor tu cuenta, tus sesiones, tus tarjetas y tu historial de repasos, y se cierra la sesión en Ippo for Chrome. No se puede deshacer.",
         "Si no puedes iniciar sesión, escribe a ipposupport2@gmail.com desde el correo de tu cuenta y la borraremos por ti.",
-        "Para borrar lo que hay en tu dispositivo, quita tus libros en el lector, borra los datos de este sitio en tu navegador o desinstala la extensión.",
+        "Para borrar lo que hay en tu dispositivo, quita tus libros en el lector, borra los datos de este sitio en tu navegador o desinstala la extensión. Las traducciones guardadas se quedan hasta que borres los datos de este sitio, aunque quites el libro.",
       ],
     },
     {
