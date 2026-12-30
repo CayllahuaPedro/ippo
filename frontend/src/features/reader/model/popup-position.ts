@@ -21,9 +21,10 @@ const MARGIN = 16;
 export function popupPosition(
   word: Box,
   pane: Box,
+  width: number = POPUP_WIDTH,
 ): { left: number; top: number } {
-  const centred = word.left - pane.left + word.width / 2 - POPUP_WIDTH / 2;
-  const maxLeft = pane.width - POPUP_WIDTH - MARGIN;
+  const centred = word.left - pane.left + word.width / 2 - width / 2;
+  const maxLeft = pane.width - width - MARGIN;
 
   return {
     // `Math.min` first, then `Math.max`: in a pane too narrow for the popup,
@@ -31,4 +32,14 @@ export function popupPosition(
     left: Math.max(MARGIN, Math.min(centred, maxLeft)),
     top: word.bottom - pane.top + GAP,
   };
+}
+
+/** The part of marked text on its last line, given its boxes in reading order. */
+export function lastLineBox(boxes: Box[]): Box | null {
+  const last = boxes.at(-1);
+  if (!last) return null;
+  const line = boxes.filter((box) => box.top < last.bottom && box.bottom > last.top);
+  const left = Math.min(...line.map((box) => box.left));
+  const right = Math.max(...line.map((box) => box.left + box.width));
+  return { left, top: last.top, width: right - left, bottom: last.bottom };
 }

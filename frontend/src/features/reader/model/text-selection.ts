@@ -8,6 +8,7 @@ export type ResolvedSelection = {
   text: string;
   /** Exactly what was selected. */
   raw: string;
+  rawStart: number;
   range: TextRange;
   /** The words inside, or none while the paragraph has not been split into words. */
   tokens: Token[];
@@ -45,6 +46,7 @@ export function resolveSelection(paragraph: Paragraph, { start, end }: TextRange
   return {
     text: full.slice(range.start, range.end),
     raw: full.slice(from, to),
+    rawStart: from,
     range,
     tokens: inside.map((placed) => placed.token),
     tooLong: range.end - range.start > MAX_SELECTION,

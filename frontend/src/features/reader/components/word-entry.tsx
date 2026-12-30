@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
-import { IconChat, IconCheck, IconClose, IconPlus } from "@/components/ui/icons";
+import { useId } from "react";
+import { IconChat, IconCheck, IconPlus } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
-import { POPUP_WIDTH } from "../model/popup-position";
 import type { DictionaryEntry, WordState } from "../types";
 import { PitchReading } from "./pitch-reading";
 import { wordMark } from "./word-marks";
@@ -60,7 +59,7 @@ type WordEntryProps = {
   onAddToSrs?: (entry: DictionaryEntry) => void;
   onAskTutor?: (entry: DictionaryEntry) => void;
   added?: boolean;
-  /** Replaces the default SRS and tutor buttons. */
+  /** Replaces the default SRS and tutor buttons; null leaves them out. */
   actions?: React.ReactNode;
   labels?: Partial<WordEntryLabels>;
 };
@@ -68,7 +67,7 @@ type WordEntryProps = {
 const actionButton =
   "inline-flex cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-control)] border px-5 py-2.5 text-[15px] whitespace-nowrap transition-colors";
 
-/** The dictionary entry itself. It is placed by a popup beside the word on a
+/** The dictionary entry itself. It is placed in a panel under the text on a
  *  desktop and by a sheet on a phone, but reads the same in both. */
 export function WordEntry({
   entry,
@@ -187,81 +186,39 @@ export function WordEntry({
         </div>
       ) : null}
 
-      <div className="border-t border-hairline pt-4">
-        {actions ?? (
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => onAddToSrs?.(entry)}
-              disabled={added}
-              aria-describedby={hintId}
-              title={text.addToSrsHint}
-              className={cn(
-                actionButton,
-                "flex-1 border-accent bg-accent text-on-accent hover:bg-accent-hover disabled:cursor-default disabled:border-hairline disabled:bg-wash disabled:text-muted",
-              )}
-            >
-              {added ? <IconCheck className="h-[18px] w-[18px]" /> : <IconPlus className="h-[18px] w-[18px]" />}
-              {added ? text.inSrs : text.addToSrs}
-            </button>
-            <span id={hintId} className="sr-only">
-              {text.addToSrsHint}
-            </span>
-            <button
-              type="button"
-              onClick={() => onAskTutor?.(entry)}
-              className={cn(actionButton, "border-accent bg-ground text-accent hover:bg-tint")}
-            >
-              <IconChat className="h-[18px] w-[18px]" />
-              {text.askTutor}
-            </button>
-          </div>
-        )}
-      </div>
+      {actions === null ? null : (
+        <div className="border-t border-hairline pt-4">
+          {actions ?? (
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => onAddToSrs?.(entry)}
+                disabled={added}
+                aria-describedby={hintId}
+                title={text.addToSrsHint}
+                className={cn(
+                  actionButton,
+                  "flex-1 border-accent bg-accent text-on-accent hover:bg-accent-hover disabled:cursor-default disabled:border-hairline disabled:bg-wash disabled:text-muted",
+                )}
+              >
+                {added ? <IconCheck className="h-[18px] w-[18px]" /> : <IconPlus className="h-[18px] w-[18px]" />}
+                {added ? text.inSrs : text.addToSrs}
+              </button>
+              <span id={hintId} className="sr-only">
+                {text.addToSrsHint}
+              </span>
+              <button
+                type="button"
+                onClick={() => onAskTutor?.(entry)}
+                className={cn(actionButton, "border-accent bg-ground text-accent hover:bg-tint")}
+              >
+                <IconChat className="h-[18px] w-[18px]" />
+                {text.askTutor}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
     </>
-  );
-}
-
-type WordPopupProps = WordEntryProps & {
-  /** Offset within the reading pane, already clamped by the caller. */
-  position: { left: number; top: number };
-  onClose: () => void;
-};
-
-export function WordPopup({ position, onClose, ...entryProps }: WordPopupProps) {
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
-
-  useEffect(() => {
-    ref.current?.focus();
-  }, [entryProps.entry.id]);
-
-  return (
-    <div
-      ref={ref}
-      role="dialog"
-      aria-label={`${entryProps.entry.lemma} — dictionary entry`}
-      tabIndex={-1}
-      style={{ left: position.left, top: position.top, width: POPUP_WIDTH }}
-      className="absolute z-20 hidden flex-col gap-4 rounded-[var(--radius-panel)] border border-hairline bg-ground p-[22px] text-ink shadow-[var(--shadow-float)] focus:outline-none lg:flex"
-    >
-      <WordEntry {...entryProps} />
-
-      <button
-        type="button"
-        onClick={onClose}
-        aria-label="Close dictionary entry"
-        className="absolute top-3 right-3 flex h-9 w-9 cursor-pointer items-center justify-center rounded-[var(--radius-control)] text-muted transition-colors hover:bg-wash hover:text-ink"
-      >
-        <IconClose className="h-[18px] w-[18px]" />
-      </button>
-    </div>
   );
 }
