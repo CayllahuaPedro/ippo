@@ -33,6 +33,7 @@ FastAPI routes are not built.
 | Accounts — Google sign-in on the web, the same session in Ippo for Chrome (Better Auth) | **Working** |
 | Book reader — import EPUB/TXT, kept on the device, tokenization, JMdict lookups, multi-word expressions, pitch accent, known/unknown words | **Working** |
 | Tutor in the reader — explains the sentence under a tapped word, in the learner's language, with furigana | **Working** (signed-in only, needs `ANTHROPIC_API_KEY`) |
+| Select any text in the reader — look it up, translate it or ask the tutor about it | **Working** (translation is signed-in only, needs `GOOGLE_TRANSLATE_API_KEY`) |
 | Tutor history — one conversation per sentence, kept in IndexedDB, searchable across books | **Working** |
 | Mining and SRS — `POST /cards` from the reader and the extension, FSRS scheduling on the server | **Working** |
 | Review — deck list, deck overview, per-deck options, Anki-style queue counts and interval previews, word and sentence audio, study day starting 04:00 local time | **Working** |
@@ -243,6 +244,7 @@ variable, naming each one that failed:
 | `BETTER_AUTH_URL` | The API's own public URL |
 | `WEB_ORIGIN` | The web app's origin; the only web origin CORS and Better Auth trust |
 | `EXTENSION_ORIGIN` | The extension variant this API serves: `chrome-extension://gefjiofhffojfdnlieagklmjaembaolh` (dev) locally, `chrome-extension://ibeglecogkkpkmmgjmaoomcmajkoedgd` in production |
+| `GOOGLE_TRANSLATE_API_KEY` | Optional. A Google Cloud API key for translating selected text; without it `POST /api/translate` answers 503 |
 | `TUTOR_URL`, `TUTOR_SECRET` | Optional. The FastAPI tutor's URL and the shared secret (32+ characters) it expects; without them `POST /api/tutor` answers 503 |
 | `WAITLIST_OPEN` | Optional. `true` makes `POST /api/waitlist` store sign-ups; anything else, or unset, keeps the waitlist closed |
 | `TURNSTILE_SECRET_KEY` | Required while `WAITLIST_OPEN=true`. The secret of the [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) widget the landing's form renders; the API checks each sign-up's token with it before storing anything. Locally, use the test secret `1x0000000000000000000000000000000AA`, which accepts every token |
@@ -298,6 +300,22 @@ NEXT_PUBLIC_TUTOR_API=http://localhost:3001/api
 ```
 
 Without `NEXT_PUBLIC_TUTOR_API` the tutor is left out of the reader entirely.
+
+### Translation
+
+Translation within Ippo is powered by Google Translate, through the
+[Cloud Translation API](https://cloud.google.com/translate). To turn it on:
+
+1. In a Google Cloud project with billing, enable the Cloud Translation API.
+2. Create an API key and restrict it to that API.
+3. In the API's quotas, cap the general model at **16,000 characters per day**. Budget alerts only
+   warn; this quota is what stops the spending.
+4. Set `GOOGLE_TRANSLATE_API_KEY` in `api/.env`, and in the web app's Vercel project for production.
+
+Each learner gets 200 translations over 24 hours. A translation is kept in the browser, so asking
+for the same text again costs nothing, and a failed one is not counted.
+
+> THIS SERVICE MAY CONTAIN TRANSLATIONS POWERED BY GOOGLE. GOOGLE DISCLAIMS ALL WARRANTIES RELATED TO THE TRANSLATIONS, EXPRESS OR IMPLIED, INCLUDING ANY WARRANTIES OF ACCURACY, RELIABILITY, AND ANY IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
 
 ### Chrome extension
 
