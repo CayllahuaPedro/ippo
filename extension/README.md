@@ -36,7 +36,7 @@ mora count `M` of its reading:
 | Odaka     | `N = M`       | teal `#0c9780` (dark `#3fd0b0`)   |
 | Unknown   | no data       | inherits page colour |
 
-Each colour has a light and a dark value (following the system scheme) and meets 3:1 against white or the dark indigo ground; they stay distinguishable under protan, deutan and tritan simulation.
+Each colour has a light and a dark value (following the system scheme) and meets 3:1 against white or the dark green ground; they stay distinguishable under protan, deutan and tritan simulation.
 
 Mora segmentation collapses youon (きゃ, しゅ, …) into a single mora, which is what makes
 `M` — and therefore the pattern — correct.

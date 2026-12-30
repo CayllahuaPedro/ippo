@@ -405,9 +405,9 @@ describe('SubtitleOverlay interactive primary line', () => {
     }
   });
 
-  it('dark pitch colours reach 4.5:1 against the ground #14122b', () => {
+  it('dark pitch colours reach 4.5:1 against the ground #101a15', () => {
     for (const color of Object.values(PITCH_COLORS_ON_DARK)) {
-      expect(contrast(color, '#14122b')).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(color, '#101a15')).toBeGreaterThanOrEqual(4.5);
     }
   });
 });

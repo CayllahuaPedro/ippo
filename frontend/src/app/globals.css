@@ -4,26 +4,26 @@
   --color-ground: #ffffff;
   --color-wash: #f7f7fa;
   --color-track: #f4f5f7;
-  --color-ink: #1b1547;
-  --color-muted: #4b5165;
-  --color-faint: #636880;
+  --color-ink: #17241d;
+  --color-muted: #4c574f;
+  --color-faint: #656f67;
   --color-hairline: #e6e7ee;
   --color-handle: #c9cbd6;
-  --color-accent: #6b5ce7;
-  --color-accent-hover: #5a4bd6;
-  --color-tint: #efedfc;
+  --color-accent: #0f6e4f;
+  --color-accent-hover: #0a573e;
+  --color-tint: #e4f2ea;
   --color-on-accent: #ffffff;
-  --color-scrim: #1b1547;
+  --color-scrim: #17241d;
 
   --color-forecast-low: #7fd8d0;
-  --color-forecast-mid: #c9b8f0;
-  --color-forecast-high: #5b4fd6;
+  --color-forecast-mid: #bfdc9a;
+  --color-forecast-high: #0f6e4f;
 
   --radius-control: 8px;
   --radius-panel: 12px;
 
-  --shadow-float: 0 12px 32px -12px rgb(27 21 71 / 0.18);
-  --shadow-book: 0 1px 2px rgb(27 21 71 / 0.14), 0 10px 22px -10px rgb(27 21 71 / 0.4);
+  --shadow-float: 0 12px 32px -12px rgb(23 36 29 / 0.18);
+  --shadow-book: 0 1px 2px rgb(23 36 29 / 0.14), 0 10px 22px -10px rgb(23 36 29 / 0.4);
 }
 
 :root {
@@ -37,25 +37,25 @@
 }
 
 /* Dark is a token swap, never a component fork: the same world at night, on a
-   deep indigo ground. An explicit choice wins; otherwise the system decides. */
+   deep green ground. An explicit choice wins; otherwise the system decides. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --color-ground: #14122b;
-    --color-wash: #1c1a38;
-    --color-track: #2a2745;
-    --color-ink: #e8e6f5;
-    --color-muted: #a5a3bd;
-    --color-faint: #8f8daa;
-    --color-hairline: #2c2948;
-    --color-handle: #4a4668;
-    --color-accent: #8b7ff0;
-    --color-accent-hover: #a296f5;
-    --color-tint: #252050;
-    --color-on-accent: #14122b;
-    --color-scrim: #05040f;
+    --color-ground: #101a15;
+    --color-wash: #17231d;
+    --color-track: #22312a;
+    --color-ink: #e4ede7;
+    --color-muted: #a1b0a7;
+    --color-faint: #87978d;
+    --color-hairline: #25342c;
+    --color-handle: #43564c;
+    --color-accent: #5cc496;
+    --color-accent-hover: #7ad4ab;
+    --color-tint: #173a2b;
+    --color-on-accent: #101a15;
+    --color-scrim: #050a07;
     --color-forecast-low: #6fd0c7;
-    --color-forecast-mid: #c3b1f2;
-    --color-forecast-high: #8b7ff0;
+    --color-forecast-mid: #b5d68c;
+    --color-forecast-high: #5cc496;
     --flag-1: #f07272;
     --flag-2: #f0a05a;
     --flag-3: #5cc785;
@@ -70,22 +70,22 @@
 }
 
 :root[data-theme="dark"] {
-  --color-ground: #14122b;
-  --color-wash: #1c1a38;
-  --color-track: #2a2745;
-  --color-ink: #e8e6f5;
-  --color-muted: #a5a3bd;
-  --color-faint: #8f8daa;
-  --color-hairline: #2c2948;
-  --color-handle: #4a4668;
-  --color-accent: #8b7ff0;
-  --color-accent-hover: #a296f5;
-  --color-tint: #252050;
-  --color-on-accent: #14122b;
-  --color-scrim: #05040f;
+  --color-ground: #101a15;
+  --color-wash: #17231d;
+  --color-track: #22312a;
+  --color-ink: #e4ede7;
+  --color-muted: #a1b0a7;
+  --color-faint: #87978d;
+  --color-hairline: #25342c;
+  --color-handle: #43564c;
+  --color-accent: #5cc496;
+  --color-accent-hover: #7ad4ab;
+  --color-tint: #173a2b;
+  --color-on-accent: #101a15;
+  --color-scrim: #050a07;
   --color-forecast-low: #6fd0c7;
-  --color-forecast-mid: #c3b1f2;
-  --color-forecast-high: #8b7ff0;
+  --color-forecast-mid: #b5d68c;
+  --color-forecast-high: #5cc496;
   --flag-1: #f07272;
   --flag-2: #f0a05a;
   --flag-3: #5cc785;
@@ -117,7 +117,9 @@
 
 /* The faces arrive as CSS variables from next/font in the root layout. */
 @theme inline {
-  --font-sans: var(--font-figtree), system-ui, sans-serif;
+  --font-sans: var(--font-zen-kaku), system-ui, sans-serif;
+  /* Mincho on public pages, rounded in the app; each root layout chooses. */
+  --font-display: var(--font-heading), var(--font-zen-kaku), sans-serif;
   --font-jp: var(--font-zen-kaku), "Hiragino Sans", "Noto Sans JP", sans-serif;
   /* The reader sets --font-reader-jp to the learner's chosen face. */
   --font-reader: var(--font-reader-jp, var(--font-zen-kaku)), "Hiragino Sans", "Noto Sans JP", sans-serif;
@@ -171,6 +173,7 @@
   h1,
   h2,
   h3 {
+    font-family: var(--font-display);
     text-wrap: balance;
   }
 
@@ -243,7 +246,7 @@ ruby:hover rt {
     rgb(0 0 0 / 0.08) 6.5%,
     rgb(0 0 0 / 0) 9%
   );
-  box-shadow: inset 0 0 0 1px rgb(27 21 71 / 0.08);
+  box-shadow: inset 0 0 0 1px rgb(23 36 29 / 0.08);
 }
 
 /* Text the dictionary has not reached yet: readable, but visibly not yet
