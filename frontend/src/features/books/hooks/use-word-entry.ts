@@ -19,8 +19,6 @@ export type WordContext = {
   deck: ReadonlySet<string>;
   known: ReadonlySet<string>;
   onMined: (itemId: string) => void;
-  /** A translation already made of this exact sentence; it never asks for a new one. */
-  keptTranslation?: (sentence: string) => Promise<string | null>;
 };
 
 /** A word and the paragraph it was found in. */
@@ -37,7 +35,7 @@ export function useWordEntry(
   const [entry, setEntry] = useState<DictionaryEntry | null>(null);
   const [lookup, setLookup] = useState<LookupStatus>("idle");
   const [mineState, setMineState] = useState<MineState>("checking");
-  const { deck, known, onMined, paragraphs, book, chapter, keptTranslation } = context;
+  const { deck, known, onMined, paragraphs, book, chapter } = context;
 
   const word = pick?.token.word;
   const itemId = pick?.token.entryId;
@@ -84,12 +82,10 @@ export function useWordEntry(
         console.warn("[ippo] no furigana for this sentence", error);
         return null;
       });
-    const translation = (await keptTranslation?.(sentence)) ?? "";
     const state = await client.mine(
       mineRequest({
         entry,
         sentence,
-        translation,
         sentenceRuby: ruby,
         book,
         position: { chapter, paragraph },
@@ -98,7 +94,7 @@ export function useWordEntry(
     );
     setMineState(state);
     if (state === "mined") onMined(entry.id);
-  }, [entry, pick, mineState, paragraphs, book, chapter, client, load, onMined, keptTranslation]);
+  }, [entry, pick, mineState, paragraphs, book, chapter, client, load, onMined]);
 
   const state = isName ? "known" : mineState === "mined" ? "learning" : wordState(itemId ?? "", known, deck);
   const shown = entry ? { ...entry, state } : null;

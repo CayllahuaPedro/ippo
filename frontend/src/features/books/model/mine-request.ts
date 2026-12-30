@@ -9,7 +9,6 @@ export type MineRequest = {
   reading: string;
   gloss: string;
   sentence: string;
-  translation: string;
   pitchAccent: number | null;
   sentenceRuby: Segment[] | null;
   source: { kind: "epub"; title: string; url: string; position: string | null };
@@ -18,14 +17,13 @@ export type MineRequest = {
 type MineContext = {
   entry: DictionaryEntry;
   sentence: string;
-  translation: string;
   sentenceRuby: Segment[] | null;
   book: { id: string; title: string };
   position: ReadingPosition;
   origin: string;
 };
 
-export function mineRequest({ entry, sentence, translation, sentenceRuby, book, position, origin }: MineContext): MineRequest {
+export function mineRequest({ entry, sentence, sentenceRuby, book, position, origin }: MineContext): MineRequest {
   return {
     itemId: entry.id,
     ambiguous: false,
@@ -33,7 +31,6 @@ export function mineRequest({ entry, sentence, translation, sentenceRuby, book, 
     reading: entry.kana,
     gloss: glossOf(entry.glosses),
     sentence,
-    translation,
     pitchAccent: entry.accent,
     sentenceRuby,
     source: {

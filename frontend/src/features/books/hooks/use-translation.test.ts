@@ -99,14 +99,4 @@ describe("useTranslation", () => {
     await answer("es:雨", done("la lluvia"));
     expect(result.current.translation).toEqual(done("la lluvia"));
   });
-
-  it("finds a kept translation for a card without ever asking for one", async () => {
-    const { store, translate, result } = await setUp();
-    await store.put("雨が降る。", "es", "Llueve.");
-    await waitFor(() => expect(translate).toHaveBeenCalledTimes(1));
-
-    expect(await result.current.kept("雨が降る。", "es")).toBe("Llueve.");
-    expect(await result.current.kept("傘", "es")).toBeNull();
-    expect(translate).toHaveBeenCalledTimes(1);
-  });
 });

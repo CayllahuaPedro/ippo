@@ -9,7 +9,6 @@ describe("mineRequest", () => {
       mineRequest({
         entry,
         sentence: "雪が降る。",
-        translation: "Nieva.",
         sentenceRuby: [{ base: "雪", reading: "ゆき" }, { base: "が降る。" }],
         book: { id: "b1", title: "雪国" },
         position: { chapter: 2, paragraph: 11 },
@@ -22,7 +21,6 @@ describe("mineRequest", () => {
       reading: entry.kana,
       gloss: "snow; snowfall",
       sentence: "雪が降る。",
-      translation: "Nieva.",
       pitchAccent: entry.accent,
       sentenceRuby: [{ base: "雪", reading: "ゆき" }, { base: "が降る。" }],
       source: {

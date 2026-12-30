@@ -64,5 +64,5 @@ export function useTranslation(
   }, []);
 
   const translation: TranslationView = answer?.key === key ? answer.value : LOADING;
-  return { translation, retry, kept };
+  return { translation, retry };
 }

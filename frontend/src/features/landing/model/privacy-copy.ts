@@ -33,7 +33,7 @@ const en: PrivacyCopy = {
       ],
       items: [
         "The word, its reading, its pitch accent and its meaning.",
-        "The sentence you found it in, with its readings, and its translation when the subtitles had one or you had already translated it in the reader.",
+        "The sentence you found it in, with its readings, and its translation when the subtitles had one.",
         "Any translation or notes you write on the card.",
         "The title and address of the source, such as a YouTube video, and your position in it when you added the word.",
         "Each review: the rating you gave and when, plus the schedule that decides when the card comes back.",
@@ -135,7 +135,7 @@ const es: PrivacyCopy = {
       ],
       items: [
         "La palabra, su lectura, su acento tonal y su significado.",
-        "La oración en la que la encontraste, con sus lecturas, y su traducción cuando los subtítulos la tenían o ya la habías traducido en el lector.",
+        "La oración en la que la encontraste, con sus lecturas, y su traducción cuando los subtítulos la tenían.",
         "La traducción o las notas que escribas en la tarjeta.",
         "El título y la dirección de la fuente, como un video de YouTube, y tu posición en ella cuando añadiste la palabra.",
         "Cada repaso: la calificación que diste y cuándo, además del calendario que decide cuándo vuelve la tarjeta.",

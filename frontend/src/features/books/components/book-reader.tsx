@@ -80,7 +80,7 @@ export function BookReader({ bookId }: { bookId: string }) {
   const lookup = useLookup(selected);
   const lookedUp = lookup.kind === "word" ? lookup.token : null;
   const paragraph = selected?.range.paragraph;
-  const { translation, retry, kept } = useTranslation({
+  const { translation, retry } = useTranslation({
     text: selected && !selected.tooLong ? selected.text : null,
     to: translateTo,
     active: view === "translate",
@@ -128,7 +128,6 @@ export function BookReader({ bookId }: { bookId: string }) {
   );
   useReadingPosition(textRef, chapterKey, startParagraph, onPositionChange);
 
-  const keptTranslation = useCallback((sentence: string) => kept(sentence, translateTo), [kept, translateTo]);
   const word = useWordEntry(pick, {
     book: { id: bookId, title: book?.title ?? "" },
     chapter: chapterIndex,
@@ -136,7 +135,6 @@ export function BookReader({ bookId }: { bookId: string }) {
     deck,
     known,
     onMined: add,
-    keptTranslation,
   });
 
   const pickedItem = pick?.token.entryId ?? null;
