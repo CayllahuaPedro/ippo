@@ -4,7 +4,7 @@ import { TutorThread } from "./tutor-thread";
 
 const thread = (onRetry: (() => void) | null) =>
   render(
-    <TutorThread turns={[]} thinking={false} waiting={false} error="It failed." onRetry={onRetry} emptyHint="Ask" />,
+    <TutorThread turns={[]} waiting={false} error="It failed." onRetry={onRetry} />,
   );
 
 describe("TutorThread", () => {

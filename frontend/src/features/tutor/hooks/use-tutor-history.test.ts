@@ -58,6 +58,7 @@ describe("useTutorHistory", () => {
 
   it("stays empty without a store", () => {
     const { result } = renderHook(() => useTutorHistory(null, true));
+    expect(result.current.recent).toEqual([]);
     expect(result.current.results).toEqual([]);
   });
 });

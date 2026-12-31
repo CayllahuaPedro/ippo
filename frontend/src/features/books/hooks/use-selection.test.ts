@@ -153,15 +153,22 @@ describe("useSelection", () => {
     expect(getSelection()!.isCollapsed).toBe(true);
   });
 
-  it("clears with Escape, except while the tutor is open", () => {
+  it("closes the tutor with Escape, and then clears", () => {
     const { result } = setUp();
     act(() => result.current.tap({ paragraph: "p0", start: 0, end: 2 }));
     act(() => result.current.show("tutor"));
     fireEvent.keyDown(document, { key: "Escape" });
     expect(result.current.selected).not.toBeNull();
+    expect(result.current.view).toBe("bar");
 
-    act(() => result.current.closeTutor());
     fireEvent.keyDown(document, { key: "Escape" });
     expect(result.current.selected).toBeNull();
+  });
+
+  it("leaves Escape to the keyboard while Japanese is being typed", () => {
+    const { result } = setUp();
+    act(() => result.current.openTutor(false));
+    fireEvent.keyDown(document, { key: "Escape", isComposing: true });
+    expect(result.current.view).toBe("tutor");
   });
 });

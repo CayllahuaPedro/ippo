@@ -420,6 +420,128 @@ describe("useTutorChat with a conversation store", () => {
     expect(result.current.thinking).toBe(false);
   });
 
+  const held = () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    streamTutor.mockImplementation(async function* () {
+      yield ANSWER[0];
+      await gate;
+      yield ANSWER[2];
+    });
+    return release;
+  };
+
+  it("does not ask again about a text whose answer is still arriving", async () => {
+    const release = held();
+    const { result } = withStore();
+    act(() => result.current.explain(TOPIC));
+    await waitFor(() => expect(result.current.turns).toHaveLength(2));
+
+    act(() => result.current.explain(TOPIC));
+    act(release);
+    await settle(result);
+
+    expect(streamTutor).toHaveBeenCalledTimes(1);
+    await waitFor(async () => expect((await saved())?.turns).toHaveLength(2));
+  });
+
+  it("shows nothing of the previous conversation while it looks for the next", async () => {
+    const { result } = withStore();
+    act(() => result.current.open(stored));
+
+    act(() => result.current.explain({ ...BOOK, sentence: "雪が降った。" }));
+
+    expect(result.current).toMatchObject({ turns: [], waiting: true, topic: { sentence: "雪が降った。" } });
+  });
+
+  it("asks nothing when the learner leaves before the lookup ends", async () => {
+    streamTutor.mockImplementation(emitting(ANSWER));
+    const { result, unmount } = withStore();
+    act(() => result.current.explain(TOPIC));
+    unmount();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(streamTutor).not.toHaveBeenCalled();
+  });
+
+  it("saves a free question without a text", async () => {
+    streamTutor.mockImplementation(emitting(ANSWER));
+    const { result } = withStore();
+
+    act(() => result.current.compose(BOOK));
+    expect(result.current.turns).toEqual([]);
+    act(() => result.current.send("は or が?"));
+    await settle(result);
+
+    await waitFor(async () => expect(await store.list()).toHaveLength(1));
+    const [free] = await store.list();
+    expect(free).toMatchObject({ bookTitle: "こころ", explainIn: "es" });
+    expect(free?.sentence).toBeUndefined();
+    expect(streamTutor.mock.calls[0][0]).toMatchObject({ bookTitle: "こころ", history: [] });
+    expect(streamTutor.mock.calls[0][0].sentence).toBeUndefined();
+  });
+
+  it("starts a second free conversation instead of adding to the first", async () => {
+    streamTutor.mockImplementation(emitting(ANSWER));
+    const { result } = withStore();
+    for (const question of ["first", "second"]) {
+      act(() => result.current.compose(BOOK));
+      act(() => result.current.send(question));
+      await settle(result);
+    }
+    await waitFor(async () => expect(await store.list()).toHaveLength(2));
+  });
+
+  it("asks about the attached text, unless it was removed first", async () => {
+    streamTutor.mockImplementation(emitting(ANSWER));
+    const { result } = withStore();
+
+    act(() => result.current.compose({ ...BOOK, sentence: "今しかない。" }));
+    act(() => result.current.detach());
+    expect(result.current.topic).toEqual(BOOK);
+
+    act(() => result.current.compose({ ...BOOK, sentence: "今しかない。" }));
+    act(() => result.current.send("why?"));
+    expect(streamTutor.mock.calls[0][0]).toMatchObject({ question: "why?", sentence: "今しかない。" });
+
+    act(() => result.current.detach());
+    expect(result.current.topic?.sentence).toBe("今しかない。");
+    await settle(result);
+  });
+
+  it("still saves what is asked after the open conversation is deleted", async () => {
+    streamTutor.mockImplementation(emitting(ANSWER));
+    const { result } = withStore();
+    act(() => result.current.open(stored));
+    act(() => result.current.forget(stored.id));
+    act(() => result.current.send("new one"));
+    await settle(result);
+
+    await waitFor(async () => expect(await store.list()).toHaveLength(1));
+    expect((await store.list())[0]?.id).not.toBe(stored.id);
+  });
+
+  it("counts the questions left, giving back one that failed", async () => {
+    const answering = (fails: boolean) =>
+      async function* (_ask: unknown, _signal: unknown, onRemaining: (left: number) => void) {
+        onRemaining(fails ? 2 : 3);
+        yield ANSWER[0];
+        if (fails) throw new Error("connection lost");
+        yield ANSWER[2];
+      };
+    const { result } = withStore();
+    expect(result.current.remaining).toBeNull();
+
+    streamTutor.mockImplementation(answering(false));
+    act(() => result.current.send("one"));
+    await settle(result);
+    expect(result.current.remaining).toBe(3);
+
+    streamTutor.mockImplementation(answering(true));
+    act(() => result.current.send("two"));
+    await settle(result);
+    expect(result.current.remaining).toBe(3);
+  });
+
   it("works without a store", async () => {
     streamTutor.mockImplementation(emitting(ANSWER));
     const { result } = setup();

@@ -34,7 +34,8 @@ FastAPI routes are not built.
 | Book reader — import EPUB/TXT, kept on the device, tokenization, JMdict lookups, multi-word expressions, pitch accent, known/unknown words | **Working** |
 | Tutor in the reader — explains the sentence under a tapped word, in the learner's language, with furigana | **Working** (signed-in only, needs `ANTHROPIC_API_KEY`) |
 | Select any text in the reader — look it up, translate it or ask the tutor about it | **Working** (translation is signed-in only, needs `GOOGLE_TRANSLATE_API_KEY`) |
-| Tutor history — one conversation per sentence, kept in IndexedDB, searchable across books | **Working** |
+| Floating tutor — ask freely at any time, with or without selected text | **Working** (signed-in only) |
+| Tutor history — every conversation, kept in IndexedDB, searchable across books | **Working** |
 | Mining and SRS — `POST /cards` from the reader and the extension, FSRS scheduling on the server | **Working** |
 | Review — deck list, deck overview, per-deck options, Anki-style queue counts and interval previews, word and sentence audio, study day starting 04:00 local time | **Working** |
 | Card browser and statistics — search, deck and flag filters, a year of reviews, the next 30 days, true retention | **Working** |
@@ -60,7 +61,8 @@ FastAPI routes are not built.
    expressions such as `しかない`, and pitch accent named per part as heiban, atamadaka,
    nakadaka or odaka. Unknown words get a faint underline; known words stay on the device.
 3. **Ask the tutor.** From the word popup, the tutor explains the sentence under the tapped word
-   in the language the learner picks, with furigana that follows the reader's setting.
+   in the language the learner picks, with furigana that follows the reader's setting. The
+   floating **Tutor** button opens a new conversation at any time, with the latest ones below it.
 4. **Mine the word.** One click creates a card through `POST /cards`, from the reader or from
    Ippo for Chrome.
 5. **Review it.** Cards are grouped into decks by their source. A deck opens on an overview with

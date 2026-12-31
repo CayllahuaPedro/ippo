@@ -2,7 +2,7 @@ import type { RenderToken } from "ippo-extension/core/annotate";
 import { type RefObject, useCallback, useEffect, useMemo, useReducer } from "react";
 import { type ReadSelection, resolveSelection, type ResolvedSelection, type TextRange } from "@/features/reader";
 import { analysedParagraph, paragraphIndexOf, plainParagraph } from "../model/paragraphs";
-import { type SelectionView, selectionReducer } from "../model/selection-state";
+import { type SelectionView, selectionReducer, viewOf } from "../model/selection-state";
 import { useBrowserSelection } from "./use-browser-selection";
 
 export type SelectedText = ResolvedSelection & {
@@ -52,25 +52,40 @@ export function useSelection({ root, texts, tokens, awaiting }: SelectionSource)
     getSelection()?.removeAllRanges();
     dispatch({ type: "clear" });
   }, []);
+  const openTutor = useCallback((withText: boolean) => {
+    if (!withText) getSelection()?.removeAllRanges();
+    dispatch({ type: "open-tutor", withText });
+  }, []);
+  const dropText = useCallback(() => {
+    getSelection()?.removeAllRanges();
+    dispatch({ type: "drop-text" });
+  }, []);
 
-  const clearable = state.kind === "too-long" || (state.kind === "text" && state.view !== "tutor");
+  const view = viewOf(state);
+  const open = state.kind !== "none";
   useEffect(() => {
-    if (!clearable) return;
+    if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !event.defaultPrevented) clear();
+      // While Japanese is being typed, Escape belongs to the keyboard.
+      if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
+      if (view === "tutor") closeTutor();
+      else clear();
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [clearable, clear]);
+  }, [open, view, clear, closeTutor]);
 
   return {
     state,
+    view,
     selected,
     tooLong: state.kind === "too-long" || selected?.tooLong === true,
     selecting,
     tap,
     show,
+    openTutor,
     closeTutor,
+    dropText,
     clear,
   };
 }

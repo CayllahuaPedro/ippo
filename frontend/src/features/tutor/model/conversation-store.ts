@@ -7,11 +7,14 @@ const CONVERSATIONS = "conversations";
 const BY_BOOK_SENTENCE = "bookSentence";
 
 export type ConversationStore = {
+  /** The latest conversation about that text. */
   find(bookId: string, sentence: string): Promise<Conversation | null>;
   list(): Promise<Conversation[]>;
   save(conversation: Conversation): Promise<void>;
   remove(id: string): Promise<void>;
 };
+
+const newestFirst = (a: Conversation, b: Conversation) => b.updatedAt - a.updatedAt;
 
 type StoreOptions = { factory?: IDBFactory; name?: string };
 
@@ -43,12 +46,12 @@ export async function openConversations({
 
   return {
     async find(bookId, sentence) {
-      const found = await request(read().index(BY_BOOK_SENTENCE).get([bookId, sentence]));
-      return (found as Conversation | undefined) ?? null;
+      const found = (await request(read().index(BY_BOOK_SENTENCE).getAll([bookId, sentence]))) as Conversation[];
+      return found.sort(newestFirst)[0] ?? null;
     },
     async list() {
       const all = (await request(read().getAll())) as Conversation[];
-      return all.sort((a, b) => b.updatedAt - a.updatedAt);
+      return all.sort(newestFirst);
     },
     save: (conversation) => write((store) => store.put(conversation)),
     remove: (id) => write((store) => store.delete(id)),

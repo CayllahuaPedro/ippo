@@ -56,6 +56,16 @@ describe("streamTutor", () => {
     expect((failure as Error).message).toBe(`You've used today's 50 questions. You can ask again ${when}.`);
   });
 
+  it("reports how many questions are left", async () => {
+    const answer = new Response("event: done\ndata: {}\n\n", { headers: { "x-tutor-remaining": "3" } });
+    vi.stubGlobal("fetch", vi.fn(async () => answer));
+    const onRemaining = vi.fn();
+
+    await streamTutor(ASK, undefined, onRemaining).next();
+
+    expect(onRemaining).toHaveBeenCalledExactlyOnceWith(3);
+  });
+
   it("treats a stream that ends without done as an answer that broke off", async () => {
     const body = 'event: start\ndata: {"type":"start","index":0,"kind":"prose"}\n\n';
     vi.stubGlobal("fetch", vi.fn(async () => new Response(body, { status: 200 })));

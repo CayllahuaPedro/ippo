@@ -1,13 +1,11 @@
-import { render, renderHook, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IDBFactory } from "fake-indexeddb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useTutorChat } from "../hooks/use-tutor-chat";
 import { useTutorHistory } from "../hooks/use-tutor-history";
 import { type ConversationStore, openConversations } from "../model/conversation-store";
 import type { Conversation } from "../types";
 import { TutorHistory } from "./tutor-history";
-import { TutorPanel } from "./tutor-panel";
 
 const shika: Conversation = {
   id: "c-1",
@@ -34,11 +32,6 @@ const naraba: Conversation = {
 function History({ store, onOpen }: { store: ConversationStore; onOpen: (c: Conversation) => void }) {
   const history = useTutorHistory(store, true);
   return <TutorHistory history={history} onOpen={onOpen} />;
-}
-
-function Panel({ store }: { store: ConversationStore }) {
-  const chat = useTutorChat({ level: "N4", knownWords: 0, explainIn: "es" }, store);
-  return <TutorPanel chat={chat} store={store} />;
 }
 
 describe("TutorHistory", () => {
@@ -89,6 +82,13 @@ describe("TutorHistory", () => {
     expect(await screen.findByText("No conversations yet.")).toBeTruthy();
   });
 
+  it("titles a conversation without a text by its first question", async () => {
+    await store.save({ ...shika, sentence: undefined, focusWord: undefined });
+    render(<History store={store} onOpen={vi.fn()} />);
+
+    expect(await screen.findByText("¿Qué significa?")).toBeTruthy();
+  });
+
   it("opens a conversation", async () => {
     await seed();
     const onOpen = vi.fn();
@@ -109,54 +109,5 @@ describe("TutorHistory", () => {
 
     await waitFor(() => expect(screen.queryByText("行くならば、早く。")).toBeNull());
     expect(screen.getByText("今しかない。")).toBeTruthy();
-  });
-});
-
-describe("TutorPanel history", () => {
-  let store: ConversationStore;
-
-  beforeEach(async () => {
-    store = await openConversations({ factory: new IDBFactory() });
-    await store.save(shika);
-  });
-
-  it("switches to history and back", async () => {
-    render(<Panel store={store} />);
-
-    await userEvent.click(screen.getByRole("button", { name: "History" }));
-    expect(await screen.findByRole("searchbox", { name: "Search conversations" })).toBeTruthy();
-
-    await userEvent.click(screen.getByRole("button", { name: "Back to conversation" }));
-    expect(screen.queryByRole("searchbox", { name: "Search conversations" })).toBeNull();
-  });
-
-  it("opening a row returns to the thread showing its sentence", async () => {
-    render(<Panel store={store} />);
-
-    await userEvent.click(screen.getByRole("button", { name: "History" }));
-    await userEvent.click(await screen.findByText("今しかない。"));
-
-    expect(screen.queryByRole("searchbox", { name: "Search conversations" })).toBeNull();
-    expect(screen.getByText("今しかない。")).toBeTruthy();
-    expect(screen.getByText("¿Qué significa?")).toBeTruthy();
-  });
-
-  it("deleting the open conversation clears it so nothing writes it back", async () => {
-    render(<Panel store={store} />);
-    await userEvent.click(screen.getByRole("button", { name: "History" }));
-    await userEvent.click(await screen.findByText("今しかない。"));
-
-    await userEvent.click(screen.getByRole("button", { name: "History" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Delete conversation" }));
-    await userEvent.click(screen.getByRole("button", { name: "Back to conversation" }));
-
-    expect(screen.queryByText("¿Qué significa?")).toBeNull();
-    expect(await store.list()).toEqual([]);
-  });
-
-  it("hides the history button without a store", () => {
-    const { result } = renderHook(() => useTutorChat({ level: "N4", knownWords: 0, explainIn: "es" }, null));
-    render(<TutorPanel chat={result.current} store={null} />);
-    expect(screen.queryByRole("button", { name: "History" })).toBeNull();
   });
 });

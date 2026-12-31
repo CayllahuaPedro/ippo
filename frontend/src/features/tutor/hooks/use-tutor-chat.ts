@@ -6,8 +6,11 @@ import { applyEvent } from "../model/apply-event";
 import type { ConversationStore } from "../model/conversation-store";
 import type { Conversation, ExplainLanguage, StreamingBlock, TutorEvent, TutorTurn } from "../types";
 
-/** What a conversation is about: one sentence of one book, and the word that led to it. */
-export type TutorTopic = { bookId: string; bookTitle: string; sentence: string; focusWord?: string };
+/** What a conversation is about: a book, and the text the learner chose in it, if any. */
+export type TutorTopic = { bookId: string; bookTitle: string; sentence?: string; focusWord?: string };
+
+/** Text to explain, and the word that led to it. */
+export type ExplainTopic = TutorTopic & { sentence: string };
 
 export type TutorChat = {
   turns: TutorTurn[];
@@ -18,9 +21,15 @@ export type TutorChat = {
   error: string | null;
   /** False when asking the same question again cannot help. */
   canRetry: boolean;
+  /** Questions left today, once an answer has said so. */
+  remaining: number | null;
   topic: TutorTopic | null;
-  /** Shows the conversation already kept about `topic`, or starts a new one. */
-  explain: (topic: TutorTopic) => void;
+  /** Shows the conversation already held about `topic`, or starts a new one. */
+  explain: (topic: ExplainTopic) => void;
+  /** A new conversation, with nothing asked yet. */
+  compose: (topic: TutorTopic) => void;
+  /** Lets go of the text a new conversation came with. */
+  detach: () => void;
   /** Shows a kept conversation and makes it the current one. */
   open: (conversation: Conversation) => void;
   /** Lets go of a conversation deleted from the device, clearing it if it is the one shown. */
@@ -36,6 +45,8 @@ type Learner = { level: string; knownWords: number; explainIn: ExplainLanguage }
 /** `shown` is the thread as it stood when the question was sent, the question included. */
 type Question = { text: string; history: TutorTurn[]; shown: TutorTurn[]; topic: TutorTopic | null };
 
+const aboutBook = ({ bookId, bookTitle }: TutorTopic): TutorTopic => ({ bookId, bookTitle });
+
 type Current = { id: string; createdAt: number; explainIn: ExplainLanguage };
 
 export const explainQuestion: Record<ExplainLanguage, string> = {
@@ -50,6 +61,7 @@ export function useTutorChat(learner: Learner, store: ConversationStore | null):
   const [waiting, setWaiting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [canRetry, setCanRetry] = useState(true);
+  const [remaining, setRemaining] = useState<number | null>(null);
 
   const inFlight = useRef<AbortController | null>(null);
   const lastQuestion = useRef<Question | null>(null);
@@ -62,7 +74,14 @@ export function useTutorChat(learner: Learner, store: ConversationStore | null):
     shownTurns.current = turns;
   }, [turns]);
 
-  useEffect(() => () => inFlight.current?.abort(), []);
+  useEffect(
+    () => () => {
+      // A lookup that ends after the learner has left must not ask anything.
+      lookup.current += 1;
+      inFlight.current?.abort();
+    },
+    [],
+  );
 
   const keep = useCallback(
     (about: TutorTopic, finished: TutorTurn[]) => {
@@ -90,6 +109,7 @@ export function useTutorChat(learner: Learner, store: ConversationStore | null):
 
       const id = turnId("tutor");
       let blocks: StreamingBlock[] = [];
+      let counted = false;
 
       // The updater decides from the state it is handed, never from a variable
       // captured out here: React runs it later, by which time such a variable
@@ -117,6 +137,10 @@ export function useTutorChat(learner: Learner, store: ConversationStore | null):
             history: question.history,
           },
           controller.signal,
+          (left) => {
+            counted = true;
+            setRemaining(left);
+          },
         )) {
           if (controller.signal.aborted) return;
           setWaiting(false);
@@ -131,6 +155,8 @@ export function useTutorChat(learner: Learner, store: ConversationStore | null):
         // A half-written answer would sit above the retried one, and could be
         // sent back as history as if it were finished.
         setTurns((current) => current.filter((turn) => turn.id !== id));
+        // A question that failed is given back.
+        if (counted) setRemaining((left) => (left === null ? null : left + 1));
         setCanRetry(!(cause instanceof TutorLimitError));
         setError(cause instanceof Error ? cause.message : "The tutor didn't answer.");
       } finally {
@@ -144,7 +170,7 @@ export function useTutorChat(learner: Learner, store: ConversationStore | null):
   );
 
   const start = useCallback(
-    (next: TutorTopic) => {
+    (next: ExplainTopic) => {
       current.current = { id: crypto.randomUUID(), createdAt: Date.now(), explainIn };
       const text = explainQuestion[explainIn];
       const opening: TutorTurn[] = [{ id: turnId("learner"), role: "learner", text }];
@@ -177,11 +203,30 @@ export function useTutorChat(learner: Learner, store: ConversationStore | null):
     [show],
   );
 
+  const reset = useCallback((next: TutorTopic | null) => {
+    lookup.current += 1;
+    current.current = null;
+    inFlight.current?.abort();
+    lastQuestion.current = null;
+    shownTurns.current = [];
+    setTopic(next);
+    setTurns([]);
+    setThinking(false);
+    setWaiting(false);
+    setError(null);
+  }, []);
+
   const explain = useCallback(
-    (next: TutorTopic) => {
-      const ticket = ++lookup.current;
-      inFlight.current?.abort();
+    (next: ExplainTopic) => {
+      const same = topic?.bookId === next.bookId && topic.sentence === next.sentence;
+      // Its answer may still be arriving, and so not be in the store yet.
+      if (same && shownTurns.current.length > 0) return;
+
+      reset(next);
       if (!store) return start(next);
+      setThinking(true);
+      setWaiting(true);
+      const ticket = lookup.current;
       store.find(next.bookId, next.sentence).then(
         (found) => {
           if (ticket !== lookup.current) return;
@@ -193,7 +238,7 @@ export function useTutorChat(learner: Learner, store: ConversationStore | null):
         },
       );
     },
-    [store, start, show],
+    [topic, store, start, show, reset],
   );
 
   const send = useCallback(
@@ -202,12 +247,13 @@ export function useTutorChat(learner: Learner, store: ConversationStore | null):
       if (!text || thinking) return;
 
       const history = shownTurns.current;
+      current.current ??= { id: crypto.randomUUID(), createdAt: Date.now(), explainIn };
       const asked: TutorTurn[] = [...history, { id: turnId("learner"), role: "learner", text }];
       shownTurns.current = asked;
       setTurns(asked);
       void ask({ text, history, shown: asked, topic });
     },
-    [ask, thinking, topic],
+    [ask, thinking, topic, explainIn],
   );
 
   const retry = useCallback(() => {
@@ -216,25 +262,35 @@ export function useTutorChat(learner: Learner, store: ConversationStore | null):
     void ask(question);
   }, [ask, thinking]);
 
-  const clear = useCallback(() => {
-    lookup.current += 1;
-    current.current = null;
-    inFlight.current?.abort();
-    lastQuestion.current = null;
-    shownTurns.current = [];
-    setTopic(null);
-    setTurns([]);
-    setThinking(false);
-    setWaiting(false);
-    setError(null);
+  const compose = reset;
+  const clear = useCallback(() => reset(null), [reset]);
+
+  const detach = useCallback(() => {
+    if (shownTurns.current.length === 0) setTopic((about) => about && aboutBook(about));
   }, []);
 
   const forget = useCallback(
     (id: string) => {
-      if (current.current?.id === id) clear();
+      if (current.current?.id === id) reset(topic && aboutBook(topic));
     },
-    [clear],
+    [reset, topic],
   );
 
-  return { turns, thinking, waiting, error, canRetry, topic, explain, open, forget, send, retry, clear };
+  return {
+    turns,
+    thinking,
+    waiting,
+    error,
+    canRetry,
+    remaining,
+    topic,
+    explain,
+    compose,
+    detach,
+    open,
+    forget,
+    send,
+    retry,
+    clear,
+  };
 }

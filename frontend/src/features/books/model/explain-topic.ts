@@ -1,5 +1,5 @@
 import type { ResolvedSelection } from "@/features/reader";
-import type { TutorTopic } from "@/features/tutor";
+import type { ExplainTopic } from "@/features/tutor";
 import { paragraphIndexOf } from "./paragraphs";
 import { sentenceAt } from "./sentence";
 
@@ -12,7 +12,7 @@ type Explained = {
   texts: string[];
 };
 
-export function explainTopic({ book, selected, tapped, lemma, texts }: Explained): TutorTopic {
+export function explainTopic({ book, selected, tapped, lemma, texts }: Explained): ExplainTopic {
   const about = { bookId: book.id, bookTitle: book.title };
   if (!tapped) return { ...about, sentence: selected.text };
 

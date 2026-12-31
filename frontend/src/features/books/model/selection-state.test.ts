@@ -20,6 +20,19 @@ describe("selectionReducer", () => {
     expect(selectionReducer(asking, { type: "close-tutor" })).toEqual({ kind: "text", range, tapped: false, view: "bar" });
   });
 
+  it("opens the tutor with the selected text or without it", () => {
+    expect(selectionReducer(selected, { type: "open-tutor", withText: true })).toEqual({ ...selected, view: "tutor" });
+    expect(selectionReducer(selected, { type: "open-tutor", withText: false })).toEqual({ kind: "tutor" });
+    expect(selectionReducer(none, { type: "open-tutor", withText: true })).toEqual({ kind: "tutor" });
+    expect(selectionReducer({ kind: "tutor" }, { type: "close-tutor" })).toEqual(none);
+  });
+
+  it("leaves the tutor open when the text goes away with its chapter", () => {
+    const asking = selectionReducer(selected, { type: "view", view: "tutor" });
+    expect(selectionReducer(asking, { type: "drop-text" })).toEqual({ kind: "tutor" });
+    expect(selectionReducer(selected, { type: "drop-text" })).toEqual(none);
+  });
+
   it("changes nothing when the same text is selected again", () => {
     const translating = selectionReducer(selected, { type: "view", view: "translate" });
     expect(selectionReducer(translating, { type: "select", read: { kind: "range", range: { ...range } } })).toBe(translating);
