@@ -1,3 +1,4 @@
+import { TRANSLATE_LANGUAGES } from "@ippo/api/translate-languages";
 import type { ExplainLanguage } from "@/lib/types";
 import type { FuriganaMode, ReaderFont, ReaderMode, TextSize } from "../types";
 import { DEFAULT_TEXT_SIZE, isTextSize } from "./text-size";
@@ -9,6 +10,8 @@ export type ReaderSettingsValues = {
   textSize: TextSize;
   font: ReaderFont;
   explainIn: ExplainLanguage;
+  /** Null follows the language of explanations. */
+  translateTo: string | null;
 };
 
 export const STORAGE_KEY = "nihon-ai.reader-settings";
@@ -19,6 +22,7 @@ export const defaultSettings: ReaderSettingsValues = {
   textSize: DEFAULT_TEXT_SIZE,
   font: "gothic",
   explainIn: "es",
+  translateTo: null,
 };
 
 const FURIGANA: FuriganaMode[] = ["hover", "always", "off"];
@@ -54,6 +58,7 @@ export function parseSettings(raw: string | null): ReaderSettingsValues {
     textSize: isTextSize(values.textSize) ? values.textSize : defaultSettings.textSize,
     font: pick(FONTS, values.font, defaultSettings.font),
     explainIn: pick(LANGUAGES, values.explainIn, defaultSettings.explainIn),
+    translateTo: TRANSLATE_LANGUAGES.find((code) => code === values.translateTo) ?? null,
   };
 }
 

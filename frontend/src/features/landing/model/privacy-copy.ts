@@ -15,7 +15,7 @@ const en: PrivacyCopy = {
       "What Ippo, Ippo for Chrome and the waitlist collect, what stays on your device, and how to delete your data.",
   },
   title: "Privacy",
-  updated: "Last updated: December 23, 2026",
+  updated: "Last updated: December 29, 2026",
   intro:
     "Ippo is an open-source project for reading Japanese. This page covers the web app, the Ippo for Chrome extension and the waitlist. The short version: we keep what you need to sign in, your cards and your reviews. Your books, your dictionaries and the words you mark as known stay on your device. No ads, no analytics, and we never sell data.",
   sections: [
@@ -47,10 +47,17 @@ const en: PrivacyCopy = {
       ],
     },
     {
+      title: "Translation",
+      paragraphs: [
+        "When you choose Translate, we send the text you selected and the language you want to our server, which passes it to Google Cloud Translation without your name, email or account. We count how many translations you make in a day, and don't store the text. The translation is kept in your browser, so opening it again sends nothing.",
+        "THIS SERVICE MAY CONTAIN TRANSLATIONS POWERED BY GOOGLE. GOOGLE DISCLAIMS ALL WARRANTIES RELATED TO THE TRANSLATIONS, EXPRESS OR IMPLIED, INCLUDING ANY WARRANTIES OF ACCURACY, RELIABILITY, AND ANY IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.",
+      ],
+    },
+    {
       title: "What stays on your device",
       paragraphs: ["These never leave your browser:"],
       items: [
-        "EPUB books you import, their text, and how far you've read in each one.",
+        "EPUB books you import, their text except the parts you translate or ask the tutor about, and how far you've read in each one.",
         "The words you mark as known or learning in the reader.",
         "The dictionaries and the Japanese word splitter Ippo uses to look words up.",
       ],
@@ -80,7 +87,7 @@ const en: PrivacyCopy = {
       items: [
         "Vercel hosts the web app and the API.",
         "Neon hosts the database where accounts, cards and reviews live.",
-        "Google handles sign-in.",
+        "Google handles sign-in and translates the text you choose.",
         "Anthropic writes the tutor's answers.",
         "Cloudflare checks that waitlist sign-ups come from people.",
       ],
@@ -90,7 +97,7 @@ const en: PrivacyCopy = {
       paragraphs: [
         "To delete your account and everything stored with it, open the account menu, choose Account settings, then Delete account. It erases your account, sessions, cards and review history from our server right away, and signs Ippo for Chrome out. It can't be undone.",
         "If you can't sign in, email ipposupport2@gmail.com from the address on your account and we'll delete it for you.",
-        "To clear what's on your device, remove your books in the reader, clear this site's data in your browser, or uninstall the extension.",
+        "To clear what's on your device, remove your books in the reader, clear this site's data in your browser, or uninstall the extension. Saved translations stay until you clear this site's data, even after you remove the book.",
       ],
     },
     {
@@ -110,7 +117,7 @@ const es: PrivacyCopy = {
       "Qué recogen Ippo, Ippo for Chrome y la lista de espera, qué se queda en tu dispositivo y cómo borrar tus datos.",
   },
   title: "Privacidad",
-  updated: "Última actualización: 23 de diciembre de 2026",
+  updated: "Última actualización: 29 de diciembre de 2026",
   intro:
     "Ippo es un proyecto de código abierto para leer japonés. Esta página cubre la app web, la extensión Ippo for Chrome y la lista de espera. En resumen: guardamos lo necesario para que inicies sesión, tus tarjetas y tus repasos. Tus libros, tus diccionarios y las palabras que marcas como conocidas se quedan en tu dispositivo. Sin anuncios, sin analíticas, y nunca vendemos datos.",
   sections: [
@@ -142,10 +149,17 @@ const es: PrivacyCopy = {
       ],
     },
     {
+      title: "Traducción",
+      paragraphs: [
+        "Cuando eliges Translate, enviamos el texto que seleccionaste y el idioma que quieres a nuestro servidor, que lo pasa a Google Cloud Translation sin tu nombre, tu correo ni tu cuenta. Contamos cuántas traducciones haces en un día y no guardamos el texto. La traducción se queda en tu navegador, así que volver a abrirla no envía nada.",
+        "THIS SERVICE MAY CONTAIN TRANSLATIONS POWERED BY GOOGLE. GOOGLE DISCLAIMS ALL WARRANTIES RELATED TO THE TRANSLATIONS, EXPRESS OR IMPLIED, INCLUDING ANY WARRANTIES OF ACCURACY, RELIABILITY, AND ANY IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.",
+      ],
+    },
+    {
       title: "Lo que se queda en tu dispositivo",
       paragraphs: ["Esto nunca sale de tu navegador:"],
       items: [
-        "Los libros EPUB que importas, su texto y hasta dónde leíste cada uno.",
+        "Los libros EPUB que importas, su texto salvo las partes que traduces o consultas con el tutor, y hasta dónde leíste cada uno.",
         "Las palabras que marcas como conocidas o en aprendizaje en el lector.",
         "Los diccionarios y el separador de palabras japonesas que usa Ippo para buscar palabras.",
       ],
@@ -175,7 +189,7 @@ const es: PrivacyCopy = {
       items: [
         "Vercel aloja la app web y la API.",
         "Neon aloja la base de datos donde viven las cuentas, las tarjetas y los repasos.",
-        "Google se encarga del inicio de sesión.",
+        "Google se encarga del inicio de sesión y traduce el texto que eliges.",
         "Anthropic escribe las respuestas del tutor.",
         "Cloudflare comprueba que los registros en la lista de espera vienen de personas.",
       ],
@@ -185,7 +199,7 @@ const es: PrivacyCopy = {
       paragraphs: [
         "Para borrar tu cuenta y todo lo que está guardado con ella, abre el menú de tu cuenta, elige Account settings y luego Delete account. Se borran al instante de nuestro servidor tu cuenta, tus sesiones, tus tarjetas y tu historial de repasos, y se cierra la sesión en Ippo for Chrome. No se puede deshacer.",
         "Si no puedes iniciar sesión, escribe a ipposupport2@gmail.com desde el correo de tu cuenta y la borraremos por ti.",
-        "Para borrar lo que hay en tu dispositivo, quita tus libros en el lector, borra los datos de este sitio en tu navegador o desinstala la extensión.",
+        "Para borrar lo que hay en tu dispositivo, quita tus libros en el lector, borra los datos de este sitio en tu navegador o desinstala la extensión. Las traducciones guardadas se quedan hasta que borres los datos de este sitio, aunque quites el libro.",
       ],
     },
     {

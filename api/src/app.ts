@@ -6,8 +6,10 @@ import { deckRoutes } from "./routes/decks";
 import { reviewRoutes } from "./routes/reviews";
 import { statsRoutes } from "./routes/stats";
 import { TUTOR_REMAINING_HEADER, type TutorUpstream, tutorRoutes } from "./routes/tutor";
+import { translateRoutes } from "./routes/translate";
 import { waitlistRoutes } from "./routes/waitlist";
 import type { RouteDeps } from "./routes/deps";
+import type { Translate } from "./translator";
 
 type AppDeps = Omit<RouteDeps, "now"> & {
   checkDatabase: () => Promise<boolean>;
@@ -23,6 +25,8 @@ type AppDeps = Omit<RouteDeps, "now"> & {
   verifyCaptcha?: VerifyCaptcha;
   /** The private tutor service; without it /tutor answers 503. */
   tutor?: TutorUpstream;
+  /** Google Translate; without it /translate answers 503. */
+  translate?: Translate;
 };
 
 const createApp = ({
@@ -36,6 +40,7 @@ const createApp = ({
   ipHashSecret,
   verifyCaptcha = async () => false,
   tutor,
+  translate,
 }: AppDeps) => {
   const app = new Hono()
     .basePath("/api")
@@ -80,6 +85,7 @@ const createApp = ({
     .route("/reviews", reviewRoutes({ auth, db, now }))
     .route("/stats", statsRoutes({ auth, db, now }))
     .route("/tutor", tutorRoutes({ auth, db, now, tutor }))
+    .route("/translate", translateRoutes({ auth, db, now, translate }))
     .route("/waitlist", waitlistRoutes({
         db,
         now,

@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { dictionary } from "../fixtures";
-import { WordEntry } from "./word-popup";
+import { WordEntry } from "./word-entry";
 
 function renderEntry(props: Partial<Parameters<typeof WordEntry>[0]> = {}) {
   return render(

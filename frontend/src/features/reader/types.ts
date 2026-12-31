@@ -51,6 +51,8 @@ export type Paragraph = {
   tokens: Token[];
   /** Not analysed yet: shown as text, marked as waiting for the dictionary. */
   pending?: boolean;
+  /** One run of text, not split into words. */
+  plain?: boolean;
 };
 
 export type Passage = {

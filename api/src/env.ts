@@ -10,9 +10,10 @@ const envSchema = z
     BETTER_AUTH_URL: z.url(),
     WEB_ORIGIN: z.url(),
     EXTENSION_ORIGIN: z.url().regex(/^chrome-extension:\/\/[a-p]{32}$/),
-    // Only the exact string "true" opens the waitlist; anything else keeps it closed.
     TUTOR_URL: z.url().optional(),
     TUTOR_SECRET: z.string().min(32).optional(),
+    GOOGLE_TRANSLATE_API_KEY: z.string().min(1).optional(),
+    // Only the exact string "true" opens the waitlist; anything else keeps it closed.
     WAITLIST_OPEN: z
       .string()
       .optional()

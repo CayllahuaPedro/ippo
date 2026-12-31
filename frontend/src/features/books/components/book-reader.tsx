@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Sheet } from "@/components/ui/sheet";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { cn } from "@/lib/cn";
@@ -9,13 +9,12 @@ import { learner } from "@/lib/fixtures";
 import { TutorFurigana, TutorPanel, TutorRail, useConversationStore, useTutorChat } from "@/features/tutor";
 import {
   PassageText,
-  popupPosition,
   textScale,
   type TokenPick,
+  tokenText,
   useReaderSettings,
-  WordEntry,
   WordLegend,
-  WordPopup,
+  useSelectingClick,
 } from "@/features/reader";
 import { useBook } from "../hooks/use-book";
 import { useChapterAnalysis } from "../hooks/use-chapter-analysis";
@@ -23,29 +22,32 @@ import { useDeck } from "../hooks/use-deck";
 import { useFlash } from "../hooks/use-flash";
 import { useKeyShortcut } from "../hooks/use-key-shortcut";
 import { useKnownWords } from "../hooks/use-known-words";
+import { useLookup } from "../hooks/use-lookup";
+import { usePanelPosition } from "../hooks/use-panel-position";
 import { useReaderLoader } from "../hooks/use-reader-loader";
 import { useReadingPosition } from "../hooks/use-reading-position";
 import { useScrolledPast } from "../hooks/use-scrolled-past";
-import { useTutorDock } from "../hooks/use-tutor-dock";
+import { useSelection } from "../hooks/use-selection";
+import { useTranslation } from "../hooks/use-translation";
 import { useWordEntry } from "../hooks/use-word-entry";
 import { annotateJapanese } from "../model/annotate-japanese";
 import { chapterName } from "../model/book-meta";
-import { analysedParagraph, plainParagraph } from "../model/paragraphs";
+import { explainTopic } from "../model/explain-topic";
+import { analysedParagraph, paragraphId, paragraphIndexOf, plainParagraph } from "../model/paragraphs";
 import { readingProgress } from "../model/progress";
 import { readerFontStack } from "../model/reader-fonts";
-import { sentenceOfPick } from "../model/sentence";
 import { pendingMessage } from "../model/reader-loader";
 import { AnalysisNote } from "./analysis-note";
 import { ChapterNav } from "./chapter-nav";
 import { DisplayMenu } from "./display-menu";
-import { ExplainButton } from "./explain-button";
-import { KnownButton } from "./known-button";
 import { LoaderPanel } from "./loader-panel";
-import { MineButton } from "./mine-button";
+import { LookUpView } from "./look-up-view";
 import { PendingToast } from "./pending-toast";
 import { readerFontFaces } from "./reader-font-faces";
 import { ReaderMessage } from "./reader-message";
 import { ReadingBar } from "./reading-bar";
+import { SelectionPanel } from "./selection-panel";
+import { TranslateView } from "./translate-view";
 
 const DESKTOP = "(min-width: 1024px)";
 /** The site header (72px on desktop) plus the 48px reading bar. */
@@ -55,12 +57,12 @@ const TOAST_MS = 2600;
 export function BookReader({ bookId }: { bookId: string }) {
   const settings = useReaderSettings();
   const { furigana, mode, textSize, font, explainIn } = settings;
+  const translateTo = settings.translateTo ?? explainIn;
   const isDesktop = useMediaQuery(DESKTOP);
   const paneRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
   const [titleRef, titleScrolledPast] = useScrolledPast<HTMLHeadingElement>(STICKY_BARS_PX);
-  const [pick, setPick] = useState<TokenPick | null>(null);
-  const [position, setPosition] = useState({ left: 0, top: 0 });
+  const panelRef = useRef<HTMLDivElement>(null);
   const [paragraphOnScreen, setParagraphOnScreen] = useState(0);
 
   const { status, book, chapter, chapterIndex, startParagraph, savePosition, goToChapter } = useBook(bookId);
@@ -70,10 +72,23 @@ export function BookReader({ bookId }: { bookId: string }) {
   const { known, markKnown, markUnknown } = useKnownWords();
   const conversations = useConversationStore();
   const chat = useTutorChat({ level: learner.level, knownWords: learner.knownWords, explainIn }, conversations);
-  const clearPick = useCallback(() => setPick(null), []);
-  const tutor = useTutorDock(chat, clearPick);
 
   const awaitingAnalysis = analysis.status === "loading" || analysis.status === "analysing";
+  const selection = useSelection({ root: textRef, texts, tokens: analysis.tokens, awaiting: awaitingAnalysis });
+  const { selected, clear, tap, show } = selection;
+  const view = selection.state.kind === "text" ? selection.state.view : null;
+  const lookup = useLookup(selected);
+  const lookedUp = lookup.kind === "word" ? lookup.token : null;
+  const paragraph = selected?.range.paragraph;
+  const { translation, retry } = useTranslation({
+    text: selected && !selected.tooLong ? selected.text : null,
+    to: translateTo,
+    active: view === "translate",
+  });
+  const pick = useMemo(
+    () => (paragraph && lookedUp ? { key: `${paragraph}-${lookedUp.id}`, token: lookedUp } : null),
+    [paragraph, lookedUp],
+  );
   const paragraphs = useMemo(
     () =>
       (texts ?? []).map((text, index) => {
@@ -90,14 +105,17 @@ export function BookReader({ bookId }: { bookId: string }) {
     paragraphs: texts?.length ?? 0,
   });
   const toast = useFlash(TOAST_MS);
+  const press = useSelectingClick();
   const onTextClick = useCallback(
     (event: React.MouseEvent) => {
       const target = event.target as Element;
       const waiting = target.closest("[data-pending]");
       const unavailable = analysis.status === "failed" && target.closest("[data-paragraph]");
+      if (press.selected()) return;
       if (waiting || unavailable) toast.flash();
+      if (!target.closest("[data-word]") && view !== "tutor") clear();
     },
-    [analysis.status, toast],
+    [analysis.status, toast, view, clear, press],
   );
 
   const chapterKey = chapter ? `${chapter.bookId}:${chapter.index}` : null;
@@ -126,21 +144,45 @@ export function BookReader({ bookId }: { bookId: string }) {
     if (!pickedItem || !canMarkKnown) return;
     void (shownState === "known" ? markUnknown : markKnown)(pickedItem);
   }, [pickedItem, canMarkKnown, shownState, markKnown, markUnknown]);
-  useKeyShortcut("k", toggleKnown, canMarkKnown);
+  useKeyShortcut("k", toggleKnown, canMarkKnown && view === "look-up");
 
-  useLayoutEffect(() => {
-    const pane = paneRef.current;
-    if (!pick || !pane) return;
-    setPosition(popupPosition(pick.rect, pane.getBoundingClientRect()));
-  }, [pick]);
+  const onSelect = useCallback(
+    ({ key, token }: TokenPick) => {
+      const index = paragraphIndexOf(key);
+      const start = token.start;
+      if (index === null || start === undefined) return;
+      tap({ paragraph: paragraphId(index), start, end: start + tokenText(token).length });
+    },
+    [tap],
+  );
+  const explain = () => {
+    if (!selected) return;
+    chat.explain(
+      explainTopic({
+        book: { id: bookId, title: book?.title ?? "" },
+        selected,
+        tapped: selection.state.kind === "text" && selection.state.tapped,
+        lemma: word.entry?.lemma,
+        texts: texts ?? [],
+      }),
+    );
+    show("tutor");
+  };
+
+  const panelView = selection.tooLong ? "too-long" : !selected || view === "tutor" ? null : view;
+  const placedFor = useMemo(
+    () => (panelView && isDesktop ? { panelView, selected, paragraphs, mode, textSize, font } : null),
+    [panelView, isDesktop, selection.state, selected, paragraphs, mode, textSize, font],
+  );
+  const position = usePanelPosition(paneRef, panelRef, placedFor);
 
   const openChapter = useCallback(
     (index: number) => {
-      setPick(null);
+      clear();
       setParagraphOnScreen(0);
       goToChapter(index);
     },
-    [goToChapter],
+    [goToChapter, clear],
   );
 
   if (status === "missing") {
@@ -166,32 +208,6 @@ export function BookReader({ bookId }: { bookId: string }) {
     chapter: chapterIndex,
     charsIntoChapter: (texts ?? []).slice(0, paragraphOnScreen).reduce((sum, p) => sum + p.length, 0),
   });
-  const entry = word.entry;
-  const entryProps = entry
-    ? {
-        entry,
-        actions: (
-          <div className="flex flex-col gap-1.5">
-            {entry.name ? null : (
-              <>
-                <MineButton state={word.mineState} onMine={() => void word.mine()} />
-                <KnownButton state={entry.state} onToggle={toggleKnown} />
-              </>
-            )}
-            <ExplainButton
-              onExplain={() => {
-                if (pick) tutor.explain({
-                    bookId,
-                    bookTitle: book?.title ?? "",
-                    sentence: sentenceOfPick(pick, texts ?? []),
-                    focusWord: entry.lemma,
-                  });
-              }}
-            />
-          </div>
-        ),
-      }
-    : null;
   const readerStyle = {
     "--font-reader-jp": readerFontStack[font],
     "--reader-scale": textScale(textSize),
@@ -271,13 +287,20 @@ export function BookReader({ bookId }: { bookId: string }) {
 
           <LoaderPanel view={loader.view} visible={loader.visible} />
 
-          <div ref={textRef} onClick={onTextClick} className={cn(mode !== "dense" && "[&>div]:mx-auto")}>
+          <div
+            ref={textRef}
+            onPointerDown={press.onPointerDown}
+            onClick={onTextClick}
+            data-marked={selected && !selection.tooLong && !selection.selecting ? "" : undefined}
+            className={cn(mode !== "dense" && "[&>div]:mx-auto")}
+          >
             {chapter ? (
               <PassageText
                 paragraphs={paragraphs}
                 mode={mode}
-                selectedTokenId={pick?.key ?? null}
-                onSelect={setPick}
+                selectedTokenId={null}
+                selection={selection.tooLong ? null : selected?.range}
+                onSelect={onSelect}
               />
             ) : (
               <p className="text-[15px] text-muted">Loading the chapter…</p>
@@ -293,27 +316,40 @@ export function BookReader({ bookId }: { bookId: string }) {
 
         <PendingToast message={pendingMessage(loader.view)} shown={toast.shown} />
 
-        {entryProps && isDesktop ? (
-          <WordPopup {...entryProps} position={position} onClose={() => setPick(null)} />
-        ) : null}
-
-        {!isDesktop ? (
-          <Sheet
-            open={Boolean(entryProps) && !tutor.open}
-            onClose={() => setPick(null)}
-            label={entry ? `${entry.lemma} — dictionary entry` : "Dictionary entry"}
-            height="auto"
+        {panelView ? (
+          <SelectionPanel
+            text={selected?.text ?? ""}
+            view={panelView}
+            desktop={isDesktop}
+            position={position}
+            onShow={show}
+            onExplain={explain}
+            onClose={clear}
+            panelRef={panelRef}
           >
-            {entryProps ? (
-              <div className="flex flex-col gap-4 overflow-y-auto px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-                <WordEntry {...entryProps} />
-              </div>
+            {panelView === "look-up" ? (
+              <LookUpView
+                lookup={lookup}
+                entry={word.entry}
+                entryStatus={word.lookup}
+                mineState={word.mineState}
+                onMine={() => void word.mine()}
+                onToggleKnown={toggleKnown}
+              />
             ) : null}
-          </Sheet>
+            {panelView === "translate" ? (
+              <TranslateView
+                translation={translation}
+                to={translateTo}
+                onTo={settings.setTranslateTo}
+                onRetry={retry}
+              />
+            ) : null}
+          </SelectionPanel>
         ) : null}
 
         {!isDesktop ? (
-          <Sheet open={tutor.open} onClose={tutor.close} label="Tutor">
+          <Sheet open={view === "tutor"} onClose={selection.closeTutor} label="Tutor">
             <div className="flex min-h-0 flex-1 flex-col px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
               <TutorFurigana value={annotateJapanese}>
                 <TutorPanel chat={chat} store={conversations} />
@@ -323,9 +359,9 @@ export function BookReader({ bookId }: { bookId: string }) {
         ) : null}
       </div>
 
-      {isDesktop && tutor.open ? (
+      {isDesktop && view === "tutor" ? (
         <TutorFurigana value={annotateJapanese}>
-          <TutorRail chat={chat} store={conversations} onClose={tutor.close} />
+          <TutorRail chat={chat} store={conversations} onClose={selection.closeTutor} />
         </TutorFurigana>
       ) : null}
     </div>

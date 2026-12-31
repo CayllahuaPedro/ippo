@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Box, POPUP_WIDTH, popupPosition } from "./popup-position";
+import { type Box, lastLineBox, POPUP_WIDTH, popupPosition } from "./popup-position";
 
 const pane: Box = { left: 0, top: 0, width: 1000, bottom: 800 };
 const word = (over: Partial<Box> = {}): Box => ({
@@ -47,5 +47,22 @@ describe("popupPosition", () => {
     const origin = popupPosition(word({ left: 400 }), pane);
 
     expect(flush).toEqual({ left: origin.left, top: origin.top - 50 });
+  });
+});
+
+describe("lastLineBox", () => {
+  it("spans the words on one line", () => {
+    expect(lastLineBox([word({ left: 100, width: 40 }), word({ left: 140, width: 60 })])).toEqual(
+      word({ left: 100, width: 100 }),
+    );
+  });
+
+  it("uses only the last line of text that wraps", () => {
+    const last = word({ left: 20, top: 160, bottom: 190, width: 80 });
+    expect(lastLineBox([word({ left: 700, width: 200 }), last])).toEqual(last);
+  });
+
+  it("has nowhere to be without text", () => {
+    expect(lastLineBox([])).toBeNull();
   });
 });

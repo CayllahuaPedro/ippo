@@ -45,6 +45,7 @@ export function ReaderSettingsProvider({
       setTextSize: set("textSize"),
       setFont: set("font"),
       setExplainIn: set("explainIn"),
+      setTranslateTo: set("translateTo"),
     };
   }, []);
 

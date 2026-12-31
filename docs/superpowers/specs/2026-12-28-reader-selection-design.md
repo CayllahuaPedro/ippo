@@ -96,9 +96,8 @@ The service sits behind one function in the API, so it can be replaced later.
 2. A translation already saved for the same text and language is shown without a request.
 3. Google's attribution badge, linked to <https://translate.google.com>, is shown with each
    translation. Google requires it.
-4. When a word is added to the deck and the exact sentence on the card has a saved
-   translation in the current language, the card gets that translation. Adding a card never
-   triggers a translation.
+4. Cards do not carry a Google translation yet. Google requires its badge beside every
+   translation shown, and review has no place for it; both arrive together later.
 
 ### Explain and the tutor panel
 

@@ -21,10 +21,13 @@ export type WordContext = {
   onMined: (itemId: string) => void;
 };
 
+/** A word and the paragraph it was found in. */
+export type WordPick = Pick<TokenPick, "key" | "token">;
+
 export type LookupStatus = "idle" | "loading" | "ready" | "not-found";
 
 export function useWordEntry(
-  pick: TokenPick | null,
+  pick: WordPick | null,
   context: WordContext,
   client: CardClient = defaultClient,
   load: () => Promise<JpEngine> = loadJpEngine,

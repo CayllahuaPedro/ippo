@@ -182,6 +182,14 @@ export function IconExternal({ className }: IconProps) {
   );
 }
 
+export function IconTranslate({ className }: IconProps) {
+  return (
+    <svg aria-hidden viewBox="0 0 20 20" className={className} {...stroke}>
+      <path d="M3 5h8M7 3v2M9.5 5c-.6 3-2.800 5.300-6 6.500M4.800 7.500c1 2 2.800 3.400 5 4M10.500 17l3-7.500 3 7.500M11.500 14.500h4" />
+    </svg>
+  );
+}
+
 export function IconGlobe({ className }: IconProps) {
   return (
     <svg aria-hidden data-icon="globe" viewBox="0 0 20 20" className={className} {...stroke}>

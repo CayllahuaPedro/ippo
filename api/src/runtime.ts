@@ -4,11 +4,16 @@ import { createAuth } from "./auth";
 import { createServerDb, isDatabaseReachable } from "./db/client";
 import { parseEnv } from "./env";
 import type { TutorUpstream } from "./routes/tutor";
+import { googleTranslator, type Translate } from "./translator";
 
 type Env = ReturnType<typeof parseEnv>;
 
 export function tutorFromEnv({ TUTOR_URL, TUTOR_SECRET }: Env): TutorUpstream | undefined {
   return TUTOR_URL && TUTOR_SECRET ? { url: TUTOR_URL, secret: TUTOR_SECRET } : undefined;
+}
+
+export function translateFromEnv({ GOOGLE_TRANSLATE_API_KEY }: Env): Translate | undefined {
+  return GOOGLE_TRANSLATE_API_KEY ? googleTranslator(GOOGLE_TRANSLATE_API_KEY) : undefined;
 }
 
 export function createAppFromEnv(source: Record<string, string | undefined>) {
@@ -34,6 +39,7 @@ export function createAppFromEnv(source: Record<string, string | undefined>) {
     ipHashSecret: env.BETTER_AUTH_SECRET,
     ...(env.TURNSTILE_SECRET_KEY && { verifyCaptcha: turnstileVerifier(env.TURNSTILE_SECRET_KEY) }),
     tutor: tutorFromEnv(env),
+    translate: translateFromEnv(env),
   });
   return { app, env };
 }

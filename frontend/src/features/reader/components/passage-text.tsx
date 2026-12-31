@@ -1,6 +1,10 @@
 "use client";
 
+import { useRef } from "react";
 import { cn } from "@/lib/cn";
+import { usePlainMark } from "../hooks/use-plain-mark";
+import { useSelectingClick } from "../hooks/use-selecting-click";
+import { placedTokens, type TextRange, tokenText } from "../model/text-selection";
 import type { Paragraph, ReaderMode, Token, WordState } from "../types";
 import { wordMark } from "./word-marks";
 
@@ -35,45 +39,72 @@ type PassageTextProps = {
   paragraphs: Paragraph[];
   mode: ReaderMode;
   selectedTokenId: string | null;
+  /** Text marked as selected, on top of any selected word. */
+  selection?: TextRange | null;
   onSelect: (pick: TokenPick) => void;
   labels?: Partial<PassageTextLabels>;
 };
+
+type Marked = { start: number; end: number };
 
 export function PassageText({
   paragraphs,
   mode,
   selectedTokenId,
+  selection = null,
   onSelect,
   labels,
 }: PassageTextProps) {
   const text = { ...passageTextLabels, ...labels };
+  const press = useSelectingClick();
 
   return (
-    <div lang="ja" className={cn("flex flex-col gap-[1.1em] font-reader", modeClass[mode])}>
+    <div
+      lang="ja"
+      onPointerDown={press.onPointerDown}
+      className={cn("flex flex-col gap-[1.1em] font-reader", modeClass[mode])}
+    >
       {paragraphs.map((paragraph) => (
         <p
           key={paragraph.id}
           data-paragraph={paragraph.id}
           data-pending={paragraph.pending ? "" : undefined}
+          data-plain={paragraph.plain ? "" : undefined}
           className="m-0"
         >
-          {paragraph.tokens.map((token) => {
-            const key = `${paragraph.id}-${token.id}`;
-            return (
-              <TokenSpan
-                key={key}
-                tokenKey={key}
-                token={token}
-                selected={key === selectedTokenId}
-                onSelect={onSelect}
-                lookUp={text.lookUp}
-              />
-            );
-          })}
+          {paragraph.plain ? (
+            <PlainText
+              text={paragraph.tokens.map(tokenText).join("")}
+              marked={selection?.paragraph === paragraph.id ? selection : null}
+            />
+          ) : (
+            placedTokens(paragraph).map(({ token, start, end }) => {
+              const key = `${paragraph.id}-${token.id}`;
+              const inside =
+                selection?.paragraph === paragraph.id && start < selection.end && end > selection.start;
+              return (
+                <TokenSpan
+                  key={key}
+                  tokenKey={key}
+                  token={token}
+                  selected={inside || key === selectedTokenId}
+                  onSelect={onSelect}
+                  endsSelection={press.selected}
+                  lookUp={text.lookUp}
+                />
+              );
+            })
+          )}
         </p>
       ))}
     </div>
   );
+}
+
+function PlainText({ text, marked }: { text: string; marked: Marked | null }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  usePlainMark(ref, marked);
+  return <span ref={ref}>{text}</span>;
 }
 
 function TokenSpan({
@@ -81,12 +112,14 @@ function TokenSpan({
   token,
   selected,
   onSelect,
+  endsSelection,
   lookUp,
 }: {
   tokenKey: string;
   token: Token;
   selected: boolean;
   onSelect: (pick: TokenPick) => void;
+  endsSelection: () => boolean;
   lookUp: PassageTextLabels["lookUp"];
 }) {
   const body = token.segments.map((segment, index) =>
@@ -101,31 +134,34 @@ function TokenSpan({
   );
 
   if (!token.entryId && !token.name) {
-    return <>{body}</>;
+    return (
+      <span data-state={selected ? "selected" : undefined} className={selected ? wordMark.selected : undefined}>
+        {body}
+      </span>
+    );
   }
 
   const state: WordState = selected ? "selected" : token.name ? "known" : (token.state ?? "known");
-  const plain = token.segments.map((segment) => segment.base).join("");
 
+  // The button sits beside the text, not around it: Chrome drops a drag that starts
+  // on the first letter of anything focusable.
   return (
-    <button
-      type="button"
-      onClick={(event) =>
-        onSelect({
-          key: tokenKey,
-          token,
-          rect: event.currentTarget.getBoundingClientRect(),
-        })
-      }
-      aria-pressed={selected}
+    <span
+      data-word=""
       data-state={state}
-      aria-label={lookUp(plain)}
+      onClick={(event) => {
+        const fromKeyboard = event.detail === 0;
+        if (event.detail > 1 || (!fromKeyboard && endsSelection())) return;
+        onSelect({ key: tokenKey, token, rect: event.currentTarget.getBoundingClientRect() });
+      }}
       className={cn(
-        "cursor-pointer rounded-[3px] transition-colors hover:bg-tint",
+        "relative cursor-pointer transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent",
+        !selected && "rounded-[3px] hover:bg-tint",
         wordMark[state],
       )}
     >
+      <button type="button" aria-pressed={selected} aria-label={lookUp(tokenText(token))} className="sr-only" />
       {body}
-    </button>
+    </span>
   );
 }
