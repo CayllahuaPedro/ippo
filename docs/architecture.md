@@ -58,15 +58,19 @@ tokenizer, a model runtime) get added in the same change as the code that import
 
 ## Deployment
 
-**Not set up.** There is no `Dockerfile` and no deploy configuration in the repo. CI runs one job
-per unit (`.github/workflows/ci.yml`). Any deployment claim elsewhere in this repository would be
-aspirational.
+Production runs on two Vercel projects and one Neon Postgres database:
 
-Planned targets, once the pieces above exist:
+| Unit | Where | How it ships |
+| --- | --- | --- |
+| `frontend/` with `api/` | Vercel project `ippo`, one domain, the API under `/api` | Each push to `main` |
+| `backend/` (the tutor) | Vercel project `ippo-tutor` | By hand; it is not connected to Git |
+| Postgres | Neon | Migrations run in the web app's production build |
 
-- Backend → a container host (the estimator would run in-process; no GPU needed for Phase 0).
-- Frontend → a static/Node host with the backend URL injected at build time.
-- Fine-tuned model → HuggingFace Hub, pulled at runtime _(roadmap, after the BERT fine-tune)_.
+`extension/` and `ml/` are not deployed. CI runs one job per unit and a final `ci` job that reports
+the overall result (`.github/workflows/ci.yml`).
+
+[The runbook](runbook.md) has the steps to deploy, check and roll back. The Vercel settings are in
+[`frontend/README.md`](../frontend/README.md#deploying-to-vercel).
 
 ## Planned: accounts, cards and sync (MVP)
 
@@ -79,6 +83,5 @@ yet**. In short:
   reachable only from `api/`.
 - The web app uses a session cookie; the extension gets a bearer token handed over by the web app.
 - The SRS runs FSRS on the server; every review is appended to `review_log`.
-- One VPS with Docker Compose: Caddy in front, Postgres and the Python service on the internal
-  network only.
+- It was planned for one VPS; it runs on Vercel and Neon instead (see [Deployment](#deployment)).
 

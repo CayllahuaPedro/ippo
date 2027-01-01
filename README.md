@@ -106,7 +106,8 @@ quoted JSON. `python -m evals.tutor_scope`, run from `backend/`, checks this aga
 model; it spends API credit, so CI does not run it.
 
 The tutor's Vercel project, `ippo-tutor`, is not connected to Git: merging a change to `backend/`
-does not deploy it. Deploy the web app and API first, then the tutor by hand.
+does not deploy it. Deploy the web app and API first, then the tutor by hand. The steps, and how to roll
+back, are in [the runbook](docs/runbook.md).
 
 - `backend/app/services/tutor.py` — the event stream
 - `backend/app/services/partial_json.py` — incremental string decoding
