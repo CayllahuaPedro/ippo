@@ -40,6 +40,19 @@ describe("conversation store", () => {
     expect(await store.find("book-3", "今しかない。")).toBeNull();
   });
 
+  it("finds the latest of several about the same text", async () => {
+    await store.save(conversation({ id: "c-1", updatedAt: 1 }));
+    await store.save(conversation({ id: "c-2", updatedAt: 3 }));
+    await store.save(conversation({ id: "c-3", updatedAt: 2 }));
+    expect((await store.find("book-1", "今しかない。"))?.id).toBe("c-2");
+  });
+
+  it("keeps a conversation that has no text", async () => {
+    const free = conversation({ sentence: undefined, focusWord: undefined });
+    await store.save(free);
+    expect(await store.list()).toEqual([free]);
+  });
+
   it("lists newest first", async () => {
     await store.save(conversation({ id: "c-1", sentence: "一", updatedAt: 1 }));
     await store.save(conversation({ id: "c-3", sentence: "三", updatedAt: 3 }));

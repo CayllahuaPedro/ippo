@@ -6,7 +6,16 @@ import { Sheet } from "@/components/ui/sheet";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { cn } from "@/lib/cn";
 import { learner } from "@/lib/fixtures";
-import { TutorFurigana, TutorPanel, TutorRail, useConversationStore, useTutorChat } from "@/features/tutor";
+import {
+  type Conversation,
+  tutorAvailable,
+  TutorButton,
+  TutorFurigana,
+  TutorPanel,
+  TutorWindow,
+  useConversationStore,
+  useTutorChat,
+} from "@/features/tutor";
 import {
   PassageText,
   textScale,
@@ -75,8 +84,7 @@ export function BookReader({ bookId }: { bookId: string }) {
 
   const awaitingAnalysis = analysis.status === "loading" || analysis.status === "analysing";
   const selection = useSelection({ root: textRef, texts, tokens: analysis.tokens, awaiting: awaitingAnalysis });
-  const { selected, clear, tap, show } = selection;
-  const view = selection.state.kind === "text" ? selection.state.view : null;
+  const { selected, view, clear, dropText, tap, show, openTutor } = selection;
   const lookup = useLookup(selected);
   const lookedUp = lookup.kind === "word" ? lookup.token : null;
   const paragraph = selected?.range.paragraph;
@@ -169,6 +177,25 @@ export function BookReader({ bookId }: { bookId: string }) {
     show("tutor");
   };
 
+  const about = { bookId, bookTitle: book?.title ?? "" };
+  const askFreely = () => {
+    const text = selected && !selected.tooLong ? selected.text : undefined;
+    chat.compose({ ...about, sentence: text });
+    openTutor(text !== undefined);
+  };
+  const startOver = () => {
+    chat.compose(about);
+    openTutor(false);
+  };
+  const openConversation = (conversation: Conversation) => {
+    chat.open(conversation);
+    openTutor(false);
+  };
+  const removeText = () => {
+    chat.detach();
+    openTutor(false);
+  };
+
   const panelView = selection.tooLong ? "too-long" : !selected || view === "tutor" ? null : view;
   const placedFor = useMemo(
     () => (panelView && isDesktop ? { panelView, selected, paragraphs, mode, textSize, font } : null),
@@ -178,11 +205,11 @@ export function BookReader({ bookId }: { bookId: string }) {
 
   const openChapter = useCallback(
     (index: number) => {
-      clear();
+      dropText();
       setParagraphOnScreen(0);
       goToChapter(index);
     },
-    [goToChapter, clear],
+    [goToChapter, dropText],
   );
 
   if (status === "missing") {
@@ -214,6 +241,21 @@ export function BookReader({ bookId }: { bookId: string }) {
   } as React.CSSProperties;
   const chapterTitle = chapterName(book.chapterTitles, chapterIndex);
   const textOpensWithTitle = texts?.[0] === chapterTitle;
+
+  const tutor = (
+    <TutorFurigana value={annotateJapanese}>
+      <TutorPanel
+        chat={chat}
+        store={conversations}
+        autoFocus={isDesktop}
+        onNew={startOver}
+        onOpen={openConversation}
+        onRemoveText={removeText}
+        onShow={selected ? show : null}
+        onClose={selection.closeTutor}
+      />
+    </TutorFurigana>
+  );
 
   return (
     <div data-furi={furigana} className="flex min-w-0 flex-1">
@@ -351,19 +393,14 @@ export function BookReader({ bookId }: { bookId: string }) {
         {!isDesktop ? (
           <Sheet open={view === "tutor"} onClose={selection.closeTutor} label="Tutor">
             <div className="flex min-h-0 flex-1 flex-col px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-              <TutorFurigana value={annotateJapanese}>
-                <TutorPanel chat={chat} store={conversations} />
-              </TutorFurigana>
+              {view === "tutor" ? tutor : null}
             </div>
           </Sheet>
         ) : null}
       </div>
 
-      {isDesktop && view === "tutor" ? (
-        <TutorFurigana value={annotateJapanese}>
-          <TutorRail chat={chat} store={conversations} onClose={selection.closeTutor} />
-        </TutorFurigana>
-      ) : null}
+      {isDesktop && view === "tutor" ? <TutorWindow>{tutor}</TutorWindow> : null}
+      {tutorAvailable && view !== "tutor" && (isDesktop || !panelView) ? <TutorButton onClick={askFreely} /> : null}
     </div>
   );
 }

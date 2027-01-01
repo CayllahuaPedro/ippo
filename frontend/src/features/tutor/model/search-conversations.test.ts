@@ -63,6 +63,12 @@ describe("searchConversations", () => {
     expect(ids("means if")).toEqual(["naraba"]);
   });
 
+  it("finds a conversation without a text by its question", () => {
+    const free = { ...shika, id: "free", sentence: undefined, focusWord: undefined };
+    expect(searchConversations([free], "significa")).toEqual([free]);
+    expect(searchConversations([free], "undefined")).toEqual([]);
+  });
+
   it("ignores case in Latin text", () => {
     expect(ids("NARABA")).toEqual(["naraba"]);
   });

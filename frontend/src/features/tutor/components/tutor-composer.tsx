@@ -9,12 +9,14 @@ type TutorComposerProps = {
   onSend: (question: string) => void;
   disabled: boolean;
   placeholder: string;
+  autoFocus?: boolean;
 };
 
 export function TutorComposer({
   onSend,
   disabled,
   placeholder,
+  autoFocus,
 }: TutorComposerProps) {
   const [draft, setDraft] = useState("");
   const inputId = useId();
@@ -35,7 +37,7 @@ export function TutorComposer({
         className="flex items-center gap-2 rounded-[var(--radius-control)] border border-hairline bg-ground py-1.5 pr-1.5 pl-4 transition-colors focus-within:border-accent focus-within:shadow-[0_0_0_1px_var(--color-accent)]"
       >
         <label htmlFor={inputId} className="sr-only">
-          Ask the tutor about this sentence
+          Ask the tutor
         </label>
         <input
           id={inputId}
@@ -45,6 +47,7 @@ export function TutorComposer({
           onChange={(event) => setDraft(event.target.value)}
           placeholder={placeholder}
           autoComplete="off"
+          autoFocus={autoFocus}
           className="min-w-0 flex-1 bg-transparent text-[16px] text-ink focus:outline-none"
         />
         <button

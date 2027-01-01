@@ -85,6 +85,15 @@ export function IconBack({ className }: IconProps) {
   );
 }
 
+export function IconClock({ className }: IconProps) {
+  return (
+    <svg aria-hidden data-icon="clock" viewBox="0 0 20 20" className={className} {...stroke}>
+      <circle cx="10" cy="10" r="7" />
+      <path d="M10 6v4l2.5 2" />
+    </svg>
+  );
+}
+
 export function IconBookAdd({ className }: IconProps) {
   return (
     <svg aria-hidden viewBox="0 0 20 20" className={className} {...stroke}>

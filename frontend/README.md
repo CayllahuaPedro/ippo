@@ -123,7 +123,7 @@ One codebase, two shapes, switching at the `lg` breakpoint:
 |                | Desktop                        | Phone                              |
 | -------------- | ------------------------------ | ---------------------------------- |
 | Sections       | Header nav                     | Bottom tab bar                     |
-| Tutor          | Rail beside the passage        | Sheet, opened by a floating button |
+| Tutor          | Floating panel, bottom right   | Sheet                              |
 | Dictionary     | Popup anchored to the word     | Sheet                              |
 | Furigana, pair | Inline controls                | `Display` sheet                    |
 

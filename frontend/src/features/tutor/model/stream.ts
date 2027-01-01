@@ -11,6 +11,8 @@ const API = process.env.NEXT_PUBLIC_TUTOR_API;
 
 export const tutorAvailable = Boolean(API);
 
+const REMAINING_HEADER = "x-tutor-remaining";
+
 const EVENT_TYPES = new Set(["start", "delta", "end", "drop"]);
 
 /** The day's questions are used up, so asking again now cannot help. */
@@ -25,6 +27,7 @@ export class TutorLimitError extends Error {
 async function* streamFromBackend(
   ask: TutorAsk,
   signal?: AbortSignal,
+  onRemaining?: (questions: number) => void,
 ): AsyncGenerator<TutorEvent> {
   let response: Response;
   try {
@@ -60,6 +63,9 @@ async function* streamFromBackend(
     throw new Error(detail ?? `The tutor is unreachable (${response.status}).`);
   }
 
+  const remaining = response.headers.get(REMAINING_HEADER);
+  if (remaining !== null) onRemaining?.(Number(remaining));
+
   for await (const [event, data] of frames(response.body, signal)) {
     if (event === "done") return;
     if (event === "error") {
@@ -76,8 +82,9 @@ async function* streamFromBackend(
 export function streamTutor(
   ask: TutorAsk,
   signal?: AbortSignal,
+  onRemaining?: (questions: number) => void,
 ): AsyncGenerator<TutorEvent> {
-  return streamFromBackend(ask, signal);
+  return streamFromBackend(ask, signal, onRemaining);
 }
 
 export function turnId(role: "learner" | "tutor"): string {

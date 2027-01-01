@@ -6,7 +6,7 @@ function turnText(turn: TutorTurn): string[] {
 }
 
 function searchable(conversation: Conversation): string {
-  return [conversation.sentence, conversation.focusWord ?? "", ...conversation.turns.flatMap(turnText)]
+  return [conversation.sentence ?? "", conversation.focusWord ?? "", ...conversation.turns.flatMap(turnText)]
     .join("\n")
     .toLowerCase();
 }
