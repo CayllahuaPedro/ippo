@@ -11,7 +11,15 @@ bun run dev:lan    # also reachable from a phone on the same network
 bun run build
 bun run typecheck
 bun run test       # vitest, tests live beside the code
+bun run test:e2e   # a few browser tests against the production build
 ```
+
+`test:e2e` needs the local Postgres from `api/compose.yaml` and, the first time,
+`bunx playwright install chromium`. It builds the site over `.next`, so stop
+`bun run dev` first, and serves it on port 3100 with its own database,
+`ippo_e2e`. The dictionary is a one-word stand-in, and nothing outside that site
+can be reached. Instead of Google, a test writes its session into that local
+database; there is no endpoint for it.
 
 ## Structure
 

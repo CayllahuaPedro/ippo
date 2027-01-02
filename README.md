@@ -334,6 +334,7 @@ cd backend  && .venv/bin/python -m pytest
 cd ml       && .venv/bin/python -m pytest
 cd api      && bun run typecheck && bun test   # no Postgres needed
 cd frontend && bun run check                   # typecheck + lint + arch lint + tests
+cd frontend && bun run test:e2e                # browser tests; needs the local Postgres
 cd extension && bun run typecheck && bun run test
 ```
 

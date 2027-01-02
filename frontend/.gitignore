@@ -9,3 +9,6 @@ next-env.d.ts
 
 # Japanese analysis assets copied from the extension (scripts/copy-jp-assets.mjs)
 /public/jp/
+
+# Traces and screenshots of failed browser tests
+/e2e-results/
