@@ -1,5 +1,6 @@
 import path from "node:path";
 import type { NextConfig } from "next";
+import { securityHeaders } from "./src/lib/security-headers";
 
 // Bun installs the workspace into one store at the repo root, so `next` itself
 // resolves outside this folder. Both roots must reach the monorepo root, or
@@ -20,6 +21,8 @@ const nextConfig: NextConfig = {
   // phone tab bar lives. Testing on a real device means it sits on top of the
   // SRS tab the whole time.
   devIndicators: false,
+
+  headers: async () => [{ source: "/:path*", headers: securityHeaders(process.env) }],
 
   // Discover hotlinks each resource's own link-preview image, as a link
   // preview would; only those exact folders are proxied.

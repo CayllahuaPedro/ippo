@@ -199,6 +199,10 @@ mounts `@ippo/api` under `/api`, against Neon Postgres.
 - **Migrations** run in the production build (`vercel.json`), against
   `DATABASE_URL_UNPOOLED` when Neon provides it. Preview builds skip them.
   To run them by hand: `cd api && DATABASE_URL=<neon direct url> bun run db:migrate`.
+- **Security headers** come from [`src/lib/security-headers.ts`](src/lib/security-headers.ts)
+  and cover pages and `/api`. The full Content Security Policy only warns in the
+  browser console until `CSP_ENFORCE=true` is set and the site is rebuilt. Anything
+  new the browser loads from another origin has to be added there.
 - **Reader assets**: the dictionary is not built on Vercel (it comes from
   git-ignored raw data); point `NEXT_PUBLIC_JP_ASSETS_URL` at wherever `dict/` is
   hosted. kuromoji's files always come from this origin (`/jp/kuromoji/`), since
