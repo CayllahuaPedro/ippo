@@ -8,6 +8,8 @@ export const metadata: Metadata = {
   title: "Ippo — read Japanese at your level",
   description:
     "A reader that forecasts how much of every text you will understand, so you always read at the edge of what you know.",
+  // Everything here is the learner's own library, decks and settings.
+  robots: { index: false },
 };
 
 export const viewport = rootViewport;

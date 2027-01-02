@@ -8,6 +8,7 @@ import { LandingFooter } from "./landing-footer";
 import { LandingHeader } from "./landing-header";
 import { MethodSection } from "./method-section";
 import { StatusSection } from "./status-section";
+import { StructuredData } from "./structured-data";
 
 export function LandingPage({
   locale,
@@ -20,6 +21,7 @@ export function LandingPage({
 
   return (
     <div className="min-h-svh bg-ground text-ink">
+      <StructuredData locale={locale} />
       <LandingHeader locale={locale} copy={copy.switcher} action={action} />
       <main className="mx-auto w-full max-w-[1080px] px-4 sm:px-8 lg:px-12">
         <Hero locale={locale} copy={copy} />

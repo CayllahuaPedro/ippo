@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { copy } from "./copy";
 import { landingMetadata, privacyMetadata } from "./metadata";
@@ -49,15 +49,6 @@ describe("share image", () => {
         ]);
       }
     }
-  });
-});
-
-describe("landingMetadata site url", () => {
-  afterEach(() => vi.unstubAllEnvs());
-
-  it("falls back to localhost when the env var is empty", () => {
-    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
-    expect(landingMetadata("en").metadataBase?.href).toBe("http://localhost:3000/");
   });
 });
 

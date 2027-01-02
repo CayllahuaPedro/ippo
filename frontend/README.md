@@ -196,6 +196,10 @@ mounts `@ippo/api` under `/api`, against Neon Postgres.
 - **Environment** every variable in [`.env.example`](.env.example), with
   `NEXT_PUBLIC_API_URL`, `BETTER_AUTH_URL` and `WEB_ORIGIN` set to the site
   origin, and the Google OAuth redirect URI `https://<site>/api/auth/callback/google`.
+- **Search engines** get `/sitemap.xml`, `/robots.txt` and the landing's structured
+  data from [`discovery.ts`](src/features/landing/model/discovery.ts). Only the landing
+  and privacy pages are indexed. Their address is `NEXT_PUBLIC_SITE_URL`, or the
+  project's production domain when that is empty.
 - **Migrations** run in the production build (`vercel.json`), against
   `DATABASE_URL_UNPOOLED` when Neon provides it. Preview builds skip them.
   To run them by hand: `cd api && DATABASE_URL=<neon direct url> bun run db:migrate`.

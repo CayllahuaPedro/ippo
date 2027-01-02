@@ -1,3 +1,4 @@
+import { siteUrl } from "@/lib/site";
 import type { LandingMetadata, Locale } from "../types";
 import { copy } from "./copy";
 import { privacyPaths } from "./paths";
@@ -17,9 +18,7 @@ export function privacyMetadata(locale: Locale): LandingMetadata {
   return {
     title,
     description,
-    metadataBase: new URL(
-      process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
-    ),
+    metadataBase: siteUrl(),
     alternates: {
       canonical: privacyPaths[locale],
       languages: { en: privacyPaths.en, es: privacyPaths.es, "x-default": privacyPaths.en },
@@ -38,9 +37,7 @@ export function landingMetadata(locale: Locale): LandingMetadata {
   return {
     title,
     description,
-    metadataBase: new URL(
-      process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
-    ),
+    metadataBase: siteUrl(),
     alternates: {
       canonical: locale === "en" ? "/" : "/es",
       languages: { en: "/", es: "/es", "x-default": "/" },

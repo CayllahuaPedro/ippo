@@ -43,6 +43,7 @@
     "eslint": "^9.39.5",
     "fake-indexeddb": "^6.0.0",
     "jsdom": "^29.1.1",
+    "schema-dts": "2.1.0",
     "tailwindcss": "4.1.13",
     "typescript": "5.9.2",
     "typescript-eslint": "^8.75.0",
